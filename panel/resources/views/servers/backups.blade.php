@@ -66,6 +66,10 @@
                                 @class(['form-control', 'is-invalid' => $errors->has('backup_path')])>
                             @error('backup_path')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             <div class="form-hint">{{ __('settings.backup.path_hint', ['home' => \App\Backups\BackupTarget::homeDirectory($server)]) }}</div>
+                            {{-- Each server has its own subaccount (E-097, E-199). --}}
+                            @if ($server->backup_account)
+                                <div class="form-hint">{{ __('settings.backup.account_hint') }} <code>{{ $server->backup_account }}</code></div>
+                            @endif
                         </div>
                         <div class="col-12">
                             <label class="form-check mb-0">
