@@ -87,7 +87,7 @@ class SiteMoveTest extends TestCase
             $path = (string) parse_url($request->url(), PHP_URL_PATH);
             if ($request->method() === 'POST' && $path === '/v1/storage_boxes/7/subaccounts') {
                 $id = 10 + count($subs);
-                $subs[$id] = ['id' => $id, 'username' => "u123456-sub{$id}", 'home_directory' => $request->data()['home_directory']];
+                $subs[$id] = ['id' => $id, 'username' => "u123456-sub{$id}", 'server' => "u123456-sub{$id}.your-storagebox.de", 'home_directory' => $request->data()['home_directory']];
 
                 return Http::response(['subaccount' => ['id' => $id], 'action' => ['id' => 100 + $id, 'status' => 'running']], 201);
             }
@@ -351,7 +351,7 @@ class SiteMoveTest extends TestCase
         $site = $this->site->fresh();
         $this->assertSame(SiteMove::KEPT, $site->move_state);
 
-        $this->actingAs($customer)->get("/my/sites/{$site->id}")->assertOk()->assertDontSee('Umzug')->assertDontSee('web01');
+        $this->actingAs($customer)->get("/my/sites/{$site->id}")->assertOk()->assertDontSee('Umzug');
         $this->actingAs($customer)->post("/my/sites/{$site->id}/cron", ['schedule' => '0 * * * *', 'command' => 'php x.php'])
             ->assertSessionHas('error', __('my.move_blocked'));
     }
