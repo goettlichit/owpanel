@@ -41,6 +41,7 @@ enum ServerScript: string
     case SiteUsage = 'site-usage';
     case SiteQuota = 'site-quota';
     case BackupSetup = 'backup-setup';
+    case BackupCopy = 'backup-copy';
     case SiteBackup = 'site-backup';
     case SiteBackups = 'site-backups';
     case SiteBackupFiles = 'site-backup-files';
@@ -109,7 +110,9 @@ enum ServerScript: string
             // Installs a key and may create the repository (E-096).
             self::BackupSetup => 300,
             // Dumps and uploads a whole website; below the job timeout.
-            self::SiteBackup => 3600,
+            // Copying all backups of a website between repositories (E-202)
+            // moves the same data at most.
+            self::SiteBackup, self::BackupCopy => 3600,
             // Read only, through the query worker.
             self::SiteBackups, self::SiteBackupFiles, self::PanelBackups, self::PanelBackupFiles => 40,
             // Dumps the panel database and uploads it (E-099).

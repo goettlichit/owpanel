@@ -236,7 +236,7 @@ Grundlage ist Entscheidung E-095.
 
 Grundlage sind die Entscheidungen E-095 bis E-100.
 
-1. Jeder Server sichert mit einem eigenen SSH-Schlüssel über einen eigenen Subaccount der Storage Box in ein eigenes, verschlüsseltes restic-Repository. Der Subaccount sieht nur das Verzeichnis dieses Servers; ein Server kann die Sicherungen anderer Server weder lesen noch löschen.
+1. Jeder Server sichert mit einem eigenen SSH-Schlüssel über einen eigenen Subaccount der Storage Box in ein eigenes, verschlüsseltes restic-Repository. Der Subaccount sieht nur das Verzeichnis dieses Servers; ein Server kann die Sicherungen anderer Server weder lesen noch löschen. Einzige Ausnahme ist der Panel-Server beim Kopieren der Sicherungen einer Website (E-202): Er bekommt für diesen Lauf einen nur lesenden Subaccount auf die Quelle und einen auf das Ziel, beide mit Zufallspasswort nur im Aufruf, und das Panel löscht sie am Ende der Aufgabe wieder.
 2. Schlüssel, Repository-Passwort und SSH-Konfiguration liegen in `/etc/owpanel/backup/`, nur für root lesbar. Das Panel hält eine verschlüsselte Kopie des Repository-Passworts; ohne dieses Passwort sind die Sicherungen unlesbar.
 3. Das Panel kennt kein Passwort der Storage Box. Subaccounts legt es mit dem API-Token an; deren Zufallspasswort entsteht beim Verbinden neu, geht einmal über die Standardeingabe an den Server, um den Schlüssel zu hinterlegen, und wird nicht gespeichert. Subaccounts haben nur SSH, kein Samba und kein WebDAV, und sind standardmäßig nur aus dem Hetzner-Netz erreichbar; die Storage Box selbst ist von außen erreichbar, solange ein Server sie so braucht.
 4. Datenbank-Dumps entstehen in einem Verzeichnis nur für root und werden nach jeder Sicherung gelöscht, auch nach einem Fehler.

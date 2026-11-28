@@ -238,7 +238,8 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 Grundlage sind E-161 und E-168.
 
 - [ ] Website auf einen anderen Server umziehen: Dateien per rsync, Datenbanken, kurze Pause, Ziel im Gateway umstellen; das DNS bleibt unverändert
-- [ ] Sicherungen ziehen mit: `restic copy` über einen vorübergehenden, nur lesenden Subaccount (eigene Entscheidung zu SICHERHEIT, Sicherungen, Regel 1)
+- [x] Sicherungen ziehen mit: `restic copy` auf dem Panel-Server über vorübergehende Subaccounts, die Quelle nur lesend (E-202); vorerst mit `owpanel:copy-site-backups`
+- [ ] Umzug mit Vorkopie, kurzer Pause, Umschalten im Gateway, Prüfung und Entfernen des alten Stands (5.1b)
 - [ ] Server entfernen, wahlweise mit seinem Subaccount
 - [ ] Ausfälle und abgelaufene Verbindungen behandeln: „Server neu einbinden“ mit neuem Token und bestätigtem neuen Host-Schlüssel, danach Neuaufbau (E-106)
 

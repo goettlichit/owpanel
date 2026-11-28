@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# Copies the backups of one website from the repository of one server to
+# that of another (E-202, milestone 5.1). Runs on the panel server only: the
+# panel knows the repository passwords anyway (E-097), and no website
+# server ever sees the backups of another one. The panel opens a temporary
+# read-only subaccount on the source and a temporary one on the target for
+# this run and deletes both afterwards.
+#
+# Usage: backup-copy --site <owNNNNN> --source-host <host> --source-account <uNNN-subN>
+#                    --target-host <host> --target-account <uNNN-subN> < secrets
+# stdin: four lines "<kind><TAB><value>" with the kinds source-repo,
+# source-password, target-repo and target-password.
+# Output: {"ok":true,"script":"backup-copy","source":N,"target":N,"copied":N}
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/backup.sh
+source /opt/owpanel/lib/backup.sh
+
+readonly STORAGE_BOX_PORT=23
+readonly REPOSITORY="restic"
+
+usage() {
+  owp_die "invalid_arguments" "usage: backup-copy --site <owNNNNN> --source-host <host> --source-account <account> --target-host <host> --target-account <account> < secrets"
+}
+
+# The ssh that restic starts for each repository: it logs in with the
+# password of the account restic names with -l, read by SSH_ASKPASS from a
+# file of the private temporary directory; nothing on any command line.
+write_ssh_wrapper() {
+  local dir="$1"
+  mkdir -m 0700 "${dir}/bin"
+  cat >"${dir}/bin/ssh" <<WRAPPER
+#!/bin/bash
+set -euo pipefail
+user="" previous=""
+for argument in "\$@"; do
+  [[ "\$previous" != "-l" ]] || user="\$argument"
+  previous="\$argument"
+done
+[[ "\$user" =~ ^u[0-9]{3,10}-sub[0-9]{1,4}\$ && -f "${dir}/askpass-\${user}" ]] || exit 255
+SSH_ASKPASS="${dir}/askpass-\${user}" SSH_ASKPASS_REQUIRE=force DISPLAY=none exec /usr/bin/ssh \\
+  -o BatchMode=no -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive \\
+  -o NumberOfPasswordPrompts=1 -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="${dir}/known_hosts" \\
+  -o ConnectTimeout=20 -o ServerAliveInterval=30 "\$@"
+WRAPPER
+  chmod 0700 "${dir}/bin/ssh"
+}
+
+write_secret() {
+  local dir="$1" name="$2" value="$3"
+  printf '%s\n' "$value" >"${dir}/${name}"
+  chmod 0600 "${dir}/${name}"
+}
+
+write_askpass() {
+  local dir="$1" account="$2"
+  printf '#!/bin/sh\ncat %q\n' "${dir}/password-${account}" >"${dir}/askpass-${account}"
+  chmod 0700 "${dir}/askpass-${account}"
+}
+
+# The backups of the website in one repository, as restic lists them.
+list_backups() {
+  local account="$1" host="$2" password_file="$3" site="$4"
+  RESTIC_PASSWORD_FILE="$password_file" restic --no-lock \
+    -r "sftp://${account}@${host}:${STORAGE_BOX_PORT}/${REPOSITORY}" \
+    snapshots --tag "site:${site}" --json </dev/null
+}
+
+main() {
+  local site="" source_host="" source_account="" target_host="" target_account=""
+  local line kind value source_repo="" source_password="" target_repo="" target_password=""
+  local dir source_count target_count missing
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --site) [[ $# -ge 2 ]] || usage; site="$2"; shift 2 ;;
+      --source-host) [[ $# -ge 2 ]] || usage; source_host="$2"; shift 2 ;;
+      --source-account) [[ $# -ge 2 ]] || usage; source_account="$2"; shift 2 ;;
+      --target-host) [[ $# -ge 2 ]] || usage; target_host="$2"; shift 2 ;;
+      --target-account) [[ $# -ge 2 ]] || usage; target_account="$2"; shift 2 ;;
+      *) usage ;;
+    esac
+  done
+  [[ "$site" =~ ^ow[0-9]{5}$ ]] || owp_die "invalid_site" "invalid website user"
+  if ! owp_backup_valid_host "$source_host" || ! owp_backup_valid_host "$target_host"; then
+    owp_die "invalid_host" "invalid host"
+  fi
+  # Only subaccounts: the main account of a box sees every server.
+  [[ "$source_account" =~ ^u[0-9]{3,10}-sub[0-9]{1,4}$ && "$target_account" =~ ^u[0-9]{3,10}-sub[0-9]{1,4}$ ]] \
+    || owp_die "invalid_account" "invalid subaccount"
+  [[ "$source_account" != "$target_account" ]] || owp_die "invalid_account" "source and target are the same"
+
+  while IFS= read -r -t 10 line || [[ -n "$line" ]]; do
+    [[ -n "$line" ]] || continue
+    [[ "$line" == *$'\t'* ]] || owp_die "invalid_input" "line without tab"
+    kind="${line%%$'\t'*}"
+    value="${line#*$'\t'}"
+    case "$kind" in
+      source-repo) source_repo="$value" ;;
+      source-password) source_password="$value" ;;
+      target-repo) target_repo="$value" ;;
+      target-password) target_password="$value" ;;
+      *) owp_die "invalid_input" "unknown line type" ;;
+    esac
+  done
+  [[ "$source_repo" =~ ^[A-Za-z0-9]{32,128}$ && "$target_repo" =~ ^[A-Za-z0-9]{32,128}$ ]] \
+    || owp_die "invalid_input" "missing or invalid repository password"
+  for value in "$source_password" "$target_password"; do
+    [[ -n "$value" && ${#value} -le 256 && ! "$value" =~ [[:cntrl:]] ]] || owp_die "invalid_input" "missing or invalid account password"
+  done
+
+  owp_require_root
+  owp_tmpdir
+  dir="$OWP_TMPDIR"
+  chmod 0700 "$dir"
+  write_secret "$dir" source-repo "$source_repo"
+  write_secret "$dir" target-repo "$target_repo"
+  write_secret "$dir" "password-${source_account}" "$source_password"
+  write_secret "$dir" "password-${target_account}" "$target_password"
+  write_askpass "$dir" "$source_account"
+  write_askpass "$dir" "$target_account"
+  write_ssh_wrapper "$dir"
+  export PATH="${dir}/bin:${PATH}" RESTIC_CACHE_DIR="${dir}/cache"
+
+  # The source is opened without a lock: its subaccount may only read.
+  if ! RESTIC_PASSWORD_FILE="${dir}/target-repo" restic --no-lock \
+    -r "sftp://${target_account}@${target_host}:${STORAGE_BOX_PORT}/${REPOSITORY}" \
+    copy --from-repo "sftp://${source_account}@${source_host}:${STORAGE_BOX_PORT}/${REPOSITORY}" \
+    --from-password-file "${dir}/source-repo" --tag "site:${site}" </dev/null >"${dir}/copy.log" 2>&1; then
+    owp_die "copy_failed" "$(grep -v '^$' "${dir}/copy.log" | tail -n 1 || echo 'restic copy failed')"
+  fi
+
+  # Every backup of the source must now be on the target, as itself or as
+  # the original of a copy; a second run copies nothing twice.
+  list_backups "$source_account" "$source_host" "${dir}/source-repo" "$site" >"${dir}/source.json" \
+    || owp_die "list_failed" "cannot list the backups of the source"
+  list_backups "$target_account" "$target_host" "${dir}/target-repo" "$site" >"${dir}/target.json" \
+    || owp_die "list_failed" "cannot list the backups of the target"
+  source_count="$(jq 'length' "${dir}/source.json")"
+  target_count="$(jq 'length' "${dir}/target.json")"
+  missing="$(jq --slurpfile target "${dir}/target.json" \
+    '[$target[0][] | .id, (.original // empty)] as $have | [.[] | select(.id as $id | $have | index($id) | not)] | length' \
+    "${dir}/source.json")"
+  [[ "$missing" =~ ^[0-9]+$ && "$missing" -eq 0 ]] || owp_die "copy_incomplete" "${missing} backups of the source are missing on the target"
+
+  printf '{"ok":true,"script":"backup-copy","source":%d,"target":%d,"copied":%d}\n' \
+    "$source_count" "$target_count" "$source_count"
+}
+
+main "$@"

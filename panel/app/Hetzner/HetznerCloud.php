@@ -271,7 +271,7 @@ class HetznerCloud
      *
      * @param  array<string, string>  $labels
      */
-    public function createSubaccount(int $boxId, string $homeDirectory, #[\SensitiveParameter] string $password, string $description, array $labels, bool $external = false): int
+    public function createSubaccount(int $boxId, string $homeDirectory, #[\SensitiveParameter] string $password, string $description, array $labels, bool $external = false, bool $readonly = false): int
     {
         $data = $this->post("/storage_boxes/{$boxId}/subaccounts", [
             'home_directory' => $homeDirectory,
@@ -283,7 +283,7 @@ class HetznerCloud
                 'reachable_externally' => $external,
                 'samba_enabled' => false,
                 'webdav_enabled' => false,
-                'readonly' => false,
+                'readonly' => $readonly,
             ],
         ], self::STORAGE_URL);
         $this->waitForStorageAction((int) ($data['action']['id'] ?? 0));
@@ -309,6 +309,15 @@ class HetznerCloud
         }
 
         return ['name' => (string) ($box['name'] ?? '') ?: (string) ($box['username'] ?? $boxId), 'used' => $used, 'total' => $total];
+    }
+
+    /**
+     * Deletes a subaccount; one that is already gone is no error. The files
+     * in its home directory stay (E-202).
+     */
+    public function deleteSubaccount(int $boxId, int $subaccountId): void
+    {
+        $this->send(fn (PendingRequest $http) => $http->delete(self::STORAGE_URL."/storage_boxes/{$boxId}/subaccounts/{$subaccountId}"), allowNotFound: true);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Backups\BackupCopy;
 use App\Backups\BackupTarget;
 use App\Databases\Transfers;
 use App\Enums\ServerScript;
@@ -199,6 +200,8 @@ class ServerTask extends Model
             $this->script === ServerScript::SiteSftp && $this->site !== null => $this->site->sftpCall(),
             // Backup target with its secrets as they are now (E-096).
             $this->script === ServerScript::BackupSetup => BackupTarget::call($this->server),
+            // Temporary subaccounts, opened only now (E-202).
+            $this->script === ServerScript::BackupCopy => BackupCopy::call($this),
             // Firewall rules and fail2ban exceptions as they are now (E-090).
             $this->script === ServerScript::FirewallRules => $this->server->firewallCall(),
             $this->script === ServerScript::ServerFail2ban && ($this->arguments[1] ?? null) === 'ignore' => $this->server->fail2banIgnoreCall(),
