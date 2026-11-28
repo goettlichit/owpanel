@@ -222,6 +222,7 @@ return [
         'no_boxes' => 'There is no Storage Box in the Hetzner project. Create one in the Hetzner Console and reload the page.',
         'boxes_failed' => 'The Storage Boxes could not be loaded: :error',
         'box_unknown' => 'This Storage Box does not exist in the Hetzner project.',
+        'account_hint' => 'Subaccount of this server:',
         'path_hint' => 'The directory of this server on the Storage Box is :home.',
         'external' => 'Also reachable from outside the Hetzner network',
         'external_hint' => 'Applies to this server\'s subaccount. Leave off when the server is at Hetzner; the Storage Box then only accepts its login from the Hetzner network. The Storage Box itself is reachable from outside while a server needs that.',

@@ -176,6 +176,8 @@ class ServerJoinTest extends TestCase
         $this->withToken($this->code())->post('/join/register', $this->registration())->assertOk();
         // The same subaccount, its key installed again on the machine.
         $this->assertSame(8, $server->fresh()->backup_subaccount_id);
+        $this->actingAs($this->admin())->get("/servers/{$server->id}/backups")->assertOk()
+            ->assertSee(__('settings.backup.account_hint'))->assertSee('u123456-sub2');
         $this->assertSame(1, ServerTask::where('server_id', $server->id)->where('script', ServerScript::BackupSetup->value)->count());
     }
 
