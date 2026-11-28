@@ -201,6 +201,12 @@ return [
             'raised' => ':task on :server failed',
             'raised_body' => ':site :error',
         ],
+        'move_finished' => [
+            'label' => 'Website move ended',
+            'hint' => 'Moved, back on the old server or old state kept',
+            'raised' => ':site: :result',
+            'raised_body' => 'From :source to :target.',
+        ],
         'unknown' => [
             'raised' => 'Message from the panel',
             'raised_body' => 'Details are in the panel.',

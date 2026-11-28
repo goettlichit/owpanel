@@ -34,6 +34,7 @@ use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SiteCronController;
 use App\Http\Controllers\SiteDnsController;
 use App\Http\Controllers\SiteLogController;
+use App\Http\Controllers\SiteMoveController;
 use App\Http\Controllers\SiteSftpController;
 use App\Http\Controllers\SiteSuspensionController;
 use App\Http\Controllers\SiteWebserverController;
@@ -244,6 +245,11 @@ Route::middleware('auth')->group(function () {
         // Own nginx rules of a website (E-184).
         Route::get('/sites/{site}/webserver', [SiteWebserverController::class, 'show'])->name('sites.webserver');
         Route::put('/sites/{site}/webserver', [SiteWebserverController::class, 'update'])->middleware('throttle:10,1')->name('sites.webserver.update');
+        // Moving to another server (E-203).
+        Route::get('/sites/{site}/move', [SiteMoveController::class, 'show'])->name('sites.move');
+        Route::post('/sites/{site}/move', [SiteMoveController::class, 'store'])->middleware('throttle:10,1')->name('sites.move.store');
+        Route::post('/sites/{site}/move/remove', [SiteMoveController::class, 'remove'])->middleware('throttle:10,1')->name('sites.move.remove');
+        Route::post('/sites/{site}/move/return', [SiteMoveController::class, 'return'])->middleware('throttle:10,1')->name('sites.move.return');
         Route::get('/sites/{site}/suspension', [SiteSuspensionController::class, 'show'])->name('sites.suspension');
         Route::post('/sites/{site}/suspension', [SiteSuspensionController::class, 'store'])->middleware('throttle:10,1')->name('sites.suspension.store');
         Route::delete('/sites/{site}/suspension', [SiteSuspensionController::class, 'destroy'])->middleware('throttle:10,1')->name('sites.suspension.destroy');

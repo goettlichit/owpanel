@@ -10,6 +10,7 @@ use App\Enums\TaskStatus;
 use App\Jobs\RunServerTask;
 use App\Servers\ScriptCall;
 use App\Servers\ScriptsArchive;
+use App\Sites\SiteMove;
 use App\Support\Audit;
 use Database\Factories\ServerTaskFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -205,12 +206,14 @@ class ServerTask extends Model
             // Firewall rules and fail2ban exceptions as they are now (E-090).
             $this->script === ServerScript::FirewallRules => $this->server->firewallCall(),
             $this->script === ServerScript::ServerFail2ban && ($this->arguments[1] ?? null) === 'ignore' => $this->server->fail2banIgnoreCall(),
-            // The pinned certificate of the website's backend as the last
-            // status check saw it (E-186, E-195).
+            // The pinned certificate of the backend the gateway points to,
+            // as the last status check saw it (E-186, E-195): the server
+            // named by --backend-id, which is the target while a website
+            // moves (milestone 5.1b).
             $this->script === ServerScript::GatewaySite && in_array('--backend-cert', $this->arguments, true) => new ScriptCall(
                 $this->script,
                 $this->arguments,
-                $this->site?->server?->backend_cert ?? throw new \RuntimeException('The certificate of the backend is not known yet.'),
+                $this->backendServer()?->backend_cert ?? throw new \RuntimeException('The certificate of the backend is not known yet.'),
             ),
             // All blocklists and exceptions as they are now (E-170).
             $this->script === ServerScript::ServerBlocklist => $this->server->blocklistCall(),
@@ -220,6 +223,30 @@ class ServerTask extends Model
                 ($stdin = $this->script === ServerScript::DbCreate ? $database?->pendingPassword() : null) === null ? null : $stdin."\n",
             ),
         };
+    }
+
+    /**
+     * The server whose backend a gateway task names with --backend-id.
+     */
+    private function backendServer(): ?Server
+    {
+        $arguments = (array) $this->arguments;
+        $index = array_search('--backend-id', $arguments, true);
+        $id = $index === false ? null : ($arguments[$index + 1] ?? null);
+        if (! is_string($id)) {
+            return null;
+        }
+
+        return Server::all()->first(fn (Server $server) => $server->backendId() === $id);
+    }
+
+    /**
+     * Whether the task belongs to moving a website (milestone 5.1b). Such
+     * tasks change the website only through App\Sites\SiteMove.
+     */
+    public function isMoveTask(): bool
+    {
+        return str_starts_with((string) $this->batch, SiteMove::BATCH_PREFIX);
     }
 
     /**
@@ -261,6 +288,11 @@ class ServerTask extends Model
         $server = $this->server;
 
         return match (true) {
+            // Steps of a move lead back to it (E-203).
+            $this->isMoveTask() && $site !== null => [
+                'url' => route('sites.move', $site),
+                'name' => __('tasks.back.move'),
+            ],
             $this->script === ServerScript::SiteDelete || (in_array($this->script, [ServerScript::SiteCreate, ServerScript::GatewaySite], true) && $site === null) => [
                 'url' => route('sites.index'),
                 'name' => __('tasks.back.sites'),

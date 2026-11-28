@@ -94,6 +94,17 @@ So geht es:
 
 Bricht der Installer mit „the panel did not confirm the firewall“ ab, hat das Panel den Server über das private Netz nicht per SSH erreicht; die Firewall wurde zurückgenommen, und du kannst es nach der Fehlersuche mit einem neuen Code noch einmal versuchen. Steht der Server schon in der Liste, gib beim neuen Code seinen Namen ein: Das Panel bindet ihn dann neu ein, aber nur, wenn sich dieselbe Maschine mit demselben Host-Schlüssel meldet.
 
+### Webseite auf einen anderen Server umziehen
+
+Unter **Webseiten → Webseite → Umziehen** wählst du den neuen Server; vorgeschlagen ist der mit der meisten Reserve. Das geht nur für Administratoren, wenn beide Server online sind und beide eine verbundene Sicherung haben. Eine gesperrte Webseite zieht nicht um.
+
+1. Das Panel sichert die Webseite, kopiert ihre Sicherungen auf den neuen Server und baut sie dort aus der neuesten Sicherung auf, mit Datenbanken und eigenen Webserver-Regeln. Die Webseite bleibt dabei erreichbar.
+2. Dann zeigt sie kurz „vorübergehend nicht erreichbar“. Auf dem alten Server ruhen PHP, Cronjobs und SFTP, eine letzte Sicherung nimmt die Änderungen mit, und beide Server zählen Dateien, Größe und Zeilen je Tabelle.
+3. Das Gateway zeigt auf den neuen Server, Cronjobs und SFTP laufen dort. Das DNS bleibt, wie es ist; SFTP läuft danach über den Hostnamen des neuen Servers.
+4. Stimmen Sicherungen, Dateien, Größe, Zeilen und HTTP-Status, entfernt das Panel den alten Stand. Sonst bleibt er gestoppt liegen, und du wählst **Alten Stand entfernen** oder **Zurück nach …**.
+
+Geht vor dem Umschalten etwas schief, läuft die Webseite wieder auf dem alten Server. Die Seite **Umziehen** zeigt jeden Schritt mit seiner Aufgabe und das Ergebnis der Prüfung. Während des Umzugs lässt sich an der Webseite nichts ändern; der Kunde sieht davon nichts.
+
 ::: tip
 Lege alle Server in derselben Netzwerkzone an (bei Hetzner etwa Nürnberg, Falkenstein und Helsinki) und nimm sie in eine gemeinsame **Platzierungsgruppe** vom Typ „Spread“. Dann laufen sie auf verschiedenen physischen Rechnern, und der Ausfall eines Rechners trifft nur einen Server. Die Gruppe kostet nichts; bestehende Server lassen sich nur ausgeschaltet aufnehmen. Hilfreich sind auch Namen nach der Aufgabe, etwa `gw01` für den Panel-Server und `web01`, `web02` für weitere Server.
 :::

@@ -15,6 +15,7 @@ use App\Servers\ServerConnectionException;
 use App\Servers\ServerLane;
 use App\Servers\StatusCheck;
 use App\Servers\TaskOutput;
+use App\Sites\SiteMove;
 use App\Support\PanelRelease;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -182,9 +183,19 @@ class RunServerTask implements ShouldQueue
             'finished_at' => now(),
         ])->save();
 
-        // Websites and databases follow the outcome of their scripts.
-        $task->site?->taskFinished($task);
-        $task->database?->taskFinished($task);
+        // Websites and databases follow the outcome of their scripts; during
+        // a move only the move decides (E-203). A mistake there must not
+        // keep the next tasks from starting or being skipped.
+        if ($task->isMoveTask()) {
+            try {
+                SiteMove::taskFinished($task);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        } else {
+            $task->site?->taskFinished($task);
+            $task->database?->taskFinished($task);
+        }
         if ($task->script === ServerScript::BackupSetup) {
             $task->server->backupSetupFinished($task);
         }

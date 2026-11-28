@@ -6,12 +6,30 @@
     <x-page-header :title="$site->display_domain" :pretitle="__('ui.nav.sites')">
         @if ($site->status === \App\Enums\SiteStatus::Active)
             <x-slot:actions>
+                @can('move', $site)
+                    @if (! $site->isMoving() && \App\Models\Server::count() > 1)
+                        <a href="{{ route('sites.move', $site) }}" class="btn btn-outline-secondary">
+                            <x-icon name="truck-delivery" class="me-1" />{{ __('sites.move.button') }}
+                        </a>
+                    @endif
+                @endcan
                 <a href="{{ ($site->tls ? 'https://' : 'http://').$site->domain }}" class="btn btn-outline-primary" target="_blank" rel="noopener noreferrer">
                     <x-icon name="external-link" class="me-1" />{{ __('sites.encryption.open') }}
                 </a>
             </x-slot:actions>
         @endif
     </x-page-header>
+
+    {{-- A move locks the website (E-203); the move page shows how far it got. --}}
+    @if ($site->isMoving() && auth()->user()?->isAdmin())
+        <div class="alert alert-info" role="status">
+            <div class="d-flex align-items-start gap-2 w-100">
+                <x-icon name="truck-delivery" class="mt-1" />
+                <div class="flex-fill">{{ __('sites.move.notice') }}</div>
+                <a href="{{ route('sites.move', $site) }}" class="btn btn-sm btn-outline-secondary flex-shrink-0">{{ __('sites.move.show') }}</a>
+            </div>
+        </div>
+    @endif
 
     {{-- Lasting state of the site as a banner (docs/DESIGN.md, "Hinweise"). --}}
     @if (in_array($site->status, [\App\Enums\SiteStatus::Pending, \App\Enums\SiteStatus::Deleting, \App\Enums\SiteStatus::Failed], true))

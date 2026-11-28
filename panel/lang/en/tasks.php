@@ -42,6 +42,7 @@ return [
     ],
 
     'back' => [
+        'move' => 'the move',
         'to' => 'Back to :name',
         'sites' => 'websites',
         'databases' => 'databases',
@@ -116,6 +117,7 @@ return [
         'site-create' => 'Create website',
         'site-cron' => 'Send cron jobs',
         'site-delete' => 'Delete website',
+        'site-inventory' => 'Count the content of the website',
         'site-logs' => 'Read logs',
         'site-nginx' => 'Transfer web server rules',
         'site-stats' => 'Count visitors',
@@ -142,6 +144,7 @@ return [
     // are shown with "unknown".
     'errors' => [
         'unknown' => 'The task failed with error code :code.',
+        'inventory_failed' => 'The content of the website could not be counted.',
         'ssh_connection_failed' => 'No SSH connection to the server.',
         'ssh_connection_lost' => 'The SSH connection broke off while the script was running.',
         'host_key_mismatch' => 'The server presented another host key than the one on record. The panel refused the connection.',

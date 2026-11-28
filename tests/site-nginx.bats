@@ -8,9 +8,9 @@ ROOT="${BATS_TEST_DIRNAME}/.."
 setup() {
   SCRIPT="${BATS_TEST_TMPDIR}/site-nginx"
   sed "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" "${ROOT}/server/bin/site-nginx" >"$SCRIPT"
-  export OWP_NGINX_SITES="${BATS_TEST_TMPDIR}/sites"
+  export OWP_NGINX_BACKEND="${BATS_TEST_TMPDIR}/backend"
   export OWP_SITE_RULES_DIR="${BATS_TEST_TMPDIR}/rules"
-  mkdir -p "$OWP_NGINX_SITES"
+  mkdir -p "$OWP_NGINX_BACKEND"
 }
 
 # Renders rules from the given lines into headers and paths.

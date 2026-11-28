@@ -168,6 +168,14 @@ class SitePolicy
         return $user->isAdmin();
     }
 
+    /**
+     * Move the website to another server (E-203): administrators only.
+     */
+    public function move(User $user, Site $site): bool
+    {
+        return $user->isAdmin();
+    }
+
     public function delete(User $user, Site $site): bool
     {
         return $user->isAdmin();

@@ -2,6 +2,9 @@
 
 // Customer area (E-124, E-143). Customers are addressed with "Sie" (E-132).
 return [
+    // While a website moves to another server (E-203); says nothing about it.
+    'move_blocked' => 'An dieser Webseite wird gerade gearbeitet. Bitte versuchen Sie es in einigen Minuten erneut.',
+
     'sites' => [
         'title' => 'Meine Webseiten',
         'all' => 'Alle Webseiten',
