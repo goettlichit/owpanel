@@ -10,6 +10,8 @@ slug: websites
 
 Under **Websites → New website** you enter the domain, for example `shop.example.com`, and choose whether to request a certificate (default: yes). Domains with umlauts or other special characters are allowed; the panel converts them itself.
 
+With more than one server you also choose the server. Suggested is the one with the most **reserve**: the smallest free share of disk, memory and CPU, memory and CPU on average over the last seven days. Servers that are offline are greyed out in the list. If the customer's package allows more storage than the chosen server has free, the panel points this out; the decision is yours.
+
 The panel then sets up in the background:
 
 - its own **Linux user** with a random number, such as `ow38217`

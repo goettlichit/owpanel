@@ -12,6 +12,7 @@ use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\Site;
 use App\Models\User;
+use App\Servers\Placement;
 use App\Servers\ScriptCall;
 use App\Sites\Domain;
 use App\Sites\PhpSettings;
@@ -63,10 +64,20 @@ class SiteController extends Controller
     {
         Gate::authorize('create', Site::class);
 
+        $servers = Server::orderBy('name')->get();
+        $customers = Customer::with('package')->orderBy('number')->get();
+        $preselected = request()->query('customer');
+        // Suggestion by reserve and the space the customer may still fill (E-201).
+        $options = Placement::options($servers);
+        $needed = $customers->mapWithKeys(fn (Customer $customer) => [$customer->getKey() => Placement::neededBytes($customer)])->filter(fn (?int $bytes) => $bytes !== null);
+
         return view('sites.create', [
-            'servers' => Server::orderBy('name')->get(),
-            'customers' => Customer::orderBy('number')->get(),
-            'preselected' => request()->query('customer'),
+            'servers' => $servers,
+            'options' => $options,
+            'suggested' => Placement::suggested($options, is_string($preselected) ? $needed->get($preselected) : null),
+            'needed' => $needed,
+            'customers' => $customers,
+            'preselected' => $preselected,
             // Creating DNS records needs a Hetzner token (E-116, E-118).
             'dnsAvailable' => HetznerCloud::dnsConfigured() && request()->user()->isAdmin(),
         ]);
@@ -96,7 +107,12 @@ class SiteController extends Controller
             }],
             'www' => ['sometimes', 'boolean'],
             // Only asked for when there is more than one server.
-            'server' => [Rule::requiredIf($servers->count() > 1), 'nullable', 'string', Rule::in($servers->modelKeys())],
+            'server' => [Rule::requiredIf($servers->count() > 1), 'nullable', 'string', Rule::in($servers->modelKeys()), function (string $attribute, mixed $value, Closure $fail) use ($servers) {
+                // An offline server would only collect failing tasks (E-201).
+                if ($servers->count() > 1 && $servers->find($value)?->onlineState() === 'offline') {
+                    $fail(__('sites.form.server_offline'));
+                }
+            }],
             'tls' => ['sometimes', 'boolean'],
             'customer' => self::ownerRule(),
             'dns' => ['sometimes', 'boolean'],

@@ -10,6 +10,8 @@ slug: websites
 
 Unter **Webseiten → Neue Webseite** gibst du die Domain ein, etwa `shop.example.de`, und wählst, ob ein Zertifikat angefordert wird (Standard: ja). Domains mit Umlauten sind erlaubt; das Panel wandelt sie selbst um.
 
+Gibt es mehrere Server, wählst du auch den Server. Vorgeschlagen ist der mit der meisten **Reserve**: dem kleinsten freien Anteil von Platte, Arbeitsspeicher und CPU, Arbeitsspeicher und CPU im Mittel der letzten sieben Tage. Server, die offline sind, stehen ausgegraut in der Liste. Erlaubt das Paket des Kunden mehr Speicher, als auf dem gewählten Server frei ist, weist das Panel darauf hin; entscheiden tust du.
+
 Das Panel richtet dann im Hintergrund ein:
 
 - einen eigenen **Linux-Benutzer** mit zufälliger Nummer, etwa `ow38217`
