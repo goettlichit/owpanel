@@ -44,6 +44,16 @@ class Server extends Model
      *
      * @var array<string, mixed>
      */
+    /**
+     * Groups of the server list in their order, by whether OWPanel manages
+     * the server (E-200). Application servers (Docker) and servers that are
+     * only observed (E-189) come later; their groups are ready.
+     */
+    public const GROUPS = [
+        'managed' => ['gateway', 'website', 'application'],
+        'unmanaged' => ['observed'],
+    ];
+
     /** Hours between scheduled backups that can be chosen (E-103). */
     public const BACKUP_INTERVALS = [24, 12, 6, 3, 1];
 
@@ -130,6 +140,15 @@ class Server extends Model
 
             return $this->port === 22 ? $host : $host.':'.$this->port;
         });
+    }
+
+    /**
+     * The group in the server list (E-200): the panel server is the gateway,
+     * every other server a website server for now.
+     */
+    public function group(): string
+    {
+        return $this->hostsPanel() ? 'gateway' : 'website';
     }
 
     /**

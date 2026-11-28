@@ -267,4 +267,20 @@ class ServerTest extends TestCase
         $page->assertDontSee(__('servers.system.uptime', ['time' => '5 Tage']));
         $this->assertSame('online', $online->onlineState());
     }
+
+    public function test_the_list_groups_the_servers_by_what_they_do(): void
+    {
+        Server::factory()->panel()->create(['name' => 'gw01', 'checked_at' => now(), 'last_seen_at' => now()]);
+        Server::factory()->create(['name' => 'web01', 'checked_at' => now(), 'last_seen_at' => now()]);
+        Server::factory()->create(['name' => 'web02', 'checked_at' => now(), 'last_seen_at' => now()->subHour()]);
+        $admin = User::factory()->admin()->withTwoFactor()->create();
+
+        $this->actingAs($admin)->get('/servers')->assertOk()
+            ->assertSeeInOrder([__('servers.groups.managed'), __('servers.groups.gateway'), 'gw01', __('servers.groups.website'), 'web01', 'web02'])
+            ->assertSee(trans_choice('servers.groups.count', 2, ['count' => 2]))
+            ->assertSee(trans_choice('servers.groups.offline', 1, ['count' => 1]))
+            // Empty groups and sections are left out.
+            ->assertDontSee(__('servers.groups.application'))
+            ->assertDontSee(__('servers.groups.unmanaged'));
+    }
 }

@@ -11,6 +11,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 - The panel backup includes the certificates of the panel and of all websites; a restore puts them back, so no new certificates are needed.
 
 ### Changed
+- The server list is grouped: managed by OWPanel (gateway, website servers) and not managed, each group with its number of servers and how many are offline.
 - Updates no longer fill the disk: the installer keeps the active and the previous release and removes older ones, and `get-owpanel` removes the folders it unpacked on earlier runs.
 
 ## [0.5.0] - 2026-11-28
