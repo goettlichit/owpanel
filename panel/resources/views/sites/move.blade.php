@@ -40,7 +40,9 @@
                     @isset($report['failed_step'])
                         <div class="alert alert-warning mt-3 mb-0" role="status">
                             {{ __('sites.move.failed_step', ['script' => __('tasks.scripts.'.$report['failed_step']['script']), 'server' => $report['failed_step']['server'] ?? '–']) }}
-                            @php($code = $report['failed_step']['error'] ?? null)
+                            @php
+                                $code = $report['failed_step']['error'] ?? null;
+                            @endphp
                             @if (is_string($code) && \Illuminate\Support\Facades\Lang::has('tasks.errors.'.$code))
                                 {{ __('tasks.errors.'.$code) }}
                             @endif
@@ -151,8 +153,10 @@
                                 <select id="server" name="server" required aria-describedby="server-hint" @class(['form-select', 'is-invalid' => $errors->has('server')])>
                                     <option value="">{{ __('sites.move.target_choose') }}</option>
                                     @foreach ($options as $id => $option)
-                                        @php($server = $option['server'])
-                                        @php($reason = $refusals[$id] ?? null)
+                                        @php
+                                            $server = $option['server'];
+                                            $reason = $refusals[$id] ?? null;
+                                        @endphp
                                         <option value="{{ $server->id }}" @selected(old('server', $suggested?->id) === $server->id) @disabled($reason !== null)>
                                             {{ $server->display_name }} –
                                             @if ($reason !== null)
