@@ -32,62 +32,84 @@
                         backup, and their values. The name column stays white below the
                         first label row.
                     --}}
-                    @foreach ($servers as $server)
-                        <tbody class="ow-server-block">
-                            <tr class="ow-server-labels">
-                                <th scope="col">{{ __('servers.columns.name') }}</th>
-                                <th scope="col">{{ __('servers.columns.public') }}</th>
-                                <th scope="col">{{ __('servers.columns.state') }}</th>
-                                <th scope="col">{{ __('servers.columns.host_key') }}</th>
-                            </tr>
-                            <tr>
-                                <td rowspan="3" class="ow-server-name">
-                                    <a href="{{ route('servers.show', $server) }}" class="text-nowrap">{{ $server->display_name }}</a>
-                                    @if ($server->hostname && $server->hostname !== $server->name)
-                                        <div class="small text-secondary">{{ $server->name }}</div>
-                                    @endif
-                                    @if ($server->booted_at && $server->onlineState() === 'online')
-                                        <div class="small text-secondary">{{ __('servers.system.uptime', ['time' => $server->booted_at->locale(app()->getLocale())->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE)]) }}</div>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($server->public_ipv4 || $server->public_ipv6)
-                                        @if ($server->public_ipv4)<div>{{ $server->public_ipv4 }}</div>@endif
-                                        @if ($server->public_ipv6)<div class="small text-secondary">{{ $server->public_ipv6 }}</div>@endif
-                                    @else
-                                        {{ $server->address }}
-                                    @endif
-                                </td>
-                                <td class="text-nowrap"><x-server-state :server="$server" /></td>
-                                <td><code class="small text-break">{{ $server->host_key_fingerprint }}</code></td>
-                            </tr>
-                            <tr class="ow-server-labels">
-                                <th scope="col">{{ __('servers.columns.updates') }}</th>
-                                <th scope="col">{{ __('servers.columns.snapshots') }}</th>
-                                <th scope="col">{{ __('servers.columns.backup') }}</th>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <a href="{{ route('servers.updates', $server) }}" class="text-decoration-none"><x-update-state :server="$server" /></a>
-                                </td>
-                                <td>
-                                    @php($snapshots = $hetznerConfigured && $server->snapshot_enabled)
-                                    @can('manageSnapshots', $server)<a href="{{ route('servers.snapshots', $server) }}" class="text-decoration-none">@endcan
-                                    <span @class(['badge', 'bg-green-lt' => $snapshots, 'bg-secondary-lt' => ! $snapshots])>
-                                        <x-icon name="camera" class="me-1" />{{ $snapshots ? __('servers.protection.snapshots_on', ['time' => $server->snapshot_time]) : __('servers.protection.off') }}
-                                    </span>
-                                    @can('manageSnapshots', $server)</a>@endcan
-                                </td>
-                                <td class="text-nowrap">
-                                    @php($backup = ! $server->backupConfigured() ? 'off' : ($server->backup_ready ? 'on' : 'not_connected'))
-                                    @can('manageBackups', $server)<a href="{{ route('servers.backups', $server) }}" class="text-decoration-none">@endcan
-                                    <span @class(['badge', 'bg-green-lt' => $backup === 'on', 'bg-orange-lt' => $backup === 'not_connected', 'bg-secondary-lt' => $backup === 'off'])>
-                                        <x-icon name="database-export" class="me-1" />{{ $backup === 'on' && $server->backup_interval < 24 ? __('servers.protection.backup_interval', ['time' => $server->backup_time, 'hours' => $server->backup_interval]) : __('servers.protection.backup_'.$backup, ['time' => $server->backup_time]) }}
-                                    </span>
-                                    @can('manageBackups', $server)</a>@endcan
-                                </td>
-                            </tr>
-                        </tbody>
+                    @foreach ($sections as $section => $groups)
+                        @foreach ($groups as $group => $members)
+                            {{-- Group heading (E-200); the section only above its first group. --}}
+                            <tbody class="ow-server-group">
+                                @if ($loop->first)
+                                    <tr class="ow-server-section"><th colspan="4" scope="colgroup">{{ __('servers.groups.'.$section) }}</th></tr>
+                                @endif
+                                <tr>
+                                    <th colspan="4" scope="colgroup">
+                                        {{ __('servers.groups.'.$group) }}
+                                        <span class="text-secondary fw-normal ms-1">{{ trans_choice('servers.groups.count', $members->count(), ['count' => $members->count()]) }}</span>
+                                        @php
+                                            $offline = $members->filter(fn ($member) => $member->onlineState() === 'offline')->count();
+                                        @endphp
+                                        @if ($offline > 0)
+                                            <span class="badge bg-red-lt ms-1">{{ trans_choice('servers.groups.offline', $offline, ['count' => $offline]) }}</span>
+                                        @endif
+                                    </th>
+                                </tr>
+                            </tbody>
+                            @foreach ($members as $server)
+                                <tbody class="ow-server-block">
+                                    <tr class="ow-server-labels">
+                                        <th scope="col">{{ __('servers.columns.name') }}</th>
+                                        <th scope="col">{{ __('servers.columns.public') }}</th>
+                                        <th scope="col">{{ __('servers.columns.state') }}</th>
+                                        <th scope="col">{{ __('servers.columns.host_key') }}</th>
+                                    </tr>
+                                    <tr>
+                                        <td rowspan="3" class="ow-server-name">
+                                            <a href="{{ route('servers.show', $server) }}" class="text-nowrap">{{ $server->display_name }}</a>
+                                            @if ($server->hostname && $server->hostname !== $server->name)
+                                                <div class="small text-secondary">{{ $server->name }}</div>
+                                            @endif
+                                            @if ($server->booted_at && $server->onlineState() === 'online')
+                                                <div class="small text-secondary">{{ __('servers.system.uptime', ['time' => $server->booted_at->locale(app()->getLocale())->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE)]) }}</div>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if ($server->public_ipv4 || $server->public_ipv6)
+                                                @if ($server->public_ipv4)<div>{{ $server->public_ipv4 }}</div>@endif
+                                                @if ($server->public_ipv6)<div class="small text-secondary">{{ $server->public_ipv6 }}</div>@endif
+                                            @else
+                                                {{ $server->address }}
+                                            @endif
+                                        </td>
+                                        <td class="text-nowrap"><x-server-state :server="$server" /></td>
+                                        <td><code class="small text-break">{{ $server->host_key_fingerprint }}</code></td>
+                                    </tr>
+                                    <tr class="ow-server-labels">
+                                        <th scope="col">{{ __('servers.columns.updates') }}</th>
+                                        <th scope="col">{{ __('servers.columns.snapshots') }}</th>
+                                        <th scope="col">{{ __('servers.columns.backup') }}</th>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <a href="{{ route('servers.updates', $server) }}" class="text-decoration-none"><x-update-state :server="$server" /></a>
+                                        </td>
+                                        <td>
+                                            @php($snapshots = $hetznerConfigured && $server->snapshot_enabled)
+                                            @can('manageSnapshots', $server)<a href="{{ route('servers.snapshots', $server) }}" class="text-decoration-none">@endcan
+                                            <span @class(['badge', 'bg-green-lt' => $snapshots, 'bg-secondary-lt' => ! $snapshots])>
+                                                <x-icon name="camera" class="me-1" />{{ $snapshots ? __('servers.protection.snapshots_on', ['time' => $server->snapshot_time]) : __('servers.protection.off') }}
+                                            </span>
+                                            @can('manageSnapshots', $server)</a>@endcan
+                                        </td>
+                                        <td class="text-nowrap">
+                                            @php($backup = ! $server->backupConfigured() ? 'off' : ($server->backup_ready ? 'on' : 'not_connected'))
+                                            @can('manageBackups', $server)<a href="{{ route('servers.backups', $server) }}" class="text-decoration-none">@endcan
+                                            <span @class(['badge', 'bg-green-lt' => $backup === 'on', 'bg-orange-lt' => $backup === 'not_connected', 'bg-secondary-lt' => $backup === 'off'])>
+                                                <x-icon name="database-export" class="me-1" />{{ $backup === 'on' && $server->backup_interval < 24 ? __('servers.protection.backup_interval', ['time' => $server->backup_time, 'hours' => $server->backup_interval]) : __('servers.protection.backup_'.$backup, ['time' => $server->backup_time]) }}
+                                            </span>
+                                            @can('manageBackups', $server)</a>@endcan
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            @endforeach
+                        @endforeach
                     @endforeach
                 </table>
             </div>

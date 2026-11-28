@@ -611,6 +611,29 @@
 }
 
 
+/* Group headings of the server list (E-200): the section in small capitals,
+   the group below it, both without the grey of the label rows. */
+.ow-server-group > tr > th {
+    font-weight: var(--tblr-font-weight-bold, 600);
+    padding-top: 1rem !important;
+    padding-bottom: .5rem !important;
+    border-bottom: 1px solid var(--tblr-border-color);
+}
+
+.ow-server-group + .ow-server-group > tr:first-child > th,
+.ow-server-block + .ow-server-group > tr:first-child > th {
+    border-top: 1px solid var(--tblr-border-color);
+}
+
+.ow-server-section > th {
+    color: var(--tblr-secondary);
+    font-size: .6875rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    border-bottom: 0 !important;
+    padding-bottom: 0 !important;
+}
+
 /* The name sits right below its label, next to the addresses. */
 .ow-server-table .ow-server-name {
     vertical-align: top;

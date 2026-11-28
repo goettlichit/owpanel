@@ -23,8 +23,16 @@ class ServerController extends Controller
     {
         Gate::authorize('viewAny', Server::class);
 
+        $servers = Server::orderBy('name')->get();
+
         return view('servers.index', [
-            'servers' => Server::orderBy('name')->get(),
+            'servers' => $servers,
+            // One list with group headings, empty groups left out (E-200).
+            'sections' => collect(Server::GROUPS)
+                ->map(fn (array $groups) => collect($groups)
+                    ->mapWithKeys(fn (string $group) => [$group => $servers->filter(fn (Server $server) => $server->group() === $group)->values()])
+                    ->filter(fn ($members) => $members->isNotEmpty()))
+                ->filter(fn ($groups) => $groups->isNotEmpty()),
             // Snapshots and backups per server at a glance (E-095, E-100).
             'hetznerConfigured' => HetznerCloud::configured(),
         ]);
