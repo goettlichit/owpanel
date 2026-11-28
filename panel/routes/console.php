@@ -64,6 +64,11 @@ Schedule::command('owpanel:storage-boxes')
     ->hourlyAt(23)
     ->withoutOverlapping(30);
 
+// Temporary subaccounts a crashed task left behind (E-202).
+Schedule::command('owpanel:clean-temporary-subaccounts')
+    ->hourlyAt(29)
+    ->withoutOverlapping(30);
+
 // Blocklists of the firewalls (E-170): due lists once an hour.
 Schedule::command('owpanel:blocklists')
     ->hourlyAt(41)

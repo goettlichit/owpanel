@@ -123,6 +123,7 @@ return [
         ],
         'site' => [
             'backup_started' => 'Backup started by hand',
+            'backups_copied' => 'Backups of a website copied to another server',
             'rebuild_started' => 'Rebuild of a website from a backup started',
             'backup_restore_started' => 'Restore from a backup started',
             'backup_enabled' => 'Automatic backup turned on',

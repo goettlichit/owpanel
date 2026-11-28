@@ -6,7 +6,7 @@
 ROOT="${BATS_TEST_DIRNAME}/.."
 
 setup() {
-  for script in backup-setup site-backup site-backups site-backup-files site-restore panel-backup panel-backups panel-backup-files; do
+  for script in backup-copy backup-setup site-backup site-backups site-backup-files site-restore panel-backup panel-backups panel-backup-files; do
     sed "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" "${ROOT}/server/bin/${script}" >"${BATS_TEST_TMPDIR}/${script}"
   done
   export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup"
@@ -244,4 +244,53 @@ STUB
   [ -L "${OWP_RESTORE_CERTIFICATES}/live/ow38217/fullchain.pem" ]
   [ "$(cat "${OWP_RESTORE_CERTIFICATES}/live/ow38217/fullchain.pem")" = cert ]
   [ -f "${OWP_RESTORE_CERTIFICATES}/renewal/ow38217.conf" ]
+}
+
+@test "backup-copy checks website, hosts, subaccounts and secrets before anything else (E-202)" {
+  local copy="${BATS_TEST_TMPDIR}/backup-copy"
+  local ok=(--source-host u1.your-storagebox.de --source-account u123456-sub10 --target-host u1.your-storagebox.de --target-account u123456-sub11)
+  run bash "$copy" --site 'ow1;id' "${ok[@]}" </dev/null
+  [[ "${lines[-1]}" == *'"error":"invalid_site"'* ]]
+  run bash "$copy" --site ow38217 --source-host 'box;id' --source-account u123456-sub10 --target-host u1.your-storagebox.de --target-account u123456-sub11 </dev/null
+  [[ "${lines[-1]}" == *'"error":"invalid_host"'* ]]
+  # The main account of a box sees every server: never.
+  run bash "$copy" --site ow38217 --source-host u1.your-storagebox.de --source-account u123456 --target-host u1.your-storagebox.de --target-account u123456-sub11 </dev/null
+  [[ "${lines[-1]}" == *'"error":"invalid_account"'* ]]
+  run bash "$copy" --site ow38217 --source-host u1.your-storagebox.de --source-account u123456-sub10 --target-host u1.your-storagebox.de --target-account u123456-sub10 </dev/null
+  [[ "${lines[-1]}" == *'"error":"invalid_account"'* ]]
+  run bash -c "printf 'source-repo\tshort\n' | bash '$copy' --site ow38217 ${ok[*]}"
+  [[ "${lines[-1]}" == *'"error":"invalid_input"'* ]]
+  run bash -c "printf 'shell\tid\n' | bash '$copy' --site ow38217 ${ok[*]}"
+  [[ "${lines[-1]}" == *'"error":"invalid_input"'* ]]
+  local repo
+  repo="$(printf 'a%.0s' {1..40})"
+  run bash -c "printf 'source-repo\t${repo}\ntarget-repo\t${repo}\nsource-password\tpw\n' | bash '$copy' --site ow38217 ${ok[*]}"
+  [[ "${lines[-1]}" == *'"error":"invalid_input"'* ]]
+}
+
+@test "backup-copy reports backups missing on the target (E-202)" {
+  [ "$(id -u)" -eq 0 ] || skip "needs root"
+  command -v jq || skip "jq not installed"
+  local bin="${BATS_TEST_TMPDIR}/fakebin" repo
+  mkdir -p "$bin"
+  # A restic that copies nothing and lists what the test wants.
+  cat >"${bin}/restic" <<'FAKE'
+#!/bin/bash
+args="$*"
+case "$args" in
+  *" copy "*) exit 0 ;;
+  *"-sub10@"*) printf '[{"id":"aaa"},{"id":"bbb"}]\n' ;;
+  *) cat "${TARGET_LIST}" ;;
+esac
+FAKE
+  chmod +x "${bin}/restic"
+  repo="$(printf 'a%.0s' {1..40})"
+  printf '[{"id":"xxx","original":"aaa"}]\n' >"${BATS_TEST_TMPDIR}/target.json"
+  run env PATH="${bin}:${PATH}" TARGET_LIST="${BATS_TEST_TMPDIR}/target.json" bash -c "printf 'source-repo\t${repo}\ntarget-repo\t${repo}\nsource-password\tpw1\ntarget-password\tpw2\n' | bash '${BATS_TEST_TMPDIR}/backup-copy' --site ow38217 --source-host u1.your-storagebox.de --source-account u123456-sub10 --target-host u1.your-storagebox.de --target-account u123456-sub11"
+  [[ "${lines[-1]}" == *'"error":"copy_incomplete"'* ]]
+
+  printf '[{"id":"xxx","original":"aaa"},{"id":"bbb"}]\n' >"${BATS_TEST_TMPDIR}/target.json"
+  run env PATH="${bin}:${PATH}" TARGET_LIST="${BATS_TEST_TMPDIR}/target.json" bash -c "printf 'source-repo\t${repo}\ntarget-repo\t${repo}\nsource-password\tpw1\ntarget-password\tpw2\n' | bash '${BATS_TEST_TMPDIR}/backup-copy' --site ow38217 --source-host u1.your-storagebox.de --source-account u123456-sub10 --target-host u1.your-storagebox.de --target-account u123456-sub11"
+  [ "$status" -eq 0 ]
+  [ "${lines[-1]}" = '{"ok":true,"script":"backup-copy","source":2,"target":2,"copied":2}' ]
 }

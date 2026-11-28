@@ -125,6 +125,7 @@ return [
         'site-quota' => 'Speichergrenze setzen',
         'site-sftp' => 'SFTP-Zugang übertragen',
         'backup-setup' => 'Server mit dem Backup-Ziel verbinden',
+        'backup-copy' => 'Sicherungen einer Webseite kopieren',
         'site-backup' => 'Webseite sichern',
         'site-backups' => 'Sicherungen auflisten',
         'firewall-rules' => 'Firewall-Regeln übertragen',

@@ -123,6 +123,7 @@ return [
         ],
         'site' => [
             'backup_started' => 'Sicherung von Hand gestartet',
+            'backups_copied' => 'Sicherungen einer Webseite auf einen anderen Server kopiert',
             'rebuild_started' => 'Neuaufbau einer Webseite aus einer Sicherung gestartet',
             'backup_restore_started' => 'Wiederherstellung aus einer Sicherung gestartet',
             'backup_enabled' => 'Automatische Sicherung eingeschaltet',

@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Backups\BackupCopy;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Hetzner\HetznerException;
@@ -186,6 +187,10 @@ class RunServerTask implements ShouldQueue
         $task->database?->taskFinished($task);
         if ($task->script === ServerScript::BackupSetup) {
             $task->server->backupSetupFinished($task);
+        }
+        // Its temporary subaccounts go, whatever the outcome (E-202).
+        if ($task->script === ServerScript::BackupCopy) {
+            BackupCopy::finished($task);
         }
         // New scripts count at once, not only after the next status check
         // (E-187).

@@ -125,6 +125,7 @@ return [
         'site-quota' => 'Set storage limit',
         'site-sftp' => 'Send SFTP access',
         'backup-setup' => 'Connect server to the backup target',
+        'backup-copy' => 'Copy the backups of a website',
         'site-backup' => 'Back up website',
         'site-backups' => 'List backups',
         'firewall-rules' => 'Send firewall rules',
