@@ -35,15 +35,34 @@
                         @if ($servers->count() > 1)
                             <div class="mb-3">
                                 <label class="form-label required" for="server">{{ __('sites.form.server') }}</label>
-                                <select id="server" name="server" required @class(['form-select', 'is-invalid' => $errors->has('server')])>
+                                {{-- Suggestion by reserve, offline servers greyed out (E-201). --}}
+                                <select id="server" name="server" required aria-describedby="server-hint" @class(['form-select', 'is-invalid' => $errors->has('server')])>
                                     <option value="">{{ __('sites.form.server_choose') }}</option>
-                                    @foreach ($servers as $server)
-                                        <option value="{{ $server->id }}" @selected(old('server') === $server->id)>{{ $server->display_name }}</option>
+                                    @foreach ($options as $option)
+                                        @php($server = $option['server'])
+                                        <option value="{{ $server->id }}" @selected(old('server', $suggested?->id) === $server->id) @disabled($option['offline'])
+                                            data-ow-free="{{ $option['free_bytes'] }}">
+                                            {{ $server->display_name }} –
+                                            @if ($option['offline'])
+                                                {{ __('sites.form.server_offline_label') }}
+                                            @elseif ($option['reserve'] === null)
+                                                {{ __('sites.form.server_no_metrics') }}
+                                            @else
+                                                {{ __('sites.form.server_reserve', ['reserve' => $option['reserve'], 'disk' => $option['disk'] ?? '–', 'memory' => $option['memory'] ?? '–', 'cpu' => $option['cpu'] ?? '–']) }}
+                                            @endif
+                                            @if ($suggested?->is($server))
+                                                · {{ __('sites.form.server_suggested') }}
+                                            @endif
+                                        </option>
                                     @endforeach
                                 </select>
                                 @error('server')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
+                                <div class="form-hint" id="server-hint">{{ __('sites.form.server_hint') }}</div>
+                                {{-- Less free disk than the customer may still fill (E-201). --}}
+                                <div class="form-hint text-warning" x-data="owServerSpace" @change.window="update($event)" x-show="short" x-cloak
+                                    data-ow-text="{{ __('sites.form.server_space') }}" x-text="text"></div>
                             </div>
                         @endif
 
@@ -107,7 +126,7 @@
 
                         {{-- Owner (E-084, E-139): unassigned, administration or a customer. --}}
                         <div class="mt-3">
-                            @include('sites._owner-select', ['selected' => (string) old('customer', $preselected ?? '')])
+                            @include('sites._owner-select', ['selected' => (string) old('customer', $preselected ?? ''), 'needed' => $needed])
                         </div>
 
                         <x-slot:footer>

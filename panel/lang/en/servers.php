@@ -110,7 +110,7 @@ return [
         'release_key_differs' => 'Does not match the key of the panel. New server scripts will not be installed on this server.',
         'cores' => 'CPU cores',
         'booted' => 'Booted',
-        'uptime' => 'Up for :time',
+        'uptime' => 'Uptime :time',
         'last_seen' => 'Last answer',
         'services' => 'Services',
         'service_running' => 'running',

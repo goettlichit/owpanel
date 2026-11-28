@@ -110,7 +110,7 @@ return [
         'release_key_differs' => 'Stimmt nicht mit dem Schlüssel des Panels überein. Neue Serverskripte werden auf diesem Server nicht installiert.',
         'cores' => 'CPU-Kerne',
         'booted' => 'Gestartet',
-        'uptime' => 'Läuft seit :time',
+        'uptime' => 'Laufzeit :time',
         'last_seen' => 'Letzte Antwort',
         'services' => 'Dienste',
         'service_running' => 'läuft',

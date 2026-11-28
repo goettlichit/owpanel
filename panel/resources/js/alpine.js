@@ -139,6 +139,36 @@ const register = (Alpine) => {
             return !this.main;
         },
     }));
+
+    // Creating a website (E-201): a hint when the chosen server has less
+    // free disk than the chosen customer's package still allows. Both
+    // values come from data attributes of the options.
+    Alpine.data('owServerSpace', () => ({
+        short: false,
+        text: '',
+        template: '',
+
+        init() {
+            this.template = this.$el.dataset.owText || '';
+            this.$nextTick(() => this.check());
+        },
+
+        update(event) {
+            if (event.target.id === 'server' || event.target.id === 'customer') {
+                this.check();
+            }
+        },
+
+        check() {
+            const server = document.getElementById('server');
+            const customer = document.getElementById('customer');
+            const free = server?.selectedOptions[0]?.dataset.owFree;
+            const needed = customer?.selectedOptions[0]?.dataset.owNeeded;
+            this.short = free !== undefined && free !== '' && needed !== undefined && Number(free) < Number(needed);
+            const gb = (bytes) => (Number(bytes) / 1024 ** 3).toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 1 });
+            this.text = this.short ? this.template.replace(':needed', gb(needed)).replace(':free', gb(free)) : '';
+        },
+    }));
 };
 
 // Livewire brings Alpine. Its script may run before or after this module.

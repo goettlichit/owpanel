@@ -223,7 +223,7 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [x] Alte Releases und entpackte Archive aufräumen (E-198)
 - [ ] Reihenfolge nach 0.5.0 (Absprache vom 2026-11-27): 1. Sicherung der Website-Server (E-168), 2. Serverauswahl beim Anlegen, 3. Websites mit ihren Sicherungen umziehen (Meilenstein 5.1), 4. Server nur beobachten (E-189), 5. Wiederherstellung und Anleitung, 6. eine IPv6 je Website
 - [ ] Eine IPv6 je Website aus Präfix und festem Teil (E-162)
-- [ ] Serverauswahl beim Anlegen mit Vorschlag nach Reserve, erlaubte Server je Paket (E-161)
+- [x] Serverauswahl beim Anlegen mit Vorschlag nach Reserve und Hinweis auf den Speicher des Pakets (E-161, E-201); erlaubte Server je Paket erst bei Bedarf
 - [x] Skriptversion abgleichen: `server-scripts-update` mit Signaturprüfung, keine ändernden Aufgaben bei abweichender Version, Meldung „Serverskripte veraltet“ (E-167, E-187, E-188; mit dem Update-Mechanismus in 0.2.0)
 - [x] Backup-Subaccount beim Einbinden, Zertifikatsprüfung auf dem Gateway, `/etc/letsencrypt` in der Panel-Sicherung und bei der Wiederherstellung zurück (E-168, E-195, E-199)
 - [ ] Log des Gateways je Website als zweiter Reiter, „Server nicht erreichbar“ mit Zahl der Websites (E-168)
