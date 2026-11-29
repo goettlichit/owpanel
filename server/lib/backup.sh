@@ -37,11 +37,32 @@ owp_require_backup() {
 }
 
 # Runs restic against the configured repository. stdout stays with restic.
+#
+# The Storage Box sometimes refuses new SFTP sessions for a few seconds,
+# e.g. while Hetzner adds or removes a subaccount (E-202, E-203). restic then
+# fails before it touches the repository; such a failure is tried again up to
+# three times. Everything else fails at once.
 owp_restic() {
-  RESTIC_REPOSITORY="$(<"${OWP_BACKUP_DIR}/repository")" \
-    RESTIC_PASSWORD_FILE="${OWP_RESTIC_PASSWORD_FILE:-${OWP_BACKUP_DIR}/repo-password}" \
-    RESTIC_CACHE_DIR="${OWP_BACKUP_DIR}/cache" \
-    "$OWP_RESTIC_BIN" -o sftp.args="-F ${OWP_BACKUP_DIR}/ssh_config" "$@"
+  local err attempt=1 status
+  err="$(mktemp)"
+  while :; do
+    status=0
+    RESTIC_REPOSITORY="$(<"${OWP_BACKUP_DIR}/repository")" \
+      RESTIC_PASSWORD_FILE="${OWP_RESTIC_PASSWORD_FILE:-${OWP_BACKUP_DIR}/repo-password}" \
+      RESTIC_CACHE_DIR="${OWP_BACKUP_DIR}/cache" \
+      "$OWP_RESTIC_BIN" -o sftp.args="-F ${OWP_BACKUP_DIR}/ssh_config" "$@" 2>"$err" || status=$?
+    if ((status != 0 && attempt < 4)) \
+      && grep -q 'unable to open repository\|unable to start the sftp session' "$err"; then
+      owp_warn "storage box not reachable, trying again (${attempt}/3)"
+      attempt=$((attempt + 1))
+      sleep "${OWP_RESTIC_RETRY_SECONDS:-15}"
+      continue
+    fi
+    break
+  done
+  cat "$err" >&2
+  rm -f -- "$err"
+  return "$status"
 }
 
 # Deletes every backup of one website from the repository of this server

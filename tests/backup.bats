@@ -294,3 +294,35 @@ FAKE
   [ "$status" -eq 0 ]
   [ "${lines[-1]}" = '{"ok":true,"script":"backup-copy","source":2,"target":2,"copied":2}' ]
 }
+
+@test "restic is tried again while the Storage Box refuses SFTP sessions" {
+  local bin="${BATS_TEST_TMPDIR}/bin"
+  export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" COUNT="${BATS_TEST_TMPDIR}/count"
+  mkdir -p "$bin" "$OWP_BACKUP_DIR"
+  printf 'sftp:test:/restic\n' >"${OWP_BACKUP_DIR}/repository"
+  # Refuses the first two sessions, then answers.
+  cat >"${bin}/restic" <<'STUB'
+#!/usr/bin/env bash
+n=$(( $(cat "$COUNT" 2>/dev/null || echo 0) + 1 )); echo "$n" >"$COUNT"
+if [[ -n "${OTHER:-}" ]]; then echo 'Fatal: wrong password or no key found' >&2; exit 1; fi
+if ((n < 3)); then
+  echo 'Fatal: unable to open repository at sftp:test:/restic: unable to start the sftp session, error: error receiving version packet from server: read |0: file already closed' >&2
+  exit 1
+fi
+echo '[]'
+STUB
+  chmod +x "${bin}/restic"
+  run bash -c "source '${ROOT}/server/lib/common.sh'; source '${ROOT}/server/lib/backup.sh'
+    OWP_RESTIC_BIN='${bin}/restic' OWP_RESTIC_RETRY_SECONDS=0; owp_restic snapshots --json 2>/dev/null"
+  [ "$status" -eq 0 ]
+  [ "$output" = "[]" ]
+  [ "$(cat "$COUNT")" = "3" ]
+
+  # Other errors fail at once.
+  rm -f "$COUNT"
+  OTHER=1 run bash -c "source '${ROOT}/server/lib/common.sh'; source '${ROOT}/server/lib/backup.sh'
+    OWP_RESTIC_BIN='${bin}/restic' OWP_RESTIC_RETRY_SECONDS=0; owp_restic snapshots --json"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"wrong password"* ]]
+  [ "$(cat "$COUNT")" = "1" ]
+}
