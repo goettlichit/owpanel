@@ -3,7 +3,7 @@
 // Customer area (E-124, E-143).
 return [
     // While a website moves to another server (E-203); says nothing about it.
-    'move_blocked' => 'This website is being worked on. Please try again in a few minutes.',
+    'move_blocked' => 'Maintenance is under way on the server of this website. Changes are possible again in a few minutes.',
 
     'sites' => [
         'title' => 'My websites',
