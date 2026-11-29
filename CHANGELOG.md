@@ -6,6 +6,12 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+
+Update from 0.5.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
+
+**Note:** deleting a website now also deletes its backups on the Storage Box. If you still need the data of a website, export its databases and download its files before you delete it.
+
 ### Added
 - Move a website to another server: under Websites → website → Move the panel copies its backups, builds it on the new server while it stays online, pauses it briefly for the last changes and switches the gateway. DNS stays as it is. If backups, files, size, rows per table and HTTP status match, the old state is removed together with its backups on the old server; otherwise it stays stopped until you remove it or move the website back.
 - With more than one server, creating a website suggests the server with the most reserve (the smallest free share of disk, memory and CPU) and greys out servers that are offline. If the customer's package allows more storage than the chosen server has free, the panel points this out.

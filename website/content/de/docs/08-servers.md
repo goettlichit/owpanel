@@ -10,7 +10,7 @@ slug: servers
 
 Das Panel fragt jeden Server einmal pro Minute ab. Unter **Server → Zustand** siehst du Betriebssystem, Kernel, Laufzeit, die Version der Serverskripte, den Fingerabdruck des Release-Schlüssels (mit grünem Haken, wenn er zum Panel passt), Prozessor, Arbeitsspeicher und Festplatte, unter **Auslastung** den Verlauf. **Dienste** zeigt, ob nginx, PHP-FPM, MariaDB, fail2ban und nftables laufen, soweit sie auf dem Server eingeschaltet sind; steht einer, kommt eine [Benachrichtigung](docs:notifications).
 
-Die Serverskripte haben immer die Version des Panels. Weicht ein Server ab, etwa weil er beim Update des Panels offline war, spielt das Panel die passenden Skripte selbst ein, höchstens alle 15 Minuten, und prüft dabei ihre Signatur. Bis dahin laufen auf diesem Server nur Sicherungen, Wartung und lesende Aufgaben; andere Aufgaben scheitern mit einem Hinweis. Dauert es länger als eine halbe Stunde, kommt eine Benachrichtigung.
+Die Serverskripte haben immer die Version des Panels. Weicht ein Server ab, etwa weil er beim Update des Panels offline war, spielt das Panel die passenden Skripte selbst ein, nach einem Update beim nächsten Statusabruf, nach einem Fehlschlag höchstens alle 15 Minuten, und prüft dabei ihre Signatur. Bis dahin laufen auf diesem Server nur Sicherungen, Wartung und lesende Aufgaben; andere Aufgaben scheitern mit einem Hinweis. Dauert es länger als eine halbe Stunde, kommt eine Benachrichtigung.
 
 Hat der Server mehr als eine Netzwerkkarte, etwa zusätzlich ein privates Netzwerk der Hetzner Cloud, zeigt die Auslastung den Verkehr für jede Karte getrennt: „Netzwerk öffentlich“ ist die Karte mit der Standardroute ins Internet, „Netzwerk privat“ jede weitere. Einstellen musst du dafür nichts.
 
@@ -78,7 +78,7 @@ Die Zeitzone des Servers legt der Installer fest. Das Panel zeigt alle Zeiten in
 
 Ab Version 0.5.0 bindet das Panel weitere Server als Website-Server ein, ohne Neuinstallation und ohne Migration. Das Panel bleibt das Eingangstor: Alle Domains zeigen auf das Panel, es kümmert sich um Zertifikate und HTTP/3 und reicht jede Anfrage über das private Netz an den Server der Webseite weiter. Die weiteren Server sind von außen nur für SSH und SFTP erreichbar.
 
-Hat der Panel-Server eine Sicherung, bekommt der neue Server beim Einbinden dieselbe Storage Box, dasselbe Verzeichnis und denselben Zeitplan, aber einen eigenen Subaccount: Er sieht nur seine eigenen Sicherungen. Das Häkchen dafür ist vorgegeben; ohne Sicherung am Panel-Server oder ohne Häkchen richtest du sie später unter **Server → Backups** des neuen Servers ein. In Version 0.5 geht das nur von Hand dort.
+Hat der Panel-Server eine Sicherung, bekommt der neue Server beim Einbinden dieselbe Storage Box, dasselbe Verzeichnis und denselben Zeitplan, aber einen eigenen Subaccount: Er sieht nur seine eigenen Sicherungen. Das Häkchen dafür ist vorgegeben; ohne Sicherung am Panel-Server oder ohne Häkchen richtest du sie später unter **Server → Backups** des neuen Servers ein. Bis Version 0.5 ging das nur von Hand dort.
 
 Voraussetzungen:
 
