@@ -81,3 +81,16 @@ owp_backup_forget_site() {
   # shellcheck disable=SC2034 # read by the calling script
   OWP_BACKUPS_REMOVED=${#ids[@]}
 }
+
+# How many backups of a list (restic snapshots --json) are not in another
+# one. A backup counts as there when the other list holds it, or a copy of
+# the same original: restic keeps the original of a copy when it copies the
+# copy again, so a website that moves a second time brings copies whose
+# original is not the backup they were copied from.
+# Usage: owp_backup_missing <source.json> <target.json>
+owp_backup_missing() {
+  jq --slurpfile target "$2" \
+    '[($target[0] // [])[] | .id, (.original // empty)] as $have
+     | [(. // [])[] | select((.original // .id) as $id | $have | index($id) | not)] | length' \
+    "$1"
+}

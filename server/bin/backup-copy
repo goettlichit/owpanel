@@ -63,7 +63,7 @@ write_askpass() {
 # The backups of the website in one repository, as restic lists them.
 list_backups() {
   local account="$1" host="$2" password_file="$3" site="$4"
-  RESTIC_PASSWORD_FILE="$password_file" restic --no-lock \
+  RESTIC_PASSWORD_FILE="$password_file" "$OWP_RESTIC_BIN" --no-lock \
     -r "sftp://${account}@${host}:${STORAGE_BOX_PORT}/${REPOSITORY}" \
     snapshots --tag "site:${site}" --json </dev/null
 }
@@ -72,6 +72,7 @@ main() {
   local site="" source_host="" source_account="" target_host="" target_account=""
   local line kind value source_repo="" source_password="" target_repo="" target_password=""
   local dir source_count target_count missing
+  owp_init "backup-copy"
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --site) [[ $# -ge 2 ]] || usage; site="$2"; shift 2 ;;
@@ -124,24 +125,23 @@ main() {
   export PATH="${dir}/bin:${PATH}" RESTIC_CACHE_DIR="${dir}/cache"
 
   # The source is opened without a lock: its subaccount may only read.
-  if ! RESTIC_PASSWORD_FILE="${dir}/target-repo" restic --no-lock \
+  if ! RESTIC_PASSWORD_FILE="${dir}/target-repo" "$OWP_RESTIC_BIN" --no-lock \
     -r "sftp://${target_account}@${target_host}:${STORAGE_BOX_PORT}/${REPOSITORY}" \
     copy --from-repo "sftp://${source_account}@${source_host}:${STORAGE_BOX_PORT}/${REPOSITORY}" \
     --from-password-file "${dir}/source-repo" --tag "site:${site}" </dev/null >"${dir}/copy.log" 2>&1; then
     owp_die "copy_failed" "$(grep -v '^$' "${dir}/copy.log" | tail -n 1 || echo 'restic copy failed')"
   fi
 
-  # Every backup of the source must now be on the target, as itself or as
-  # the original of a copy; a second run copies nothing twice.
+  # Every backup of the source must now be on the target (E-202); a second
+  # run copies nothing twice.
   list_backups "$source_account" "$source_host" "${dir}/source-repo" "$site" >"${dir}/source.json" \
     || owp_die "list_failed" "cannot list the backups of the source"
   list_backups "$target_account" "$target_host" "${dir}/target-repo" "$site" >"${dir}/target.json" \
     || owp_die "list_failed" "cannot list the backups of the target"
-  source_count="$(jq 'length' "${dir}/source.json")"
-  target_count="$(jq 'length' "${dir}/target.json")"
-  missing="$(jq --slurpfile target "${dir}/target.json" \
-    '[$target[0][] | .id, (.original // empty)] as $have | [.[] | select(.id as $id | $have | index($id) | not)] | length' \
-    "${dir}/source.json")"
+  source_count="$(jq 'length' "${dir}/source.json")" || owp_die "list_failed" "unreadable list of the source"
+  target_count="$(jq 'length' "${dir}/target.json")" || owp_die "list_failed" "unreadable list of the target"
+  missing="$(owp_backup_missing "${dir}/source.json" "${dir}/target.json")" \
+    || owp_die "list_failed" "cannot compare the backups"
   [[ "$missing" =~ ^[0-9]+$ && "$missing" -eq 0 ]] || owp_die "copy_incomplete" "${missing} backups of the source are missing on the target"
 
   printf '{"ok":true,"script":"backup-copy","source":%d,"target":%d,"copied":%d}\n' \
