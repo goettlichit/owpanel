@@ -179,6 +179,8 @@ return [
             'oidc_disabled' => 'Login with Pocket ID turned off',
             'test_mail_sent' => 'Test mail sent',
             'restored_dismissed' => 'Note about the panel restore hidden',
+            'site_ipv6_switched' => 'Own IPv6 per website switched',
+            'site_ipv6_changed' => 'Prefix of the website addresses at the gateway changed',
             'ingress_changed' => 'Gateway addresses changed',
             'settings_changed' => 'Settings changed',
         ],

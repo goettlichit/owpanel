@@ -3,6 +3,7 @@
 namespace App\Dns;
 
 use App\Gateway\Ingress;
+use App\Gateway\SiteAddresses;
 use App\Hetzner\HetznerCloud;
 use App\Hetzner\HetznerException;
 use App\Models\Server;
@@ -37,7 +38,8 @@ class SiteDns
     {
         $hosts = array_values(array_filter([$site->domain, $site->www ? 'www.'.$site->domain : null]));
 
-        return $this->checkAddresses(Ingress::ipv4(), Ingress::ipv6(), $hosts, $site->domain, $fresh, $withZone);
+        // AAAA points to the website's own address once it has one (E-206).
+        return $this->checkAddresses(Ingress::ipv4(), SiteAddresses::address($site) ?? Ingress::ipv6(), $hosts, $site->domain, $fresh, $withZone);
     }
 
     /**

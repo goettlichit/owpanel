@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Backups\BackupCopy;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
+use App\Gateway\SiteAddresses;
 use App\Hetzner\HetznerException;
 use App\Models\ServerTask;
 use App\Notify\Events;
@@ -202,6 +203,14 @@ class RunServerTask implements ShouldQueue
         // Its temporary subaccounts go, whatever the outcome (E-202).
         if ($task->script === ServerScript::BackupCopy) {
             BackupCopy::finished($task);
+        }
+        // The websites get their own IPv6 once the gateway takes it (E-206).
+        if ($task->script === ServerScript::GatewayIpv6) {
+            try {
+                SiteAddresses::finished($task);
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
         // New scripts count at once, not only after the next status check
         // (E-187).

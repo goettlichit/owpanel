@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Lets the gateway take every address of its IPv6 prefix (E-206), so each
+# website answers at its own address: one local route for the /64, kept
+# by the unit owpanel-site-ipv6 across reboots. Runs on the panel server.
+# Repeatable; a new prefix replaces the previous one.
+#
+#   gateway-ipv6 --prefix 2001:db8:1:2     the first 64 bits, four groups
+#   gateway-ipv6 --off
+#
+# Output: {"ok":true,"script":"gateway-ipv6","prefix":"2001:db8:1:2"|null}
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+
+readonly UNIT="owpanel-site-ipv6.service"
+readonly UNIT_FILE="/etc/systemd/system/${UNIT}"
+readonly ENV_FILE="/etc/owpanel/site-ipv6.env"
+readonly TEMPLATE="${OWP_ROOT}/templates/systemd/${UNIT}"
+
+usage() {
+  owp_die "invalid_arguments" "usage: gateway-ipv6 --prefix <first four groups> | --off"
+}
+
+# Four groups of a global unicast address (2000::/3), lowercase, no "::".
+valid_prefix() {
+  [[ "$1" =~ ^[23][0-9a-f]{3}(:[0-9a-f]{1,4}){3}$ ]]
+}
+
+switch_off() {
+  if [[ -f "$UNIT_FILE" ]]; then
+    systemctl disable --now "$UNIT" >/dev/null 2>&1 || owp_warn "the unit could not be stopped"
+    rm -f -- "$UNIT_FILE"
+    systemctl daemon-reload
+  fi
+  rm -f -- "$ENV_FILE"
+  owp_log "own addresses of the websites switched off"
+  owp_result_ok '"prefix":null'
+}
+
+switch_on() {
+  local prefix="$1"
+  [[ -f "$TEMPLATE" ]] || owp_die "server_not_provisioned" "the unit template is missing"
+  # The previous prefix leaves with its route.
+  if [[ -f "$ENV_FILE" ]] && ! grep -qxF "PREFIX=${prefix}" "$ENV_FILE"; then
+    systemctl stop "$UNIT" >/dev/null 2>&1 || true
+  fi
+  owp_tmpdir
+  printf 'PREFIX=%s\n' "$prefix" >"${OWP_TMPDIR}/site-ipv6.env"
+  install -m 0644 -o root -g root "${OWP_TMPDIR}/site-ipv6.env" "$ENV_FILE"
+  install -m 0644 -o root -g root "$TEMPLATE" "$UNIT_FILE"
+  systemctl daemon-reload
+  systemctl enable "$UNIT" >/dev/null 2>&1 || owp_die "ipv6_failed" "the unit could not be enabled"
+  systemctl restart "$UNIT" || owp_die "ipv6_failed" "the route for ${prefix}::/64 could not be set"
+  ip -6 route show table local "${prefix}::/64" | grep -q . \
+    || owp_die "ipv6_failed" "the route for ${prefix}::/64 is missing"
+  owp_log "websites get own addresses from ${prefix}::/64"
+  owp_result_ok "\"prefix\":\"${prefix}\""
+}
+
+main() {
+  local prefix="" off=0
+  owp_init "gateway-ipv6"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --prefix)
+        [[ $# -ge 2 ]] || usage
+        prefix="$2"
+        shift 2
+        ;;
+      --off)
+        off=1
+        shift
+        ;;
+      *) usage ;;
+    esac
+  done
+  if [[ "$off" -eq 1 ]]; then
+    [[ -z "$prefix" ]] || usage
+  else
+    [[ -n "$prefix" ]] || usage
+    valid_prefix "$prefix" || owp_die "invalid_prefix" "the prefix must be the first four groups of a global IPv6 address"
+  fi
+  owp_require_root
+  owp_check_os
+  owp_lock 120
+  if [[ "$off" -eq 1 ]]; then
+    switch_off
+  else
+    switch_on "$prefix"
+  fi
+}
+
+main "$@"

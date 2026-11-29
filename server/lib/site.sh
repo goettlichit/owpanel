@@ -75,21 +75,37 @@ owp_server_names() {
 # everything to the main address; over HTTPS as well once the certificate
 # covers that name too (E-110). The site passes everything else to the
 # backend <backend> (an id of the panel's server list).
-# Usage: owp_site_gateway <templates> <output> <http|https> <domain> <user> <www 0|1> <www_tls 0|1> <body MB> <timeout s> <backend>
+# With <ipv6>, every block also listens at the website's own address (E-206);
+# the shared listeners stay for old AAAA records and the change-over.
+# Usage: owp_site_gateway <templates> <output> <http|https> <domain> <user> <www 0|1> <www_tls 0|1> <body MB> <timeout s> <backend> [<ipv6>]
 owp_site_gateway() {
   local templates="$1" output="$2" variant="$3" domain="$4" user="$5" www="$6" www_tls="$7"
-  local body="$8" timeout="$9" backend="${10}" part="${output}.part" scheme=http
+  local body="$8" timeout="$9" backend="${10}" ipv6="${11:-}" part="${output}.part" scheme=http
   [[ "$variant" == https ]] && scheme=https
   owp_render "${templates}/gateway-site-${variant}.conf" "$output" \
     "DOMAIN=${domain}" "USER=${user}" "BODY=${body}" "TIMEOUT=${timeout}" "BACKEND=${backend}" || return 1
-  [[ "$www" -eq 1 ]] || return 0
-  owp_render "${templates}/site-www-http.conf" "$part" "DOMAIN=${domain}" "SCHEME=${scheme}" || return 1
-  { printf '\n'; cat "$part"; } >>"$output"
-  if [[ "$variant" == https && "$www_tls" -eq 1 ]]; then
-    owp_render "${templates}/site-www-https.conf" "$part" "DOMAIN=${domain}" "USER=${user}" || return 1
+  if [[ "$www" -eq 1 ]]; then
+    owp_render "${templates}/site-www-http.conf" "$part" "DOMAIN=${domain}" "SCHEME=${scheme}" || return 1
     { printf '\n'; cat "$part"; } >>"$output"
+    if [[ "$variant" == https && "$www_tls" -eq 1 ]]; then
+      owp_render "${templates}/site-www-https.conf" "$part" "DOMAIN=${domain}" "USER=${user}" || return 1
+      { printf '\n'; cat "$part"; } >>"$output"
+    fi
+    rm -f "$part"
   fi
-  rm -f "$part"
+  [[ -z "$ipv6" ]] || owp_listen_ipv6 "$output" "$ipv6"
+}
+
+# An IPv6 address as the panel sends it: lowercase, compressed, global.
+owp_valid_site_ipv6() {
+  [[ "$1" =~ ^[23][0-9a-f]{3}:[0-9a-f:]{2,35}$ && "$1" == *::* && "$1" != *:::* ]]
+}
+
+# Adds a listener at <ipv6> after each shared IPv6 listener of a file.
+# Usage: owp_listen_ipv6 <file> <ipv6>
+owp_listen_ipv6() {
+  owp_valid_site_ipv6 "$2" || return 1
+  sed -i -E "s/^([[:space:]]*)listen \[::\]:(80|443 ssl|443 quic);\$/&\n\1listen [${2}]:\2;/" "$1"
 }
 
 # Writes the backend part of a site (E-195): PHP on <listen>:8443 over TLS,

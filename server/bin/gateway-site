@@ -6,7 +6,7 @@
 #   gateway-site --domain example.de --user ow10042 --backend-id <id>
 #                --backend <IPv4> [--backend-cert] [--tls] [--www]
 #                [--previous-domain old.example.de] [--suspended]
-#                [--body <MB>] [--timeout <s>]
+#                [--body <MB>] [--timeout <s>] [--ipv6 <address>]
 #   gateway-site --user ow10042 --remove
 set -euo pipefail
 
@@ -18,6 +18,8 @@ set -euo pipefail
 # without --tls. --www sends www.<domain> to the domain (E-110). A domain
 # change (E-112) keeps the old site until the certificate for the new names
 # is there. --suspended answers with the suspension page (E-127, E-151).
+# --ipv6 also listens at the website's own address (E-206); the gateway
+# takes it through the route of gateway-ipv6.
 
 # shellcheck source=server/lib/common.sh
 source /opt/owpanel/lib/common.sh
@@ -36,7 +38,7 @@ readonly MAX_CERT_BYTES=16384
 
 usage() {
   owp_die "invalid_arguments" \
-    "usage: gateway-site --domain <domain> --user <owNNNNN> --backend-id <id> --backend <IPv4> [--backend-cert] [--tls] [--www] [--previous-domain <domain>] [--suspended] [--body <MB>] [--timeout <s>] | --user <owNNNNN> --remove"
+    "usage: gateway-site --domain <domain> --user <owNNNNN> --backend-id <id> --backend <IPv4> [--backend-cert] [--tls] [--www] [--previous-domain <domain>] [--suspended] [--body <MB>] [--timeout <s>] [--ipv6 <address>] | --user <owNNNNN> --remove"
 }
 
 # No other site may answer to one of the names.
@@ -150,7 +152,7 @@ apply_gateway() {
     fi
   fi
   owp_site_gateway "${TEMPLATES}/nginx" "${OWP_TMPDIR}/site.conf" "$variant" "$domain" "$user" "$www" "$www_tls" \
-    "$BODY" "$TIMEOUT" "$BACKEND_ID" \
+    "$BODY" "$TIMEOUT" "$BACKEND_ID" "$IPV6" \
     || owp_die "nginx_config_invalid" "the site configuration could not be written"
   if [[ "$SUSPENDED" -eq 1 ]]; then
     owp_suspend_nginx_with "${OWP_TMPDIR}/site.conf" >"${OWP_TMPDIR}/suspended.conf"
@@ -221,12 +223,13 @@ main() {
   local -a names=()
   BACKEND_ID=""
   SUSPENDED=0
+  IPV6=""
   BODY=72
   TIMEOUT=90
   owp_init "gateway-site"
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --domain | --user | --previous-domain | --backend-id | --backend | --body | --timeout)
+      --domain | --user | --previous-domain | --backend-id | --backend | --body | --timeout | --ipv6)
         [[ $# -ge 2 ]] || usage
         case "$1" in
           --domain) domain="$2" ;;
@@ -236,6 +239,7 @@ main() {
           --backend) address="$2" ;;
           --body) BODY="$2" ;;
           --timeout) TIMEOUT="$2" ;;
+          --ipv6) IPV6="$2" ;;
         esac
         shift 2
         ;;
@@ -251,7 +255,7 @@ main() {
   owp_valid_site_user "$user" || owp_die "invalid_user" "user must be ow10000 to ow59999"
   ! owp_reserved_site_user "$user" || owp_die "reserved_user" "${user} is reserved for the panel"
   if [[ "$remove" -eq 1 ]]; then
-    [[ -z "$domain$previous$address$BACKEND_ID" && "$want_tls$www$SUSPENDED$cert_stdin" == 0000 ]] \
+    [[ -z "$domain$previous$address$BACKEND_ID$IPV6" && "$want_tls$www$SUSPENDED$cert_stdin" == 0000 ]] \
       || owp_die "invalid_arguments" "--remove takes --user only"
     owp_require_root
     owp_check_os
@@ -265,6 +269,7 @@ main() {
   owp_valid_ipv4 "$address" || owp_die "invalid_arguments" "invalid backend address"
   [[ "$BODY" =~ ^[1-9][0-9]{0,3}$ && "$TIMEOUT" =~ ^[1-9][0-9]{0,3}$ ]] \
     || owp_die "invalid_arguments" "invalid --body or --timeout"
+  [[ -z "$IPV6" ]] || owp_valid_site_ipv6 "$IPV6" || owp_die "invalid_arguments" "invalid --ipv6"
   if [[ "$www" -eq 1 ]]; then
     [[ "$domain" != www.* ]] || owp_die "invalid_arguments" "--www needs a domain without www."
     owp_valid_domain "www.${domain}" || owp_die "invalid_domain" "www.${domain} is too long"

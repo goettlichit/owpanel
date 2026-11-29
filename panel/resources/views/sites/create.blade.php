@@ -141,7 +141,9 @@
             <div class="col-lg-4">
                 <x-card :title="__('sites.before.title')" tone="info">
                     <p class="mb-2">{{ __('sites.before.dns') }}</p>
-                    @php($ingress = ['A' => \App\Gateway\Ingress::ipv4(), 'AAAA' => \App\Gateway\Ingress::ipv6()])
+                    {{-- A new website gets its own IPv6 once the gateway takes the prefix (E-206). --}}
+                    @php($ownPrefix = \App\Gateway\SiteAddresses::active() !== null && \App\Gateway\SiteAddresses::active() === \App\Gateway\SiteAddresses::wanted() ? \App\Gateway\SiteAddresses::active() : null)
+                    @php($ingress = ['A' => \App\Gateway\Ingress::ipv4(), 'AAAA' => $ownPrefix !== null ? __('sites.before.own_ipv6', ['prefix' => $ownPrefix.'::/64']) : \App\Gateway\Ingress::ipv6()])
                     @if (array_filter($ingress) === [])
                         <p class="text-secondary">{{ __('sites.before.dns_unknown') }}</p>
                     @else

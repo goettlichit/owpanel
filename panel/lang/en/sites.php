@@ -285,6 +285,7 @@ return [
     ],
 
     'before' => [
+        'own_ipv6' => 'own address from :prefix',
         'title' => 'Before you start',
         'dns' => 'The DNS record of the domain must already point to the gateway addresses, otherwise Let’s Encrypt cannot verify it:',
         'dns_unknown' => 'The gateway addresses are not known. Enter them under System → Gateway.',

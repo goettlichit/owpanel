@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- Own IPv6 per website: under System → Gateway each website gets its own IPv6 from the /64 of the panel server (ow38217 answers at `<prefix>::3:8217`), the gateway takes the whole /64 with one route, and AAAA records in Hetzner zones follow by themselves. On for new installations; existing ones switch it on there.
+
 ### Changed
 - The server tile on the overview groups the servers like the server list: gateway, website servers, application servers, observed.
 

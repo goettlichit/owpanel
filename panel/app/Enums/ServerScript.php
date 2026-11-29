@@ -16,6 +16,7 @@ enum ServerScript: string
     case DbQuery = 'db-query';
     case FirewallConfirm = 'firewall-confirm';
     case FirewallRules = 'firewall-rules';
+    case GatewayIpv6 = 'gateway-ipv6';
     case GatewaySite = 'gateway-site';
     case PanelTest = 'panel-test';
     case PanelUpdate = 'panel-update';

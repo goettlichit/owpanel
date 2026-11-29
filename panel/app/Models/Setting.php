@@ -94,6 +94,15 @@ class Setting extends Model
 
     public const INGRESS_IPV6 = 'ingress_ipv6';
 
+    // An own IPv6 per website at the gateway (E-206): "1" or "0", an own
+    // prefix instead of the panel server's /64, and the prefix the gateway
+    // takes now (set once gateway-ipv6 has run).
+    public const SITE_IPV6 = 'site_ipv6';
+
+    public const SITE_IPV6_PREFIX = 'site_ipv6_prefix';
+
+    public const SITE_IPV6_ACTIVE = 'site_ipv6_active';
+
     public const KEYS = [
         self::IMPRINT_URL, self::PRIVACY_URL, self::HELP_URL,
         self::MAIL_HOST, self::MAIL_PORT, self::MAIL_ENCRYPTION, self::MAIL_USERNAME,
@@ -101,6 +110,7 @@ class Setting extends Model
         self::HETZNER_TOKEN, self::HETZNER_DNS_TOKEN, self::POCKET_ID_API_KEY, self::VAPID_PUBLIC, self::VAPID_PRIVATE, self::PANEL_RESTORED, self::PANEL_RELEASE, self::PANEL_UPDATE, self::PANEL_AUTO_UPDATE, self::STORAGE_BOXES, self::HEARTBEAT_URL, self::HEARTBEAT_STATE,
         self::OIDC_ISSUER, self::OIDC_CLIENT_ID, self::OIDC_CLIENT_SECRET, self::OIDC_NAME,
         self::INGRESS_IPV4, self::INGRESS_IPV6,
+        self::SITE_IPV6, self::SITE_IPV6_PREFIX, self::SITE_IPV6_ACTIVE,
     ];
 
     private const CACHE_KEY = 'owpanel.settings';

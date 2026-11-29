@@ -50,6 +50,14 @@ Danach steht in jedem Eintrag genau die Adresse des Servers; eine zweite Adresse
 Zeigen die Nameserver auf den Server, fehlt aber noch das Zertifikat, bietet die Seite oben **Zertifikat anfordern** an. Das passiert, wenn eine Webseite angelegt wurde, bevor die DNS-Einträge stimmten.
 :::
 
+## Eigene IPv6 je Webseite
+
+Unter **System → Gateway** schaltest du **Eigene IPv6 je Webseite** ein. Jede Webseite antwortet dann zusätzlich unter einer eigenen IPv6 aus dem /64 des Panel-Servers, und ihr AAAA-Eintrag zeigt darauf; der A-Eintrag zeigt weiter auf die gemeinsame IPv4. Die Adresse folgt aus dem Linux-Benutzer der Webseite: `ow38217` antwortet unter `<Präfix>::3:8217`. Sie bleibt gleich, wenn die Webseite auf einen anderen Server umzieht, denn alle Besucher kommen über das Gateway.
+
+Neue Installationen haben die Einstellung an, bestehende schaltest du dort ein. Statt des /64 des Panel-Servers kannst du ein eigenes Präfix eintragen, das Hetzner an den Panel-Server leitet.
+
+Beim Einschalten nimmt das Gateway das ganze /64 an, schreibt die Konfiguration jeder Webseite neu und setzt die AAAA-Einträge in Zonen des Hetzner-Projekts selbst um, wenn sie auf die bisherige gemeinsame Adresse zeigten. Andere Zonen änderst du von Hand; die DNS-Seite jeder Webseite zeigt den Unterschied. Die gemeinsame IPv6 bleibt erreichbar, bis alle Einträge umgestellt sind. Beim Ausschalten geht es in umgekehrter Richtung.
+
 ## Beim Anlegen einer Webseite
 
 Mit Hetzner-Token zeigt das Formular **Neue Webseite** die Option **DNS-Einträge bei Hetzner anlegen**. Sie ist vorausgewählt. Das Panel legt dann die fehlenden Einträge an, bevor es die Webseite einrichtet, sodass das Zertifikat gleich klappt. Vorhandene Einträge überschreibt es dabei nicht; zeigt einer woandershin, sagt die Meldung danach Bescheid, und du korrigierst ihn auf der Seite **DNS**.

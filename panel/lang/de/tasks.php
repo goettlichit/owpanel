@@ -113,6 +113,7 @@ return [
         'server-ssh' => 'SSH-Anmeldung',
         'site-certificates' => 'Zertifikate prüfen',
         'server-timezone' => 'Zeitzone setzen',
+        'gateway-ipv6' => 'Eigene IPv6 der Webseiten am Gateway',
         'gateway-site' => 'Gateway der Webseite einrichten',
         'site-create' => 'Webseite anlegen',
         'site-cron' => 'Cronjobs übertragen',
@@ -145,6 +146,8 @@ return [
     'errors' => [
         'unknown' => 'Die Aufgabe ist mit dem Fehlercode :code fehlgeschlagen.',
         'inventory_failed' => 'Der Inhalt der Webseite konnte nicht gezählt werden.',
+        'ipv6_failed' => 'Die Adressen der Webseiten konnten am Gateway nicht eingerichtet werden.',
+        'invalid_prefix' => 'Das IPv6-Präfix ist ungültig.',
         'backups_delete_failed' => 'Die Sicherungen der Webseite konnten nicht gelöscht werden. Ist die Storage Box erreichbar?',
         'ssh_connection_failed' => 'Keine SSH-Verbindung zum Server.',
         'ssh_connection_lost' => 'Die SSH-Verbindung brach während der Ausführung ab.',
