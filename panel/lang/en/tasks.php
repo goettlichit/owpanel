@@ -145,6 +145,7 @@ return [
     'errors' => [
         'unknown' => 'The task failed with error code :code.',
         'inventory_failed' => 'The content of the website could not be counted.',
+        'backups_delete_failed' => 'The backups of the website could not be deleted. Can the Storage Box be reached?',
         'ssh_connection_failed' => 'No SSH connection to the server.',
         'ssh_connection_lost' => 'The SSH connection broke off while the script was running.',
         'host_key_mismatch' => 'The server presented another host key than the one on record. The panel refused the connection.',

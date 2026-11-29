@@ -337,13 +337,15 @@ final readonly class ScriptCall
     /**
      * Deletes a website with all files for good (server/bin/site-delete).
      * With $backendOnly the gateway part stays, also on the panel server:
-     * the old state of a website that moved (milestone 5.1b).
+     * the old state of a website that moved (milestone 5.1b). With
+     * $backups every backup of the website in this server's repository
+     * goes too (E-204).
      */
-    public static function siteDelete(string $user, bool $backendOnly = false): self
+    public static function siteDelete(string $user, bool $backendOnly = false, bool $backups = false): self
     {
         self::assertSiteUser($user);
 
-        return new self(ServerScript::SiteDelete, ['--user', $user, ...($backendOnly ? ['--backend-only'] : [])]);
+        return new self(ServerScript::SiteDelete, ['--user', $user, ...($backendOnly ? ['--backend-only'] : []), ...($backups ? ['--backups'] : [])]);
     }
 
     /**

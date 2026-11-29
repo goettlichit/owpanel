@@ -370,7 +370,8 @@ class SiteTest extends TestCase
         // The gateway lets go first, then the server deletes (E-195).
         $this->assertSame(['--user', 'ow23456', '--remove'], $runner->calls[0]->arguments);
         $this->assertSame(ServerScript::GatewaySite, $runner->calls[0]->script);
-        $this->assertSame(['--user', 'ow23456'], $runner->calls[1]->arguments);
+        // With its backups (E-204).
+        $this->assertSame(['--user', 'ow23456', '--backups'], $runner->calls[1]->arguments);
         $this->assertSame(ServerScript::SiteDelete, $runner->calls[1]->script);
         $this->assertNull(Site::find($site->id));
 

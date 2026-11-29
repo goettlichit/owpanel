@@ -43,3 +43,20 @@ owp_restic() {
     RESTIC_CACHE_DIR="${OWP_BACKUP_DIR}/cache" \
     "$OWP_RESTIC_BIN" -o sftp.args="-F ${OWP_BACKUP_DIR}/ssh_config" "$@"
 }
+
+# Deletes every backup of one website from the repository of this server
+# (E-204): when the website is deleted, or once a move left a checked copy
+# on the new server. Sets OWP_BACKUPS_REMOVED; returns 1 if restic failed,
+# with the reason in ${OWP_TMPDIR}/restic.err.
+# Usage: owp_backup_forget_site <owNNNNN>
+owp_backup_forget_site() {
+  local user="$1" ids
+  OWP_BACKUPS_REMOVED=0
+  owp_tmpdir
+  owp_restic snapshots --json --tag "site:${user}" >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" || return 1
+  mapfile -t ids < <({ grep -o '"id":"[0-9a-f]\{64\}"' "${OWP_TMPDIR}/snapshots.json" || true; } | sed 's/"id":"\([0-9a-f]*\)"/\1/')
+  ((${#ids[@]} > 0)) || return 0
+  owp_restic forget --quiet --prune "${ids[@]}" >/dev/null 2>"${OWP_TMPDIR}/restic.err" || return 1
+  # shellcheck disable=SC2034 # read by the calling script
+  OWP_BACKUPS_REMOVED=${#ids[@]}
+}

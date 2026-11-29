@@ -74,7 +74,8 @@ final class SiteDeploy
     {
         $gateway = ServerTask::start(self::gatewayServer($site), ScriptCall::gatewayRemove($site->system_user), $user, $site);
 
-        return ServerTask::start($site->server, ScriptCall::siteDelete($site->system_user), $user, $site, after: $gateway);
+        // With its backups (E-204).
+        return ServerTask::start($site->server, ScriptCall::siteDelete($site->system_user, backups: true), $user, $site, after: $gateway);
     }
 
     /**

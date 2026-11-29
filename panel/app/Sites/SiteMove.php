@@ -38,8 +38,9 @@ use Throwable;
  *    rows.
  * 3. Switch: the gateway points to B without the pause; cron and SFTP on B.
  * 4. Check: backups copied, files, bytes and rows equal, HTTP status not
- *    worse. Then A's backend goes. Otherwise the old state stays stopped
- *    on A and an administrator decides: remove it or go back to A.
+ *    worse. Then A's backend goes with A's copies of the backups (E-204).
+ *    Otherwise the old state stays stopped on A and an administrator
+ *    decides: remove it or go back to A.
  *
  * A failure before the switch takes the website back to A.
  */
@@ -191,6 +192,8 @@ final class SiteMove
             $rest = ServerTask::start($target, ScriptCall::siteSuspend($site->system_user), $user, $site, batch: $batch);
             $wake = ServerTask::start($source, ScriptCall::siteSuspend($site->system_user, false), $user, $site, after: $rest, batch: $batch);
             $gateway = SiteDeploy::gatewayTo($site, $source, false, $user, $wake, $batch);
+            // The target's backups stay: only they hold the changes since
+            // the switch.
             $remove = ServerTask::start($target, ScriptCall::siteDelete($site->system_user, true), $user, $site, after: $gateway, batch: $batch);
             $site->forceFill(['move_task_id' => $remove->getKey()])->save();
             Audit::record('site.move_returned', $site, ['domain' => $site->domain, 'server' => $source->getKey()], $user);
@@ -434,7 +437,8 @@ final class SiteMove
                 $previous = ServerTask::start($source, ScriptCall::siteSuspend($site->system_user, false), $user, $site, batch: $batch);
                 $previous = SiteDeploy::gatewayTo($site, $source, false, $user, $previous, $batch);
             }
-            $previous = ServerTask::start($target, ScriptCall::siteDelete($site->system_user, true), $user, $site, after: $previous, batch: $batch);
+            // The copied backups go too; the source still has them (E-204).
+            $previous = ServerTask::start($target, ScriptCall::siteDelete($site->system_user, true, true), $user, $site, after: $previous, batch: $batch);
             $site->forceFill(['move_task_id' => $previous->getKey()])->save();
         });
         self::notify($site, self::FAILED);
@@ -452,7 +456,8 @@ final class SiteMove
 
         return DB::transaction(function () use ($site, $source, $user) {
             $site->forceFill(['move_state' => self::REMOVING])->save();
-            $task = ServerTask::start($source, ScriptCall::siteDelete($site->system_user, true), $user, $site, batch: (string) $site->move_batch);
+            // With its backups: the target holds the checked copies (E-204).
+            $task = ServerTask::start($source, ScriptCall::siteDelete($site->system_user, true, true), $user, $site, batch: (string) $site->move_batch);
             $site->forceFill(['move_task_id' => $task->getKey()])->save();
 
             return $task;

@@ -33,7 +33,7 @@ return [
             'First the panel copies the backups to the new server and builds the website there from the newest backup, while it stays reachable.',
             'Then it briefly shows "temporarily unavailable" (HTTP 503). PHP, cron jobs and SFTP rest on the old server, the last changes are moved over and counted on both servers.',
             'After that the gateway points to the new server. DNS stays as it is. SFTP then uses the host name of the new server.',
-            'If backups, files, size, rows per table and HTTP status match, the old state is removed. Otherwise it stays stopped and you decide.',
+            'If backups, files, size, rows per table and HTTP status match, the old state is removed with its backups on the old server; the checked copies are on the new one. Otherwise it stays stopped and you decide.',
             'If something goes wrong before the switch, the website runs on the old server again. The customer sees nothing of the move.',
         ],
         'target' => 'New server',
@@ -102,7 +102,7 @@ return [
         ],
         'kept_text' => 'The website runs on :target. Its old state is stopped on :source. Check it and decide whether the old state is removed or the website moves back.',
         'remove' => 'Remove old state',
-        'remove_confirm' => 'I checked the website on the new server. The old state is deleted for good.',
+        'remove_confirm' => 'I checked the website on the new server. The old state and its backups on the old server are deleted for good.',
         'remove_working' => 'Removing the old state …',
         'return' => 'Back to :server',
         'return_confirm' => 'I understand that changes since the switch stay only in the backups of the new server.',
@@ -335,7 +335,7 @@ return [
 
     'delete' => [
         'title' => 'Delete website',
-        'text' => 'Deletes files, logs, databases, certificate, PHP-FPM pool, NGINX configuration and the Linux user for good; this cannot be undone. The panel does not delete its backups on the Storage Box, but they are no longer reachable in the panel afterwards.',
+        'text' => 'Deletes files, logs, databases, certificate, PHP-FPM pool, NGINX configuration, the Linux user and all backups of the website on the Storage Box for good; this cannot be undone.',
         'confirm' => 'Type the domain to confirm',
         'submit' => 'Delete for good',
         'start' => 'Delete website …',
@@ -346,6 +346,7 @@ return [
             'files' => 'all files under :path',
             'databases' => '{0} no database|{1} one database with its user|[2,*] :count databases with their users',
             'user' => 'the Linux user :user with SFTP access and cron jobs',
+            'backups' => 'all backups of the website on the Storage Box',
         ],
         'dns_title' => 'DNS records',
         'dns_none' => 'The panel created no DNS records for this website. Nothing changes in DNS.',
@@ -354,7 +355,7 @@ return [
         'dns_question' => 'Also delete the DNS records the panel created',
         'dns_hint' => 'Only records marked “can go” are deleted: they still point exactly to the address the panel set. Changed and other records always stay.',
         'about' => [
-            'Deleting cannot be undone. Backups on the Storage Box stay but can no longer be reached in the panel.',
+            'Deleting cannot be undone. The backups of the website on the Storage Box are deleted too. If you still need the data, export the databases and download the files over SFTP first.',
             'Without the tick all DNS records stay; the domain then keeps pointing to this server.',
             'Every deleted and every kept DNS record appears in the audit log.',
         ],

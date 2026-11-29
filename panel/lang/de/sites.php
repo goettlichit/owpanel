@@ -33,7 +33,7 @@ return [
             'Erst kopiert das Panel die Sicherungen auf den neuen Server und baut die Webseite dort aus der neuesten Sicherung auf, während sie erreichbar bleibt.',
             'Dann zeigt sie kurz „vorübergehend nicht erreichbar“ (HTTP 503). PHP, Cronjobs und SFTP ruhen auf dem alten Server, die letzten Änderungen werden übertragen und auf beiden Servern gezählt.',
             'Danach zeigt das Gateway auf den neuen Server. Das DNS bleibt, wie es ist. SFTP läuft danach über den Hostnamen des neuen Servers.',
-            'Stimmen Sicherungen, Dateien, Größe, Zeilen je Tabelle und HTTP-Status, wird der alte Stand entfernt. Sonst bleibt er gestoppt liegen und du entscheidest.',
+            'Stimmen Sicherungen, Dateien, Größe, Zeilen je Tabelle und HTTP-Status, wird der alte Stand mit seinen Sicherungen auf dem alten Server entfernt; die geprüften Kopien liegen auf dem neuen. Sonst bleibt er gestoppt liegen und du entscheidest.',
             'Geht vor dem Umschalten etwas schief, läuft die Webseite wieder auf dem alten Server. Der Kunde sieht vom Umzug nichts.',
         ],
         'target' => 'Neuer Server',
@@ -102,7 +102,7 @@ return [
         ],
         'kept_text' => 'Die Webseite läuft auf :target. Ihr alter Stand liegt gestoppt auf :source. Prüfe sie und entscheide, ob der alte Stand entfernt wird oder die Webseite zurückzieht.',
         'remove' => 'Alten Stand entfernen',
-        'remove_confirm' => 'Ich habe die Webseite auf dem neuen Server geprüft. Der alte Stand wird endgültig gelöscht.',
+        'remove_confirm' => 'Ich habe die Webseite auf dem neuen Server geprüft. Der alte Stand und seine Sicherungen auf dem alten Server werden endgültig gelöscht.',
         'remove_working' => 'Alter Stand wird entfernt …',
         'return' => 'Zurück nach :server',
         'return_confirm' => 'Mir ist klar, dass Änderungen seit dem Umschalten nur in den Sicherungen des neuen Servers bleiben.',
@@ -335,7 +335,7 @@ return [
 
     'delete' => [
         'title' => 'Webseite löschen',
-        'text' => 'Löscht Dateien, Logs, Datenbanken, Zertifikat, PHP-FPM-Pool, NGINX-Konfiguration und den Linux-Benutzer endgültig; das lässt sich nicht rückgängig machen. Ihre Sicherungen auf der Storage Box löscht das Panel nicht, im Panel sind sie danach aber nicht mehr erreichbar.',
+        'text' => 'Löscht Dateien, Logs, Datenbanken, Zertifikat, PHP-FPM-Pool, NGINX-Konfiguration, den Linux-Benutzer und alle Sicherungen der Webseite auf der Storage Box endgültig; das lässt sich nicht rückgängig machen.',
         'confirm' => 'Zum Bestätigen die Domain eingeben',
         'submit' => 'Endgültig löschen',
         'start' => 'Webseite löschen …',
@@ -346,6 +346,7 @@ return [
             'files' => 'alle Dateien unter :path',
             'databases' => '{0} keine Datenbank|{1} eine Datenbank mit Benutzer|[2,*] :count Datenbanken mit Benutzern',
             'user' => 'den Linux-Benutzer :user mit SFTP-Zugang und Cronjobs',
+            'backups' => 'alle Sicherungen der Webseite auf der Storage Box',
         ],
         'dns_title' => 'DNS-Einträge',
         'dns_none' => 'Das Panel hat für diese Webseite keine DNS-Einträge angelegt. Im DNS ändert sich nichts.',
@@ -354,7 +355,7 @@ return [
         'dns_question' => 'Die vom Panel angelegten DNS-Einträge mitlöschen',
         'dns_hint' => 'Gelöscht werden nur Einträge mit „kann weg“: Sie zeigen noch genau auf die Adresse, die das Panel gesetzt hat. Geänderte und fremde Einträge bleiben immer.',
         'about' => [
-            'Das Löschen lässt sich nicht rückgängig machen. Sicherungen auf der Storage Box bleiben, sind im Panel danach aber nicht mehr erreichbar.',
+            'Das Löschen lässt sich nicht rückgängig machen. Auch die Sicherungen der Webseite auf der Storage Box werden gelöscht. Brauchst du die Daten noch, exportiere vorher die Datenbanken und lade die Dateien per SFTP herunter.',
             'Ohne Häkchen bleiben alle DNS-Einträge stehen; die Domain zeigt dann weiter auf diesen Server.',
             'Jeder gelöschte und jeder stehen gebliebene DNS-Eintrag steht im Audit-Log.',
         ],

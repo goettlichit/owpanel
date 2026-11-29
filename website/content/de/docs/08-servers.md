@@ -101,7 +101,7 @@ Unter **Webseiten → Webseite → Umziehen** wählst du den neuen Server; vorge
 1. Das Panel sichert die Webseite, kopiert ihre Sicherungen auf den neuen Server und baut sie dort aus der neuesten Sicherung auf, mit Datenbanken und eigenen Webserver-Regeln. Die Webseite bleibt dabei erreichbar.
 2. Dann zeigt sie kurz „vorübergehend nicht erreichbar“. Auf dem alten Server ruhen PHP, Cronjobs und SFTP, eine letzte Sicherung nimmt die Änderungen mit, und beide Server zählen Dateien, Größe und Zeilen je Tabelle.
 3. Das Gateway zeigt auf den neuen Server, Cronjobs und SFTP laufen dort. Das DNS bleibt, wie es ist; SFTP läuft danach über den Hostnamen des neuen Servers.
-4. Stimmen Sicherungen, Dateien, Größe, Zeilen und HTTP-Status, entfernt das Panel den alten Stand. Sonst bleibt er gestoppt liegen, und du wählst **Alten Stand entfernen** oder **Zurück nach …**.
+4. Stimmen Sicherungen, Dateien, Größe, Zeilen und HTTP-Status, entfernt das Panel den alten Stand mit seinen Sicherungen auf dem alten Server; die geprüften Kopien liegen auf dem neuen. Sonst bleibt er gestoppt liegen, und du wählst **Alten Stand entfernen** oder **Zurück nach …**.
 
 Geht vor dem Umschalten etwas schief, läuft die Webseite wieder auf dem alten Server. Die Seite **Umziehen** zeigt jeden Schritt mit seiner Aufgabe und das Ergebnis der Prüfung. Während des Umzugs lässt sich an der Webseite nichts ändern; der Kunde sieht davon nichts.
 

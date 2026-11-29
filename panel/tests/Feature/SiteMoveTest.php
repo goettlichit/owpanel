@@ -197,7 +197,7 @@ class SiteMoveTest extends TestCase
             'web01 site-cron --user ow38217',
             'web01 site-sftp --user ow38217 --state on',
             // 4. The old state goes; the gateway part stays on the panel server.
-            'gw01 site-delete --user ow38217 --backend-only',
+            'gw01 site-delete --user ow38217 --backend-only --backups',
         ], $runner->steps());
 
         // The gateway pins the certificate of the target, not the source.
@@ -229,7 +229,7 @@ class SiteMoveTest extends TestCase
         $steps = $runner->steps();
         $this->assertSame('web01 db-create --name ow38217_shop', $steps[3]);
         // Only the half-built state on the target goes.
-        $this->assertSame(['web01 site-delete --user ow38217 --backend-only'], array_slice($steps, 4));
+        $this->assertSame(['web01 site-delete --user ow38217 --backend-only --backups'], array_slice($steps, 4));
 
         $site = $this->site->fresh();
         $this->assertTrue($site->server->is($this->panel));
@@ -251,7 +251,7 @@ class SiteMoveTest extends TestCase
         $this->assertSame([
             'gw01 site-unsuspend --user ow38217',
             'gw01 gateway-site --domain shop.example.de --user ow38217 --backend-id '.$this->panel->backendId().' --backend 127.0.0.1 --body --timeout',
-            'web01 site-delete --user ow38217 --backend-only',
+            'web01 site-delete --user ow38217 --backend-only --backups',
         ], array_slice($runner->steps(), 10));
 
         $site = $this->site->fresh();
@@ -273,7 +273,7 @@ class SiteMoveTest extends TestCase
         $this->assertTrue($site->isMoving());
         $this->assertFalse($site->move_report['check']['checks']['databases']);
         $this->assertSame([['database' => 'ow38217_shop', 'table' => 'orders', 'source' => 5, 'target' => 4]], $site->move_report['check']['differences']);
-        $this->assertNotContains('gw01 site-delete --user ow38217 --backend-only', $runner->steps());
+        $this->assertNotContains('gw01 site-delete --user ow38217 --backend-only --backups', $runner->steps());
 
         $admin = $this->admin();
         $this->actingAs($admin)->get("/sites/{$site->id}/move")->assertOk()
@@ -285,7 +285,7 @@ class SiteMoveTest extends TestCase
 
         $this->actingAs($admin)->post("/sites/{$site->id}/move/remove")->assertSessionHasErrors('confirm');
         $this->actingAs($admin)->post("/sites/{$site->id}/move/remove", ['confirm' => '1'])->assertRedirect();
-        $this->assertSame('gw01 site-delete --user ow38217 --backend-only', last($runner->steps()));
+        $this->assertSame('gw01 site-delete --user ow38217 --backend-only --backups', last($runner->steps()));
         $site->refresh();
         $this->assertSame(SiteMove::DONE, $site->move_state);
         $this->assertFalse($site->isMoving());
@@ -360,6 +360,7 @@ class SiteMoveTest extends TestCase
     {
         $this->assertSame(['--user', 'ow38217'], ScriptCall::siteDelete('ow38217')->arguments);
         $this->assertSame(['--user', 'ow38217', '--backend-only'], ScriptCall::siteDelete('ow38217', true)->arguments);
+        $this->assertSame(['--user', 'ow38217', '--backend-only', '--backups'], ScriptCall::siteDelete('ow38217', true, true)->arguments);
         $this->assertSame(['--user', 'ow38217'], ScriptCall::siteInventory('ow38217')->arguments);
         $this->expectException(\InvalidArgumentException::class);
         ScriptCall::siteInventory('ow10000');

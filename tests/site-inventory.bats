@@ -56,3 +56,37 @@ setup() {
   run grep -c 'backend_only" -eq 1 ]] ||\|backend_only" -eq 0 ]]' "${ROOT}/server/bin/site-delete"
   [ "$output" -ge 3 ]
 }
+
+@test "all backups of a website are deleted, other websites stay (E-204)" {
+  local bin="${BATS_TEST_TMPDIR}/bin"
+  export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup"
+  mkdir -p "$bin" "$OWP_BACKUP_DIR"
+  printf 'sftp:test:/restic\n' >"${OWP_BACKUP_DIR}/repository"
+  # Lists only snapshots tagged with the website; records what is forgotten.
+  cat >"${bin}/restic" <<'STUB'
+#!/usr/bin/env bash
+case " $* " in
+  *" snapshots --json --tag site:ow38217 "*)
+    [[ -n "${EMPTY:-}" ]] && { echo '[]'; exit 0; }
+    printf '[{"tree":"%s","id":"%s"},{"parent":"%s","id":"%s"}]\n' \
+      "$(printf 'c%.0s' {1..64})" "$(printf 'a%.0s' {1..64})" "$(printf 'a%.0s' {1..64})" "$(printf 'b%.0s' {1..64})" ;;
+  *" forget --quiet --prune "*) shift 3; echo "$*" >"${FORGOTTEN}" ;;
+  *) echo "unexpected: $*" >&2; exit 1 ;;
+esac
+STUB
+  chmod +x "${bin}/restic"
+  export FORGOTTEN="${BATS_TEST_TMPDIR}/forgotten"
+  run bash -c "source '${ROOT}/server/lib/common.sh'; source '${ROOT}/server/lib/backup.sh'
+    OWP_RESTIC_BIN='${bin}/restic'; owp_backup_forget_site ow38217; echo \"removed=\${OWP_BACKUPS_REMOVED}\""
+  [ "$status" -eq 0 ]
+  [ "${lines[-1]}" = "removed=2" ]
+  [ "$(cat "$FORGOTTEN")" = "--quiet --prune $(printf 'a%.0s' {1..64}) $(printf 'b%.0s' {1..64})" ]
+
+  rm -f "$FORGOTTEN"
+  EMPTY=1 run bash -c "source '${ROOT}/server/lib/common.sh'; source '${ROOT}/server/lib/backup.sh'
+    OWP_RESTIC_BIN='${bin}/restic'; owp_backup_forget_site ow38217; echo \"removed=\${OWP_BACKUPS_REMOVED}\""
+  [ "$status" -eq 0 ]
+  [ "${lines[-1]}" = "removed=0" ]
+  [ ! -e "$FORGOTTEN" ]
+  grep -q -- '--backups)' "${ROOT}/server/bin/site-delete"
+}

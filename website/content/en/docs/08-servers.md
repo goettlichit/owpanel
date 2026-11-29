@@ -101,7 +101,7 @@ Under **Websites → website → Move** choose the new server; the one with the 
 1. The panel backs up the website, copies its backups to the new server and builds it there from the newest backup, with its databases and own web server rules. The website stays reachable meanwhile.
 2. Then it briefly shows "temporarily unavailable". PHP, cron jobs and SFTP rest on the old server, a last backup takes the changes along, and both servers count files, size and rows per table.
 3. The gateway points to the new server, cron jobs and SFTP run there. DNS stays as it is; SFTP then uses the host name of the new server.
-4. If backups, files, size, rows and HTTP status match, the panel removes the old state. Otherwise it stays stopped, and you choose **Remove old state** or **Back to …**.
+4. If backups, files, size, rows and HTTP status match, the panel removes the old state with its backups on the old server; the checked copies are on the new one. Otherwise it stays stopped, and you choose **Remove old state** or **Back to …**.
 
 If something goes wrong before the switch, the website runs on the old server again. The **Move** page shows every step with its task and the result of the check. Nothing about the website can change during the move; the customer sees nothing of it.
 
