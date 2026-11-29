@@ -13,6 +13,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 - The panel backup includes the certificates of the panel and of all websites; a restore puts them back, so no new certificates are needed.
 
 ### Changed
+- After a panel update, servers get the matching scripts with the next status check instead of waiting up to 15 minutes; only a failed attempt is retried at most every 15 minutes.
 - Deleting a website now also deletes all its backups on the Storage Box; the confirmation page says so.
 - The uptime of a server reads “Uptime 3 days” instead of a wrong German form.
 - The server list is grouped: managed by OWPanel (gateway, website servers) and not managed, each group with its number of servers and how many are offline.
