@@ -286,11 +286,11 @@ FAKE
   chmod +x "${bin}/restic"
   repo="$(printf 'a%.0s' {1..40})"
   printf '[{"id":"xxx","original":"aaa"}]\n' >"${BATS_TEST_TMPDIR}/target.json"
-  run env PATH="${bin}:${PATH}" TARGET_LIST="${BATS_TEST_TMPDIR}/target.json" bash -c "printf 'source-repo\t${repo}\ntarget-repo\t${repo}\nsource-password\tpw1\ntarget-password\tpw2\n' | bash '${BATS_TEST_TMPDIR}/backup-copy' --site ow38217 --source-host u1.your-storagebox.de --source-account u123456-sub10 --target-host u1.your-storagebox.de --target-account u123456-sub11"
+  run env PATH="${bin}:${PATH}" OWP_RESTIC_BIN="${bin}/restic" TARGET_LIST="${BATS_TEST_TMPDIR}/target.json" bash -c "printf 'source-repo\t${repo}\ntarget-repo\t${repo}\nsource-password\tpw1\ntarget-password\tpw2\n' | bash '${BATS_TEST_TMPDIR}/backup-copy' --site ow38217 --source-host u1.your-storagebox.de --source-account u123456-sub10 --target-host u1.your-storagebox.de --target-account u123456-sub11"
   [[ "${lines[-1]}" == *'"error":"copy_incomplete"'* ]]
 
   printf '[{"id":"xxx","original":"aaa"},{"id":"bbb"}]\n' >"${BATS_TEST_TMPDIR}/target.json"
-  run env PATH="${bin}:${PATH}" TARGET_LIST="${BATS_TEST_TMPDIR}/target.json" bash -c "printf 'source-repo\t${repo}\ntarget-repo\t${repo}\nsource-password\tpw1\ntarget-password\tpw2\n' | bash '${BATS_TEST_TMPDIR}/backup-copy' --site ow38217 --source-host u1.your-storagebox.de --source-account u123456-sub10 --target-host u1.your-storagebox.de --target-account u123456-sub11"
+  run env PATH="${bin}:${PATH}" OWP_RESTIC_BIN="${bin}/restic" TARGET_LIST="${BATS_TEST_TMPDIR}/target.json" bash -c "printf 'source-repo\t${repo}\ntarget-repo\t${repo}\nsource-password\tpw1\ntarget-password\tpw2\n' | bash '${BATS_TEST_TMPDIR}/backup-copy' --site ow38217 --source-host u1.your-storagebox.de --source-account u123456-sub10 --target-host u1.your-storagebox.de --target-account u123456-sub11"
   [ "$status" -eq 0 ]
   [ "${lines[-1]}" = '{"ok":true,"script":"backup-copy","source":2,"target":2,"copied":2}' ]
 }
@@ -325,4 +325,27 @@ STUB
   [ "$status" -eq 1 ]
   [[ "$output" == *"wrong password"* ]]
   [ "$(cat "$COUNT")" = "1" ]
+}
+
+@test "copies of copies count as copied (E-202)" {
+  source "${ROOT}/server/lib/backup.sh"
+  local dir="${BATS_TEST_TMPDIR}"
+  # On the source: one original, two copies of backups made elsewhere.
+  printf '[{"id":"s1"},{"id":"s2","original":"o2"},{"id":"s3","original":"o3"}]' >"${dir}/source.json"
+  # On the target: copies keep the first original.
+  printf '[{"id":"t1","original":"s1"},{"id":"t2","original":"o2"},{"id":"o3"}]' >"${dir}/target.json"
+  [ "$(owp_backup_missing "${dir}/source.json" "${dir}/target.json")" = "0" ]
+
+  printf '[{"id":"t1","original":"s1"}]' >"${dir}/target.json"
+  [ "$(owp_backup_missing "${dir}/source.json" "${dir}/target.json")" = "2" ]
+
+  # restic may print null for an empty list.
+  printf 'null' >"${dir}/target.json"
+  [ "$(owp_backup_missing "${dir}/source.json" "${dir}/target.json")" = "3" ]
+  printf 'null' >"${dir}/source.json"
+  [ "$(owp_backup_missing "${dir}/source.json" "${dir}/target.json")" = "0" ]
+}
+
+@test "backup-copy names itself in its result" {
+  grep -q 'owp_init "backup-copy"' "${ROOT}/server/bin/backup-copy"
 }
