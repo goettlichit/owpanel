@@ -282,5 +282,10 @@ class ServerTest extends TestCase
             // Empty groups and sections are left out.
             ->assertDontSee(__('servers.groups.application'))
             ->assertDontSee(__('servers.groups.unmanaged'));
+
+        // The tile on the overview groups them the same way.
+        $this->actingAs($admin)->get('/')->assertOk()
+            ->assertSeeInOrder([__('dashboard.servers.title'), __('servers.groups.gateway'), 'gw01', __('servers.groups.website'), 'web01', 'web02'])
+            ->assertDontSee(__('servers.groups.application'));
     }
 }
