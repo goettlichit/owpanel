@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Changed
+- The server tile on the overview groups the servers like the server list: gateway, website servers, application servers, observed.
+
 ## [0.6.0] - 2026-11-29
 
 Update from 0.5.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
