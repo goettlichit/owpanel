@@ -10,7 +10,7 @@ slug: servers
 
 The panel checks every server once a minute. Under **Server → State** you see operating system, kernel, uptime, the version of the server scripts, the fingerprint of the release key (with a green check when it matches the panel), processor, memory and disk, under **Load** their history. **Services** shows whether nginx, PHP-FPM, MariaDB, fail2ban and nftables run, as far as they are enabled on the server; if one stops, a [notification](docs:notifications) follows.
 
-The server scripts always have the panel's version. If a server differs, for example because it was offline during the panel's update, the panel installs the matching scripts by itself, at most every 15 minutes, and checks their signature. Until then only backups, maintenance and reading tasks run on this server; other tasks fail with a hint. If it takes longer than half an hour, a notification follows.
+The server scripts always have the panel's version. If a server differs, for example because it was offline during the panel's update, the panel installs the matching scripts by itself, after an update with the next status check, after a failure at most every 15 minutes, and checks their signature. Until then only backups, maintenance and reading tasks run on this server; other tasks fail with a hint. If it takes longer than half an hour, a notification follows.
 
 If the server has more than one network card, for example a Hetzner Cloud private network as well, the load page shows the traffic of each card separately: "Public network" is the card with the default route to the internet, "Private network" every other one. There is nothing to set up.
 
@@ -78,7 +78,7 @@ The installer sets the server's time zone. The panel shows all times in this tim
 
 From version 0.5.0 the panel adds more servers as website servers, without reinstalling and without migration. The panel stays the gateway: every domain points to the panel, which takes care of certificates and HTTP/3 and passes each request over the private network to the server of the website. The other servers are reachable from outside only for SSH and SFTP.
 
-If the panel server has backups, the new server gets the same Storage Box, directory and schedule when it joins, but its own subaccount: it sees only its own backups. The checkbox for this is ticked by default; without backups on the panel server or without the checkbox, set them up later under **Servers → Backups** of the new server. In version 0.5 this works only by hand there.
+If the panel server has backups, the new server gets the same Storage Box, directory and schedule when it joins, but its own subaccount: it sees only its own backups. The checkbox for this is ticked by default; without backups on the panel server or without the checkbox, set them up later under **Servers → Backups** of the new server. Up to version 0.5 this worked only by hand there.
 
 Requirements:
 

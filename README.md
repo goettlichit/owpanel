@@ -4,7 +4,7 @@
 
 **OWPanel** steht für **Open Web Panel** und ist ein einfaches, zweisprachiges Server-Control-Panel für Debian: so leicht zu bedienen wie CloudPanel. Du startest mit einem einzelnen Server und erweiterst bei Bedarf auf mehrere.
 
-> **Status:** Version 0.5. Sie läuft als einzelner Server (Standalone) oder mit weiteren Website-Servern hinter dem Panel als Eingangstor, mit Websites, Datenbanken, Kunden und Kundenbereich, Paketen, Backups und Wiederherstellung, Benachrichtigungen, Firewall mit Sperrlisten, Pocket ID und DNS über die Hetzner-API und aktualisiert sich per Klick oder nachts selbst. Bis Version 1.0 kann sich noch einiges ändern; als Nächstes kommen die Serverauswahl beim Anlegen und der Umzug von Websites (siehe [docs/ROADMAP.md](docs/ROADMAP.md)).
+> **Status:** Version 0.6. Sie läuft als einzelner Server (Standalone) oder mit weiteren Website-Servern hinter dem Panel als Eingangstor, zwischen denen Websites mit ihren Sicherungen umziehen, mit Websites, Datenbanken, Kunden und Kundenbereich, Paketen, Backups und Wiederherstellung, Benachrichtigungen, Firewall mit Sperrlisten, Pocket ID und DNS über die Hetzner-API und aktualisiert sich per Klick oder nachts selbst. Bis Version 1.0 kann sich noch einiges ändern; als Nächstes kommen Server, die das Panel nur beobachtet, und eine IPv6 je Website (siehe [docs/ROADMAP.md](docs/ROADMAP.md)).
 > Alle Festlegungen sind vorläufig. Änderungen werden in [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md) festgehalten.
 
 ## Kernidee
@@ -88,7 +88,7 @@ Das Startskript `get-owpanel` lädt das neueste Release von GitHub, prüft Prüf
 ```sh
 curl -fsSL -o get-owpanel https://raw.githubusercontent.com/goettlichit/owpanel/main/get-owpanel
 echo "9abd42ad9d07352c63aa3924fab197c228cfd3e252ec318b4ef4b9a2951bfb5a  get-owpanel" | sha256sum -c
-bash get-owpanel                 # neuestes Release, mit --version 0.5.0 ein bestimmtes
+bash get-owpanel                 # neuestes Release, mit --version 0.6.0 ein bestimmtes
 ```
 
 Bei einer ersten Installation fragt der Installer, ob er ein neues Panel einrichten oder ein verlorenes aus seiner Sicherung auf der Storage Box wiederherstellen soll; siehe [docs/WIEDERHERSTELLUNG.md](docs/WIEDERHERSTELLUNG.md).
@@ -117,4 +117,4 @@ Der Installer fragt Domain, Hostname, Zeitzone und den ersten Administrator ab u
 
 ## Nächster Schritt
 
-Version 0.1 war das erste öffentliche Release (Meilenstein 8), Version 0.2 bringt Updates aus dem Panel für Panel und Serverskripte, Version 0.3 die ersten Schritte zu Multi-Server: mehrere Auftrags-Worker mit einer Aufgabe je Server und die Gateway-Adressen. Version 0.4 teilt jede Website in Gateway und Backend, verbunden über TLS mit gepinntem Zertifikat. Version 0.5 bindet weitere Server über das private Netz als Website-Server ein. Als Nächstes folgen die Serverauswahl beim Anlegen und der Umzug von Websites mit ihren Sicherungen (Meilensteine 5 und 5.1) und eigene Dienste für Administratoren (9); die API für die eigene Homepage (7.1) kann vorgezogen werden. Details stehen in der [Roadmap](docs/ROADMAP.md). Wie das Panel lokal startet, steht in [panel/README.md](panel/README.md).
+Version 0.1 war das erste öffentliche Release (Meilenstein 8), Version 0.2 bringt Updates aus dem Panel für Panel und Serverskripte, Version 0.3 die ersten Schritte zu Multi-Server: mehrere Auftrags-Worker mit einer Aufgabe je Server und die Gateway-Adressen. Version 0.4 teilt jede Website in Gateway und Backend, verbunden über TLS mit gepinntem Zertifikat. Version 0.5 bindet weitere Server über das private Netz als Website-Server ein. Version 0.6 sichert diese Server, schlägt beim Anlegen einen Server vor und zieht Websites mit ihren Sicherungen um (Meilensteine 5 und 5.1). Als Nächstes folgen Server, die das Panel nur beobachtet, die Wiederherstellung mit mehreren Servern, eine IPv6 je Website und eigene Dienste für Administratoren (9); die API für die eigene Homepage (7.1) kann vorgezogen werden. Details stehen in der [Roadmap](docs/ROADMAP.md). Wie das Panel lokal startet, steht in [panel/README.md](panel/README.md).
