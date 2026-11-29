@@ -7,14 +7,23 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ## [Unreleased]
 
 ### Added
+- Move a website to another server: under Websites → website → Move the panel copies its backups, builds it on the new server while it stays online, pauses it briefly for the last changes and switches the gateway. DNS stays as it is. If backups, files, size, rows per table and HTTP status match, the old state is removed together with its backups on the old server; otherwise it stays stopped until you remove it or move the website back.
 - With more than one server, creating a website suggests the server with the most reserve (the smallest free share of disk, memory and CPU) and greys out servers that are offline. If the customer's package allows more storage than the chosen server has free, the panel points this out.
 - Add server sets up backups like the panel server's: same Storage Box, directory and schedule, with an own subaccount for the new server. A checkbox, on by default, when the panel server has backups.
 - The panel backup includes the certificates of the panel and of all websites; a restore puts them back, so no new certificates are needed.
 
 ### Changed
+- After a panel update, servers get the matching scripts with the next status check instead of waiting up to 15 minutes; only a failed attempt is retried at most every 15 minutes.
+- Deleting a website now also deletes all its backups on the Storage Box; the confirmation page says so.
 - The uptime of a server reads “Uptime 3 days” instead of a wrong German form.
 - The server list is grouped: managed by OWPanel (gateway, website servers) and not managed, each group with its number of servers and how many are offline.
 - Updates no longer fill the disk: the installer keeps the active and the previous release and removes older ones, and `get-owpanel` removes the folders it unpacked on earlier runs.
+
+### Fixed
+- The icon of a running task turns again.
+- Backups, restores and other steps with restic try again for up to 45 seconds when the Storage Box briefly refuses new connections, e.g. right after a move copied backups.
+- Errors of the web interface reach the panel log again; when a worker had created the file first, the web interface could not write to it.
+- Own web server rules now also work for websites on an added server; until now that server refused them as “website not found”.
 
 ## [0.5.0] - 2026-11-28
 

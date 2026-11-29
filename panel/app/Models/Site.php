@@ -107,6 +107,8 @@ class Site extends Model
             'backup_enabled' => 'boolean',
             // Shown again on request, recorded in the audit log (E-089, E-135).
             'sftp_password' => 'encrypted',
+            // Moving to another server (milestone 5.1b, E-203).
+            'move_report' => 'array',
         ];
     }
 
@@ -195,9 +197,38 @@ class Site extends Model
 
     public function isBusy(): bool
     {
-        return $this->tasks()
+        return $this->isMoving() || $this->tasks()
             ->whereIn('status', [TaskStatus::Pending->value, TaskStatus::Running->value])
             ->exists();
+    }
+
+    /**
+     * The website moves to another server, or a move waits for a decision
+     * (E-203): nothing else about it may change.
+     */
+    public function isMoving(): bool
+    {
+        return $this->move_target_id !== null;
+    }
+
+    /**
+     * The server a move goes to.
+     *
+     * @return BelongsTo<Server, $this>
+     */
+    public function moveTarget(): BelongsTo
+    {
+        return $this->belongsTo(Server::class, 'move_target_id');
+    }
+
+    /**
+     * The server a moved website came from, while its old state is kept.
+     *
+     * @return BelongsTo<Server, $this>
+     */
+    public function moveSource(): BelongsTo
+    {
+        return $this->belongsTo(Server::class, 'move_source_id');
     }
 
     public function latestTask(): ?ServerTask

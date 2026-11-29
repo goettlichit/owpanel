@@ -201,6 +201,12 @@ return [
             'raised' => ':task auf :server fehlgeschlagen',
             'raised_body' => ':site :error',
         ],
+        'move_finished' => [
+            'label' => 'Umzug einer Webseite beendet',
+            'hint' => 'Umgezogen, zurück auf dem alten Server oder alter Stand behalten',
+            'raised' => ':site: :result',
+            'raised_body' => 'Von :source nach :target.',
+        ],
         'unknown' => [
             'raised' => 'Meldung des Panels',
             'raised_body' => 'Details stehen im Panel.',

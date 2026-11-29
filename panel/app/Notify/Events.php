@@ -51,7 +51,8 @@ final class Events
                 return;
             }
 
-            if ($task->status !== TaskStatus::Succeeded) {
+            // The steps of a move report together when it ends (E-203).
+            if ($task->status !== TaskStatus::Succeeded || $task->isMoveTask()) {
                 return;
             }
 

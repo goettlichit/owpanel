@@ -642,6 +642,14 @@ prepare_directories() {
     storage/framework/views storage/logs storage/app/transfers; do
     install -d -o "$PANEL_USER" -g "$PANEL_USER" -m 2770 "${PANEL_ROOT}/shared/${dir}"
   done
+  # The web part writes its log here, the workers too for some commands.
+  # Created by a worker (UMask=0027) it would be read-only for the web part,
+  # whose errors would then end as a bare 500 without an entry.
+  local log="${PANEL_ROOT}/shared/storage/logs/laravel.log"
+  [[ ! -L "$log" ]] || owp_die "unsafe_path" "${log} is a symlink"
+  [[ -e "$log" ]] || install -o "$PANEL_USER" -g "$PANEL_USER" -m 0660 /dev/null "$log"
+  chown "${PANEL_USER}:${PANEL_USER}" "$log"
+  chmod 0660 "$log"
   # The public half of the panel's SSH key, which a new server gets while
   # it joins (E-196). The private key stays readable for the worker only.
   install -o root -g "$PANEL_USER" -m 0644 "${WORKER_KEY}.pub" "${PANEL_ROOT}/shared/storage/app/panel-ssh.pub"

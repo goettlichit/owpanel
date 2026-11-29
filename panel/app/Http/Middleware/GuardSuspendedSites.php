@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * While a website is suspended nothing about it may change (E-127): one
+ * While a website is suspended or moves (E-203), nothing about it may
+ * change (E-127): one
  * place for every route of a website or one of its databases, in both
  * areas. Customers can only look. Administrators can lift the suspension,
  * delete the website, restore and take backups, check DNS and export
@@ -46,15 +47,30 @@ class GuardSuspendedSites
         'databases.transfer',
     ];
 
+    /** Changes allowed while a website moves (E-203). */
+    private const MOVE_ALLOWED = ['sites.move.remove', 'sites.move.return'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $site = $this->site($request);
+        $name = (string) $request->route()?->getName();
+        $admin = $request->user()?->isAdmin() === true;
+
+        // While a website moves, or its old state waits for a decision,
+        // nothing about it may change (E-203). Customers only learn that
+        // it is being worked on.
+        if ($site !== null && $site->isMoving() && ! $request->isMethodSafe()
+            && ! in_array($name, self::ALLOWED, true) && ! ($admin && in_array($name, self::MOVE_ALLOWED, true))) {
+            $message = __($admin ? 'sites.move.blocked' : 'my.move_blocked');
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 423)
+                : back()->with('error', $message);
+        }
+
         if ($site === null || ! $site->isSuspended()) {
             return $next($request);
         }
-
-        $name = (string) $request->route()?->getName();
-        $admin = $request->user()?->isAdmin() === true;
 
         if (! $request->isMethodSafe()) {
             if (in_array($name, self::ALLOWED, true) || ($admin && in_array($name, self::ADMIN_ALLOWED, true))) {

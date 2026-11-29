@@ -102,7 +102,7 @@ return [
         'kernel' => 'Kernel',
         'scripts' => 'Server scripts',
         'scripts_differ' => 'Differs from the panel version (:version).',
-        'scripts_differ_hint' => 'The panel installs the matching scripts by itself, at most every 15 minutes. Until then only backups, maintenance and reading tasks start here.',
+        'scripts_differ_hint' => 'The panel installs the matching scripts by itself, after an update with the next status check, after a failure at most every 15 minutes. Until then only backups, maintenance and reading tasks start here.',
         'php' => 'PHP for websites',
         'release_key' => 'Release key',
         'release_key_none' => 'No key stored',

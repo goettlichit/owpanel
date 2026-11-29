@@ -35,6 +35,7 @@ Cmnd_Alias OWPANEL_SCRIPTS = /opt/owpanel/bin/backup-copy, \
                              /opt/owpanel/bin/site-create, \
                              /opt/owpanel/bin/site-cron, \
                              /opt/owpanel/bin/site-delete, \
+                             /opt/owpanel/bin/site-inventory, \
                              /opt/owpanel/bin/site-logs, \
                              /opt/owpanel/bin/site-nginx, \
                              /opt/owpanel/bin/site-restore, \

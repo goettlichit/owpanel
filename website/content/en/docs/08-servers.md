@@ -94,6 +94,17 @@ How it works:
 
 If the installer stops with “the panel did not confirm the firewall”, the panel did not reach the server by SSH over the private network; the firewall was rolled back, and after fixing the cause you can try again with a new code. If the server is already listed, enter its name for the new code: the panel then joins it again, but only if the same machine reports with the same host key.
 
+### Move a website to another server
+
+Under **Websites → website → Move** choose the new server; the one with the most reserve is suggested. Only administrators can move a website, and only when both servers are online and both have a connected backup. A suspended website does not move.
+
+1. The panel backs up the website, copies its backups to the new server and builds it there from the newest backup, with its databases and own web server rules. The website stays reachable meanwhile.
+2. Then it briefly shows "temporarily unavailable". PHP, cron jobs and SFTP rest on the old server, a last backup takes the changes along, and both servers count files, size and rows per table.
+3. The gateway points to the new server, cron jobs and SFTP run there. DNS stays as it is; SFTP then uses the host name of the new server.
+4. If backups, files, size, rows and HTTP status match, the panel removes the old state with its backups on the old server; the checked copies are on the new one. Otherwise it stays stopped, and you choose **Remove old state** or **Back to …**.
+
+If something goes wrong before the switch, the website runs on the old server again. The **Move** page shows every step with its task and the result of the check. Nothing about the website can change during the move; the customer sees nothing of it.
+
 ::: tip
 Create all servers in the same network zone (at Hetzner for example Nuremberg, Falkenstein and Helsinki) and put them into a shared **placement group** of the type “spread”. They then run on different physical hosts, and the failure of one host hits only one server. The group costs nothing; existing servers can only join while switched off. Names by role help too, such as `gw01` for the panel server and `web01`, `web02` for more servers.
 :::

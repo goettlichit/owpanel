@@ -3,10 +3,15 @@
 # certificate, files, logs, its MariaDB databases and users (E-078) and the
 # Linux user. A second run changes nothing.
 #
-#   site-delete --user ow10042
+#   site-delete --user ow10042 [--backend-only] [--backups]
 #
-# The files are deleted for good. Backups in the restic repository stay;
-# the panel no longer lists them once the website is gone.
+# --backend-only leaves the gateway part alone (configuration, certificate
+# and access log), also on the panel server: a website that moved to
+# another server keeps it there (milestone 5.1b).
+# --backups also deletes every backup of the website in the repository of
+# this server (E-204), first, so a failure leaves files and databases.
+# Without it the backups stay: a way back after a move needs them.
+# The files are deleted for good.
 set -euo pipefail
 
 # shellcheck source=server/lib/common.sh
@@ -15,6 +20,8 @@ source /opt/owpanel/lib/common.sh
 source /opt/owpanel/lib/site.sh
 # shellcheck source=server/lib/database.sh
 source /opt/owpanel/lib/database.sh
+# shellcheck source=server/lib/backup.sh
+source /opt/owpanel/lib/backup.sh
 # shellcheck source=server/lib/site-rules.sh
 source /opt/owpanel/lib/site-rules.sh
 
@@ -24,7 +31,7 @@ readonly NGINX_BACKEND="/etc/nginx/owpanel-backend"
 readonly SITE_COMMENT="OWPanel site"
 
 usage() {
-  owp_die "invalid_arguments" "usage: site-delete --user <owNNNN>"
+  owp_die "invalid_arguments" "usage: site-delete --user <owNNNN> [--backend-only] [--backups]"
 }
 
 # Returns 0 if the user is an OWPanel site user, 1 if it does not exist.
@@ -89,11 +96,13 @@ remove_user() {
 }
 
 remove_files() {
-  local user="$1" root="$2"
+  local user="$1" root="$2" backend_only="$3"
   [[ "$root" == "${SITES_ROOT}/${user}" ]] || owp_die "unsafe_path" "unexpected site path"
   [[ ! -L "$root" ]] || owp_die "unsafe_path" "${root} is a symlink"
   rm -rf --one-file-system -- "$root"
-  rm -f -- "/var/log/nginx/${user}.access.log"* "/var/log/nginx/${user}.error.log"*
+  rm -f -- "/var/log/nginx/${user}.error.log"*
+  # The access log is written by the gateway.
+  [[ "$backend_only" -eq 1 ]] || rm -f -- "/var/log/nginx/${user}.access.log"*
   # Cron jobs of the website (E-088).
   rm -f -- "/etc/cron.d/owpanel-${user}"
   # SFTP keys of the website (E-089); the group membership ends with userdel.
@@ -105,7 +114,7 @@ remove_files() {
 }
 
 main() {
-  local user="" uid root user_exists=0
+  local user="" uid root user_exists=0 backend_only=0 backups=0
   owp_init "site-delete"
 
   while [[ $# -gt 0 ]]; do
@@ -114,6 +123,14 @@ main() {
         [[ $# -ge 2 ]] || usage
         user="$2"
         shift 2
+        ;;
+      --backend-only)
+        backend_only=1
+        shift
+        ;;
+      --backups)
+        backups=1
+        shift
         ;;
       *) usage ;;
     esac
@@ -126,6 +143,15 @@ main() {
   owp_check_os
   owp_lock 120
 
+  # Without a backup target there is nothing to delete.
+  if [[ "$backups" -eq 1 ]] && owp_backup_configured; then
+    owp_require_backup
+    owp_log "deleting the backups of ${user}"
+    owp_backup_forget_site "$user" \
+      || owp_die "backups_delete_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+    owp_log "${OWP_BACKUPS_REMOVED} backups deleted"
+  fi
+
   uid="$(owp_site_uid "$user")"
   root="${SITES_ROOT}/${user}"
   if check_site_user "$user" "$uid" "$root"; then
@@ -137,8 +163,10 @@ main() {
   # user proves that the site was created by OWPanel.
   # The gateway part goes first (gateway-site --remove, E-195); on the
   # panel server its file is removed here too, if it is still there.
-  owp_remove_config "${NGINX_SITES}/${user}.conf" nginx reload -- nginx -t \
-    || owp_die "nginx_config_invalid" "nginx failed without the site configuration"
+  if [[ "$backend_only" -eq 0 ]]; then
+    owp_remove_config "${NGINX_SITES}/${user}.conf" nginx reload -- nginx -t \
+      || owp_die "nginx_config_invalid" "nginx failed without the site configuration"
+  fi
   owp_remove_config "${NGINX_BACKEND}/${user}.conf" nginx reload -- nginx -t \
     || owp_die "nginx_config_invalid" "nginx failed without the backend configuration"
   # Only the site configuration included them (E-184).
@@ -146,14 +174,14 @@ main() {
   remove_pools "$user"
   remove_databases "$user"
   if [[ "$user_exists" -eq 1 ]]; then
-    remove_certificate "$user"
-    remove_files "$user" "$root"
+    [[ "$backend_only" -eq 1 ]] || remove_certificate "$user"
+    remove_files "$user" "$root" "$backend_only"
     remove_user "$user"
   elif [[ -e "$root" || -L "$root" ]]; then
     owp_die "site_directory_unowned" "${root} exists but no OWPanel site user, left untouched"
   fi
 
-  owp_result_ok "\"user\":\"${user}\""
+  owp_result_ok "\"user\":\"${user}\",\"backend_only\":$([[ "$backend_only" -eq 1 ]] && echo true || echo false),\"backups_removed\":${OWP_BACKUPS_REMOVED:-0}"
 }
 
 main "$@"

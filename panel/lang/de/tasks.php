@@ -42,6 +42,7 @@ return [
     ],
 
     'back' => [
+        'move' => 'dem Umzug',
         'to' => 'Zurück zu :name',
         'sites' => 'den Webseiten',
         'databases' => 'den Datenbanken',
@@ -116,6 +117,7 @@ return [
         'site-create' => 'Webseite anlegen',
         'site-cron' => 'Cronjobs übertragen',
         'site-delete' => 'Webseite löschen',
+        'site-inventory' => 'Inhalt der Webseite zählen',
         'site-logs' => 'Logs lesen',
         'site-nginx' => 'Webserver-Regeln übertragen',
         'site-stats' => 'Besucher zählen',
@@ -142,6 +144,8 @@ return [
     // are shown with "unknown".
     'errors' => [
         'unknown' => 'Die Aufgabe ist mit dem Fehlercode :code fehlgeschlagen.',
+        'inventory_failed' => 'Der Inhalt der Webseite konnte nicht gezählt werden.',
+        'backups_delete_failed' => 'Die Sicherungen der Webseite konnten nicht gelöscht werden. Ist die Storage Box erreichbar?',
         'ssh_connection_failed' => 'Keine SSH-Verbindung zum Server.',
         'ssh_connection_lost' => 'Die SSH-Verbindung brach während der Ausführung ab.',
         'host_key_mismatch' => 'Der Server zeigte einen anderen Host-Schlüssel als hinterlegt. Das Panel hat die Verbindung abgelehnt.',

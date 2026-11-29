@@ -17,6 +17,8 @@
                         <li>{{ __('sites.delete.lists.files', ['path' => $site->root_path]) }}</li>
                         <li>{{ trans_choice('sites.delete.lists.databases', $site->databases_count, ['count' => $site->databases_count]) }}</li>
                         <li>{{ __('sites.delete.lists.user', ['user' => $site->system_user]) }}</li>
+                        {{-- E-204: the backups go too. --}}
+                        <li>{{ __('sites.delete.lists.backups') }}</li>
                     </ul>
 
                     @can('manageDns', $site)

@@ -30,9 +30,9 @@ final class BackupCopy
     /**
      * Starts the copy on the panel server.
      */
-    public static function start(Site $site, Server $target, ?User $user, ?ServerTask $after = null): ServerTask
+    public static function start(Site $site, Server $target, ?User $user, ?ServerTask $after = null, ?Server $source = null, ?string $batch = null): ServerTask
     {
-        $source = $site->server;
+        $source ??= $site->server;
         $panel = Server::panelHost() ?? throw new RuntimeException('The panel server is not known.');
         if ($source === null || $source->is($target)) {
             throw new RuntimeException('Source and target must be different servers.');
@@ -40,7 +40,7 @@ final class BackupCopy
 
         return ServerTask::start($panel, new ScriptCall(ServerScript::BackupCopy, [
             '--site', $site->system_user, '--source-server', (string) $source->getKey(), '--target-server', (string) $target->getKey(),
-        ]), $user, site: $site, after: $after);
+        ]), $user, site: $site, after: $after, batch: $batch);
     }
 
     /**

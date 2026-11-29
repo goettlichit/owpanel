@@ -37,9 +37,47 @@ owp_require_backup() {
 }
 
 # Runs restic against the configured repository. stdout stays with restic.
+#
+# The Storage Box sometimes refuses new SFTP sessions for a few seconds,
+# e.g. while Hetzner adds or removes a subaccount (E-202, E-203). restic then
+# fails before it touches the repository; such a failure is tried again up to
+# three times. Everything else fails at once.
 owp_restic() {
-  RESTIC_REPOSITORY="$(<"${OWP_BACKUP_DIR}/repository")" \
-    RESTIC_PASSWORD_FILE="${OWP_RESTIC_PASSWORD_FILE:-${OWP_BACKUP_DIR}/repo-password}" \
-    RESTIC_CACHE_DIR="${OWP_BACKUP_DIR}/cache" \
-    "$OWP_RESTIC_BIN" -o sftp.args="-F ${OWP_BACKUP_DIR}/ssh_config" "$@"
+  local err attempt=1 status
+  err="$(mktemp)"
+  while :; do
+    status=0
+    RESTIC_REPOSITORY="$(<"${OWP_BACKUP_DIR}/repository")" \
+      RESTIC_PASSWORD_FILE="${OWP_RESTIC_PASSWORD_FILE:-${OWP_BACKUP_DIR}/repo-password}" \
+      RESTIC_CACHE_DIR="${OWP_BACKUP_DIR}/cache" \
+      "$OWP_RESTIC_BIN" -o sftp.args="-F ${OWP_BACKUP_DIR}/ssh_config" "$@" 2>"$err" || status=$?
+    if ((status != 0 && attempt < 4)) \
+      && grep -q 'unable to open repository\|unable to start the sftp session' "$err"; then
+      owp_warn "storage box not reachable, trying again (${attempt}/3)"
+      attempt=$((attempt + 1))
+      sleep "${OWP_RESTIC_RETRY_SECONDS:-15}"
+      continue
+    fi
+    break
+  done
+  cat "$err" >&2
+  rm -f -- "$err"
+  return "$status"
+}
+
+# Deletes every backup of one website from the repository of this server
+# (E-204): when the website is deleted, or once a move left a checked copy
+# on the new server. Sets OWP_BACKUPS_REMOVED; returns 1 if restic failed,
+# with the reason in ${OWP_TMPDIR}/restic.err.
+# Usage: owp_backup_forget_site <owNNNNN>
+owp_backup_forget_site() {
+  local user="$1" ids
+  OWP_BACKUPS_REMOVED=0
+  owp_tmpdir
+  owp_restic snapshots --json --tag "site:${user}" >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" || return 1
+  mapfile -t ids < <({ grep -o '"id":"[0-9a-f]\{64\}"' "${OWP_TMPDIR}/snapshots.json" || true; } | sed 's/"id":"\([0-9a-f]*\)"/\1/')
+  ((${#ids[@]} > 0)) || return 0
+  owp_restic forget --quiet --prune "${ids[@]}" >/dev/null 2>"${OWP_TMPDIR}/restic.err" || return 1
+  # shellcheck disable=SC2034 # read by the calling script
+  OWP_BACKUPS_REMOVED=${#ids[@]}
 }

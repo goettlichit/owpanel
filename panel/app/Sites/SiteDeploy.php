@@ -74,7 +74,8 @@ final class SiteDeploy
     {
         $gateway = ServerTask::start(self::gatewayServer($site), ScriptCall::gatewayRemove($site->system_user), $user, $site);
 
-        return ServerTask::start($site->server, ScriptCall::siteDelete($site->system_user), $user, $site, after: $gateway);
+        // With its backups (E-204).
+        return ServerTask::start($site->server, ScriptCall::siteDelete($site->system_user, backups: true), $user, $site, after: $gateway);
     }
 
     /**
@@ -110,11 +111,34 @@ final class SiteDeploy
      * Whether gateway and backend of the website are on the same server,
      * as on a single server (E-195).
      */
-    public static function local(Site $site): bool
+    public static function local(Site $site, ?Server $server = null): bool
     {
         $gateway = Server::panelHost();
 
-        return $gateway === null || $gateway->is($site->server);
+        return $gateway === null || $gateway->is($server ?? $site->server);
+    }
+
+    /**
+     * The backend of a website on another server than its own, as a move
+     * writes it (milestone 5.1b): the website's state, with the addresses
+     * of that server.
+     */
+    public static function backendOn(Site $site, Server $server, ?User $user, ?ServerTask $after, string $batch): ServerTask
+    {
+        return ServerTask::start(
+            $server,
+            self::backendCall($site, $site->domain, (bool) $site->tls, false, $server->phpFor($site), PhpSettings::effective($site), null, $server),
+            $user, $site, after: $after, batch: $batch,
+        );
+    }
+
+    /**
+     * Points the gateway of a website to the backend on $server, with the
+     * pause page while the website moves (milestone 5.1b).
+     */
+    public static function gatewayTo(Site $site, Server $server, bool $paused, ?User $user, ?ServerTask $after, string $batch): ServerTask
+    {
+        return self::gateway($site, $user, false, (bool) $site->www, $site->domain, null, $paused, null, $after, $batch, $server);
     }
 
     /**
@@ -128,18 +152,19 @@ final class SiteDeploy
     /**
      * @param  array{memory: int, upload: int, time: int, processes: int, errors: bool}|null  $settings
      */
-    private static function backendCall(Site $site, string $domain, bool $https, bool $existingOnly, ?string $php, ?array $settings, ?string $alias = null): ScriptCall
+    private static function backendCall(Site $site, string $domain, bool $https, bool $existingOnly, ?string $php, ?array $settings, ?string $alias = null, ?Server $server = null): ScriptCall
     {
-        $server = $site->server;
+        $server ??= $site->server;
+        $local = self::local($site, $server);
 
         return ScriptCall::siteCreate(
             $domain,
             $site->system_user,
             $https,
-            listen: self::local($site) ? '127.0.0.1' : $server->backendAddress(),
+            listen: $local ? '127.0.0.1' : $server->backendAddress(),
             // The backend trusts the visitor's address only from the
             // gateway: itself, or the panel server's private address (E-196).
-            gateway: self::local($site) ? '127.0.0.1' : (Server::panelHost()?->private_ipv4 ?? '127.0.0.1'),
+            gateway: $local ? '127.0.0.1' : (Server::panelHost()?->private_ipv4 ?? '127.0.0.1'),
             existingOnly: $existingOnly,
             php: $php,
             settings: $settings,
@@ -150,11 +175,11 @@ final class SiteDeploy
     /**
      * @param  array{memory: int, upload: int, time: int, processes: int, errors: bool}|null  $settings
      */
-    private static function gateway(Site $site, ?User $user, bool $tls, bool $www, string $domain, ?string $previousDomain, bool $suspended, ?array $settings, ?ServerTask $after, ?string $batch): ServerTask
+    private static function gateway(Site $site, ?User $user, bool $tls, bool $www, string $domain, ?string $previousDomain, bool $suspended, ?array $settings, ?ServerTask $after, ?string $batch, ?Server $server = null): ServerTask
     {
-        $server = $site->server;
+        $server ??= $site->server;
         $values = $settings ?? PhpSettings::effective($site);
-        $local = self::local($site);
+        $local = self::local($site, $server);
 
         return ServerTask::start(
             self::gatewayServer($site),

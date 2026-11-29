@@ -32,6 +32,12 @@
     @can('viewLogs', $site)
         <x-nav-link route="sites.logs" :params="$site" icon="file-text">{{ __('sites.menu.logs') }}</x-nav-link>
     @endcan
+    {{-- Only with another server, or while a move is shown (E-203). --}}
+    @can('move', $site)
+        @if ($site->move_state !== null || \App\Models\Server::count() > 1)
+            <x-nav-link route="sites.move" :params="$site" icon="truck-delivery">{{ __('sites.menu.move') }}</x-nav-link>
+        @endif
+    @endcan
     @can('suspend', $site)
         <x-nav-link route="sites.suspension" :params="$site" icon="lock">{{ __('sites.menu.suspension') }}</x-nav-link>
     @endcan

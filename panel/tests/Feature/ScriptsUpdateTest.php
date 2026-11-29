@@ -189,6 +189,13 @@ class ScriptsUpdateTest extends TestCase
         // Current scripts and unknown versions need nothing.
         $this->assertNull(ScriptsUpdater::ensure($this->panel));
         $this->assertNull(ScriptsUpdater::ensure(Server::factory()->create(['scripts_version' => null])));
+
+        // A newer panel version does not wait for the last attempt (E-205).
+        $this->scriptsTasks($this->web)->each(fn (ServerTask $task) => $task->forceFill(['status' => TaskStatus::Succeeded, 'finished_at' => now()])->save());
+        config(['owpanel.version' => '1.3.1']);
+        $this->archive();
+        $this->assertNotNull(ScriptsUpdater::ensure($this->web));
+        $this->assertCount(3, $this->scriptsTasks($this->web));
     }
 
     public function test_a_missing_release_archive_is_loaded_first(): void

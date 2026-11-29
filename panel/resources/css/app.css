@@ -670,12 +670,14 @@
     }
 }
 
-.badge.status-running .icon {
+/* The icon is an <i>, which only turns as inline-block. */
+.badge.status-running .ti {
+    display: inline-block;
     animation: ow-spin 1s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .badge.status-running .icon {
+    .badge.status-running .ti {
         animation: none;
     }
 }

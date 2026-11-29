@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Counts what a website holds, so the panel can compare both servers of a
+# move (milestone 5.1b): number and bytes of the files below htdocs, which
+# a restore brings back, and the rows of every table of its databases.
+# Only reads.
+#
+#   site-inventory --user ow38217
+#
+# Output: {"ok":true,"script":"site-inventory","user":"ow38217","files":N,
+#   "bytes":N,"databases":[{"name":"ow38217_shop","tables":[{"table":"<hex>",
+#   "rows":N}]}]}
+# Table names are given in hex, so they need no escaping.
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/site.sh
+source /opt/owpanel/lib/site.sh
+# shellcheck source=server/lib/database.sh
+source /opt/owpanel/lib/database.sh
+# shellcheck source=server/lib/inventory.sh
+source /opt/owpanel/lib/inventory.sh
+
+# Tests point this elsewhere; sudo drops it.
+OWP_SITES_ROOT="${OWP_SITES_ROOT:-/var/www}"
+
+usage() {
+  owp_die "invalid_arguments" "usage: site-inventory --user <owNNNNN>"
+}
+
+# The databases of the website, each with its tables and their exact rows,
+# as JSON in DATABASES. Not in a subshell, so an error reaches the panel.
+DATABASES="[]"
+databases_json() {
+  local user="$1" name hex table rows json="" tables first_db=1 first_table
+  owp_mariadb_running || return 0
+  while read -r name; do
+    if ! owp_valid_db_name "$name" || [[ "$(owp_db_site_user "$name")" != "$user" ]]; then
+      continue
+    fi
+    tables=""
+    first_table=1
+    while read -r hex; do
+      [[ "$hex" =~ ^([0-9A-Fa-f]{2})+$ ]] || continue
+      hex="${hex,,}"
+      table="$(owp_unhex "$hex")"
+      # shellcheck disable=SC2016  # backticks quote the names in SQL
+      rows="$(printf 'SELECT COUNT(*) FROM `%s`.`%s`;\n' "$name" "${table//\`/\`\`}" | owp_mariadb)" \
+        || owp_die "inventory_failed" "the rows of a table in ${name} could not be counted"
+      [[ "$rows" =~ ^[0-9]+$ ]] || owp_die "inventory_failed" "unexpected row count in ${name}"
+      ((first_table)) || tables+=","
+      first_table=0
+      tables+="$(printf '{"table":"%s","rows":%d}' "$hex" "$rows")"
+    done < <(owp_mariadb --execute="SELECT HEX(TABLE_NAME) FROM information_schema.TABLES
+      WHERE TABLE_SCHEMA = '${name}' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME")
+    ((first_db)) || json+=","
+    first_db=0
+    json+="$(printf '{"name":"%s","tables":[%s]}' "$name" "$tables")"
+  done < <(owp_mariadb --execute="SELECT SCHEMA_NAME FROM information_schema.SCHEMATA
+    WHERE SCHEMA_NAME LIKE '${user}\\_%' ORDER BY SCHEMA_NAME")
+  DATABASES="[${json}]"
+}
+
+main() {
+  local user="" root files bytes
+  owp_init "site-inventory"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --user)
+        [[ $# -ge 2 ]] || usage
+        user="$2"
+        shift 2
+        ;;
+      *) usage ;;
+    esac
+  done
+  [[ -n "$user" ]] || usage
+  owp_valid_site_user "$user" || owp_die "invalid_user" "user must be ow10000 to ow59999"
+  ! owp_reserved_site_user "$user" || owp_die "reserved_user" "${user} is reserved for the panel"
+  owp_require_root
+
+  root="${OWP_SITES_ROOT}/${user}/htdocs"
+  [[ -d "$root" && ! -L "$root" && ! -L "${OWP_SITES_ROOT}/${user}" ]] \
+    || owp_die "site_not_found" "website ${user} does not exist"
+  read -r files bytes < <(owp_inventory_files "$root")
+  [[ "$files" =~ ^[0-9]+$ && "$bytes" =~ ^[0-9]+$ ]] || owp_die "inventory_failed" "the files could not be counted"
+  databases_json "$user"
+
+  owp_log "${files} files, ${bytes} bytes"
+  owp_result_ok "$(printf '"user":"%s","files":%d,"bytes":%d,"databases":%s' "$user" "$files" "$bytes" "$DATABASES")"
+}
+
+main "$@"

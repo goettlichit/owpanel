@@ -34,6 +34,7 @@ enum NotificationEvent: string
     case LoginLockout = 'login_lockout';
     case BlocklistFailed = 'blocklist_failed';
     case TaskFailed = 'task_failed';
+    case MoveFinished = 'move_finished';
 
     /**
      * Groups on the settings page.
@@ -47,7 +48,7 @@ enum NotificationEvent: string
             'availability' => [self::ServerOffline, self::ServiceDown, self::HeartbeatFailed, self::ServerRestarted],
             'maintenance' => [self::RebootRequired, self::DiskFull, self::StorageFull, self::CertificateExpiring, self::UpdatesAvailable, self::AutoUpdatesOff, self::UpdatesInstalled, self::PanelUpdateAvailable, self::PanelUpdated, self::PanelUpdateFailed, self::ScriptsOutdated],
             'security' => [self::NewDeviceLogin, self::LoginLockout, self::BlocklistFailed],
-            'tasks' => [self::TaskFailed],
+            'tasks' => [self::TaskFailed, self::MoveFinished],
         ];
     }
 

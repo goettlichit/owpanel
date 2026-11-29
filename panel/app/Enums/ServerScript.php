@@ -32,6 +32,7 @@ enum ServerScript: string
     case SiteCreate = 'site-create';
     case SiteCron = 'site-cron';
     case SiteDelete = 'site-delete';
+    case SiteInventory = 'site-inventory';
     case SiteLogs = 'site-logs';
     case SiteNginx = 'site-nginx';
     case SiteSftp = 'site-sftp';
@@ -100,6 +101,8 @@ enum ServerScript: string
             self::SiteSuspend, self::SiteUnsuspend => 120,
             // du over all websites on a server without quotas (E-126).
             self::SiteUsage => 600,
+            // Counts files and the rows of every table of a website (5.1b).
+            self::SiteInventory => 600,
             self::SiteQuota => 30,
             // Read only; apt may need a moment to simulate the upgrade.
             self::ServerUpdates, self::SiteCertificates => 120,
