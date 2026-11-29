@@ -4,19 +4,20 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * An own IPv6 per website (E-206): on for a new installation, off for one
- * that already has websites, where the administrator switches it on.
+ * An own IPv6 per website (E-206): on for a new installation (no setting),
+ * off for one that already has websites, where the administrator switches
+ * it on.
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        if (DB::table('settings')->where('key', 'site_ipv6')->exists()) {
+        if (DB::table('settings')->where('key', 'site_ipv6')->exists() || ! DB::table('sites')->exists()) {
             return;
         }
         DB::table('settings')->insert([
             'key' => 'site_ipv6',
-            'value' => DB::table('sites')->exists() ? '0' : '1',
+            'value' => '0',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

@@ -34,9 +34,13 @@ final class SiteAddresses
     /** Minutes before a failed gateway-ipv6 for the same prefix is tried again. */
     public const RETRY_MINUTES = 15;
 
+    /**
+     * On unless switched off: a new installation has it on, one that had
+     * websites before gets "0" from the migration (E-206).
+     */
     public static function enabled(): bool
     {
-        return Setting::get(Setting::SITE_IPV6) === '1';
+        return Setting::get(Setting::SITE_IPV6) !== '0';
     }
 
     /**
