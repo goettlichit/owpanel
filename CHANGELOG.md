@@ -20,6 +20,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 - Updates no longer fill the disk: the installer keeps the active and the previous release and removes older ones, and `get-owpanel` removes the folders it unpacked on earlier runs.
 
 ### Fixed
+- The icon of a running task turns again.
 - Backups, restores and other steps with restic try again for up to 45 seconds when the Storage Box briefly refuses new connections, e.g. right after a move copied backups.
 - Errors of the web interface reach the panel log again; when a worker had created the file first, the web interface could not write to it.
 - Own web server rules now also work for websites on an added server; until now that server refused them as “website not found”.

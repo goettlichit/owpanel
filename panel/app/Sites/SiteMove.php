@@ -293,6 +293,48 @@ final class SiteMove
     }
 
     /**
+     * The steps of the phases still to come, which exist as tasks only once
+     * their phase starts: shown as waiting, so the list is whole from the
+     * start.
+     *
+     * @return list<array{script: ServerScript, server: ?Server}>
+     */
+    public static function plannedSteps(Site $site): array
+    {
+        $phase = match ($site->move_state) {
+            self::PREPARING => 2,
+            self::PAUSED => 3,
+            self::SWITCHING => 4,
+            default => null,
+        };
+        if ($phase === null) {
+            return [];
+        }
+        $source = $site->moveSource ?? $site->server;
+        $target = $site->moveTarget;
+        $panel = Server::panelHost();
+        $step = fn (ServerScript $script, ?Server $server) => ['script' => $script, 'server' => $server];
+
+        return array_values(array_merge(
+            $phase <= 2 ? [
+                $step(ServerScript::GatewaySite, $panel),
+                $step(ServerScript::SiteSuspend, $source),
+                $step(ServerScript::SiteBackup, $source),
+                $step(ServerScript::BackupCopy, $panel),
+                $step(ServerScript::SiteRestore, $target),
+                $step(ServerScript::SiteInventory, $source),
+                $step(ServerScript::SiteInventory, $target),
+            ] : [],
+            $phase <= 3 ? array_filter([
+                $step(ServerScript::GatewaySite, $panel),
+                $site->cronJobs()->where('enabled', true)->exists() ? $step(ServerScript::SiteCron, $target) : null,
+                $site->sftp_enabled ? $step(ServerScript::SiteSftp, $target) : null,
+            ]) : [],
+            [$step(ServerScript::SiteDelete, $source)],
+        ));
+    }
+
+    /**
      * The gateway answers from the server its task named: the target after
      * the switch, the source after going back. Certificate state as the
      * gateway reports it.

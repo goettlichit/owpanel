@@ -90,7 +90,7 @@ return [
             'files' => 'Dateien',
             'files_value' => ':files Dateien, :size',
             'databases' => 'Datenbanken',
-            'databases_value' => ':tables Tabellen',
+            'databases_value' => '{1} :tables Tabelle|[0,*] :tables Tabellen',
             'differences' => 'Abweichende Tabellen',
             'http' => 'HTTP-Status',
             'http_value' => 'vorher :before, nachher :after',

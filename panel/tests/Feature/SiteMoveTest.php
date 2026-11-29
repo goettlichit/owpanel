@@ -23,6 +23,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -364,6 +365,30 @@ class SiteMoveTest extends TestCase
         $this->assertSame(['--user', 'ow38217'], ScriptCall::siteInventory('ow38217')->arguments);
         $this->expectException(\InvalidArgumentException::class);
         ScriptCall::siteInventory('ow10000');
+    }
+
+    public function test_the_steps_of_later_phases_show_as_waiting_from_the_start(): void
+    {
+        Queue::fake();
+        $this->runner();
+        $this->startMove()->assertRedirect();
+        $site = $this->site->fresh();
+        $this->assertSame(SiteMove::PREPARING, $site->move_state);
+
+        $planned = array_map(fn (array $step) => $step['server']->name.' '.$step['script']->value, SiteMove::plannedSteps($site));
+        $this->assertSame([
+            'gw01 gateway-site', 'gw01 site-suspend', 'gw01 site-backup', 'gw01 backup-copy', 'web01 site-restore',
+            'gw01 site-inventory', 'web01 site-inventory',
+            'gw01 gateway-site', 'web01 site-cron', 'web01 site-sftp',
+            'gw01 site-delete',
+        ], $planned);
+        $this->actingAs($this->admin())->get("/sites/{$site->id}/move")->assertOk()
+            ->assertSee('Inhalt der Webseite zählen')->assertSee('Vorkopie läuft');
+
+        $site->forceFill(['move_state' => SiteMove::SWITCHING])->save();
+        $this->assertSame(['gw01 site-delete'], array_map(fn (array $step) => $step['server']->name.' '.$step['script']->value, SiteMove::plannedSteps($site->fresh())));
+        $site->forceFill(['move_state' => SiteMove::KEPT])->save();
+        $this->assertSame([], SiteMove::plannedSteps($site->fresh()));
     }
 
     public function test_a_finished_task_of_an_earlier_move_changes_nothing(): void

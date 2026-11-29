@@ -34,6 +34,7 @@ class SiteMoveController extends Controller
             'suggested' => Placement::suggested($options->reject(fn (array $option) => SiteMove::refusal($site, $option['server']) !== null), $needed),
             'refusals' => $options->map(fn (array $option) => SiteMove::refusal($site, $option['server'])),
             'refusal' => $options->isEmpty() ? 'no_target' : SiteMove::siteRefusal($site),
+            'planned' => SiteMove::plannedSteps($site),
             'tasks' => $site->move_batch === null ? collect() : ServerTask::with('server')->where('batch', $site->move_batch)
                 ->orderBy('created_at')->orderBy('id')->get(),
         ]);

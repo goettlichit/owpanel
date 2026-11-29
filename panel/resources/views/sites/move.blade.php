@@ -18,6 +18,62 @@
     @endphp
     <div class="row row-cards align-items-start">
         <div class="col-lg-8">
+            {{-- The form stays on top; below it the last move with its steps. --}}
+            @unless ($site->isMoving())
+                @if ($refusal !== null)
+                    <div class="alert alert-info mb-3" role="status">{{ __('sites.move.refused.'.$refusal, ['php' => $site->php_version]) }}</div>
+                @else
+                    <form method="POST" action="{{ route('sites.move.store', $site) }}" novalidate data-ow-task="site-backup" data-ow-busy="{{ __('sites.move.working') }}">
+                        @csrf
+                        <x-card :title="__('sites.move.title')" tone="warning" class="mb-3">
+                            <div class="mb-3">
+                                <label class="form-label required" for="server">{{ __('sites.move.target') }}</label>
+                                {{-- Suggestion by reserve, impossible servers greyed out (E-201). --}}
+                                <select id="server" name="server" required aria-describedby="server-hint" @class(['form-select', 'is-invalid' => $errors->has('server')])>
+                                    <option value="">{{ __('sites.move.target_choose') }}</option>
+                                    @foreach ($options as $id => $option)
+                                        @php
+                                            $server = $option['server'];
+                                            $reason = $refusals[$id] ?? null;
+                                        @endphp
+                                        <option value="{{ $server->id }}" @selected(old('server', $suggested?->id) === $server->id) @disabled($reason !== null)>
+                                            {{ $server->display_name }} –
+                                            @if ($reason !== null)
+                                                {{ __('sites.move.refused_label') }}: {{ __('sites.move.refused.'.$reason, ['php' => $site->php_version]) }}
+                                            @elseif ($option['reserve'] === null)
+                                                {{ __('sites.form.server_no_metrics') }}
+                                            @else
+                                                {{ __('sites.form.server_reserve', ['reserve' => $option['reserve'], 'disk' => $option['disk'] ?? '–', 'memory' => $option['memory'] ?? '–', 'cpu' => $option['cpu'] ?? '–']) }}
+                                            @endif
+                                            @if ($suggested?->is($server))
+                                                · {{ __('sites.form.server_suggested') }}
+                                            @endif
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('server')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                                <div class="form-hint" id="server-hint">{{ __('sites.move.target_hint') }}</div>
+                                {{-- Less free disk than the website takes: a hint, no lock (E-201). --}}
+                                @foreach ($options as $option)
+                                    @if ($needed !== null && $option['free_bytes'] !== null && $option['free_bytes'] < $needed)
+                                        <div class="form-hint text-warning">{{ __('sites.move.space', ['size' => \App\Support\Units::bytes($needed), 'server' => $option['server']->display_name, 'free' => \App\Support\Units::bytes($option['free_bytes'])]) }}</div>
+                                    @endif
+                                @endforeach
+                            </div>
+                            <label class="form-check mb-0">
+                                <input type="checkbox" name="confirm" value="1" @class(['form-check-input', 'is-invalid' => $errors->has('confirm')]) @checked(old('confirm'))>
+                                <span class="form-check-label">{{ __('sites.move.confirm') }}</span>
+                            </label>
+
+                            <x-slot:footer>
+                                <button type="submit" class="btn btn-warning"><x-icon name="truck-delivery" class="me-1" />{{ __('sites.move.submit') }}</button>
+                            </x-slot:footer>
+                        </x-card>
+                    </form>
+                @endif
+            @endunless
             @if ($state !== null)
                 <x-card :title="__('sites.move.state_title')" :tone="$tone" class="mb-3">
                     <p @class(['fw-medium', 'mb-2'])>
@@ -73,7 +129,7 @@
                             </dd>
                             <dt class="col-sm-4">{{ __('sites.move.check.databases') }}</dt>
                             <dd class="col-sm-8">{!! $badge((bool) ($check['checks']['databases'] ?? false)) !!}
-                                {{ __('sites.move.check.databases_value', ['tables' => $check['tables'] ?? 0]) }}
+                                {{ trans_choice('sites.move.check.databases_value', (int) ($check['tables'] ?? 0), ['tables' => $check['tables'] ?? 0]) }}
                                 @if (($check['differences'] ?? []) !== [])
                                     <div class="small mt-1">{{ __('sites.move.check.differences') }}:</div>
                                     <ul class="small mb-0 ps-3">
@@ -133,6 +189,14 @@
                                             <td class="text-end"><x-status-badge :status="$task->status->value" /></td>
                                         </tr>
                                     @endforeach
+                                    {{-- The steps of the next phases, which start once this one ends. --}}
+                                    @foreach ($planned as $step)
+                                        <tr>
+                                            <td class="text-secondary">{{ __('tasks.scripts.'.$step['script']->value) }}</td>
+                                            <td class="text-secondary">{{ $step['server']?->display_name }}</td>
+                                            <td class="text-end"><x-status-badge status="pending" /></td>
+                                        </tr>
+                                    @endforeach
                                 </tbody>
                             </table>
                         </div>
@@ -140,61 +204,6 @@
                 @endif
             @endif
 
-            @unless ($site->isMoving())
-                @if ($refusal !== null)
-                    <div class="alert alert-info" role="status">{{ __('sites.move.refused.'.$refusal, ['php' => $site->php_version]) }}</div>
-                @else
-                    <form method="POST" action="{{ route('sites.move.store', $site) }}" novalidate data-ow-task="site-backup" data-ow-busy="{{ __('sites.move.working') }}">
-                        @csrf
-                        <x-card :title="__('sites.move.title')" tone="warning">
-                            <div class="mb-3">
-                                <label class="form-label required" for="server">{{ __('sites.move.target') }}</label>
-                                {{-- Suggestion by reserve, impossible servers greyed out (E-201). --}}
-                                <select id="server" name="server" required aria-describedby="server-hint" @class(['form-select', 'is-invalid' => $errors->has('server')])>
-                                    <option value="">{{ __('sites.move.target_choose') }}</option>
-                                    @foreach ($options as $id => $option)
-                                        @php
-                                            $server = $option['server'];
-                                            $reason = $refusals[$id] ?? null;
-                                        @endphp
-                                        <option value="{{ $server->id }}" @selected(old('server', $suggested?->id) === $server->id) @disabled($reason !== null)>
-                                            {{ $server->display_name }} –
-                                            @if ($reason !== null)
-                                                {{ __('sites.move.refused_label') }}: {{ __('sites.move.refused.'.$reason, ['php' => $site->php_version]) }}
-                                            @elseif ($option['reserve'] === null)
-                                                {{ __('sites.form.server_no_metrics') }}
-                                            @else
-                                                {{ __('sites.form.server_reserve', ['reserve' => $option['reserve'], 'disk' => $option['disk'] ?? '–', 'memory' => $option['memory'] ?? '–', 'cpu' => $option['cpu'] ?? '–']) }}
-                                            @endif
-                                            @if ($suggested?->is($server))
-                                                · {{ __('sites.form.server_suggested') }}
-                                            @endif
-                                        </option>
-                                    @endforeach
-                                </select>
-                                @error('server')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                                <div class="form-hint" id="server-hint">{{ __('sites.move.target_hint') }}</div>
-                                {{-- Less free disk than the website takes: a hint, no lock (E-201). --}}
-                                @foreach ($options as $option)
-                                    @if ($needed !== null && $option['free_bytes'] !== null && $option['free_bytes'] < $needed)
-                                        <div class="form-hint text-warning">{{ __('sites.move.space', ['size' => \App\Support\Units::bytes($needed), 'server' => $option['server']->display_name, 'free' => \App\Support\Units::bytes($option['free_bytes'])]) }}</div>
-                                    @endif
-                                @endforeach
-                            </div>
-                            <label class="form-check mb-0">
-                                <input type="checkbox" name="confirm" value="1" @class(['form-check-input', 'is-invalid' => $errors->has('confirm')]) @checked(old('confirm'))>
-                                <span class="form-check-label">{{ __('sites.move.confirm') }}</span>
-                            </label>
-
-                            <x-slot:footer>
-                                <button type="submit" class="btn btn-warning"><x-icon name="truck-delivery" class="me-1" />{{ __('sites.move.submit') }}</button>
-                            </x-slot:footer>
-                        </x-card>
-                    </form>
-                @endif
-            @endunless
         </div>
         <div class="col-lg-4">
             <x-card :title="__('sites.move.title')" tone="info">
