@@ -231,6 +231,7 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [x] Backup-Subaccount beim Einbinden, Zertifikatsprüfung auf dem Gateway, `/etc/letsencrypt` in der Panel-Sicherung und bei der Wiederherstellung zurück (E-168, E-195, E-199)
 - [x] Fehlerlog des Gateways je Webseite als eigener Reiter unter Logs, nur für Administratoren (E-168, E-208)
 - [ ] „Server nicht erreichbar“ mit Zahl der betroffenen Webseiten (E-168)
+- [ ] Sperrlisten des Gateways auf Wunsch für alle Server (E-209, PR offen)
 - [ ] Server nur beobachten (E-189), etwa eine Mailcow-VM: einbinden wie oben, aber ohne Provisionierung; Zustand, Debian-Updates anzeigen und installieren, Neustart, Benachrichtigungen; bei Mailcow lesend `update.sh --check`
 - [ ] Wiederherstellung des Panels mit privatem Netz in `docs/WIEDERHERSTELLUNG.md`
 - [ ] Anleitung auf Deutsch und Englisch

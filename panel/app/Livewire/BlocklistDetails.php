@@ -53,7 +53,8 @@ class BlocklistDetails extends Component
     {
         $server = Server::findOrFail($this->serverId);
         Gate::authorize('manageFirewall', $server);
-        $blocklists = $server->blocklists()->orderBy('created_at')->orderBy('id')->get();
+        // Own lists and those the gateway shares (E-209).
+        $blocklists = $server->effectiveBlocklists();
         $indexes = $blocklists->isEmpty() ? [] : Blocklists::indexes($blocklists);
 
         return view('livewire.blocklist-details', [

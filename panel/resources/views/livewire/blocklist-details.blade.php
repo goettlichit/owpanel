@@ -72,6 +72,13 @@
                                     <div class="text-secondary">{{ __('firewall.blocklists.changed') }}: {{ $list->changed_at->locale(app()->getLocale())->diffForHumans() }}</div>
                                 @endif
                             </td>
+                            @if ($list->server_id !== $server->getKey())
+                                {{-- A list of the gateway (E-209): changed there only. --}}
+                                <td colspan="2" class="small">
+                                    {{ __('firewall.blocklists.share.from_gateway') }}
+                                    <a href="{{ route('servers.firewall', $list->server_id) }}">{{ __('firewall.blocklists.share.to_gateway') }}</a>
+                                </td>
+                            @else
                             <td>
                                 <form method="POST" action="{{ route('servers.firewall.blocklists.update', [$server, $list]) }}" class="d-flex flex-wrap gap-2">
                                     @csrf
@@ -101,6 +108,7 @@
                                     </button>
                                 </form>
                             </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>

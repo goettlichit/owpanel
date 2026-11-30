@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Livewire\BlocklistDetails;
+use App\Models\AuditLog;
 use App\Models\Blocklist;
 use App\Models\Server;
 use App\Models\ServerTask;
@@ -37,7 +38,7 @@ class BlocklistTest extends TestCase
 
     private const LIST = "# example\n185.220.101.0/24\n45.155.205.17\n10.0.0.0/8\n2a0e:1d80::/32\n";
 
-    /** @var object{calls: list<ScriptCall>, stats: string} */
+    /** @var object{calls: list<ScriptCall>, servers: list<string>, stats: string} */
     private object $runner;
 
     protected function setUp(): void
@@ -54,12 +55,20 @@ class BlocklistTest extends TestCase
             /** @var list<ScriptCall> */
             public array $calls = [];
 
+            /**
+             * Names of the servers, in the order of the calls.
+             *
+             * @var list<string>
+             */
+            public array $servers = [];
+
             /** Fields of the answer to server-blocklist --stats. */
             public string $stats = '"addresses":0,"packets":0,"bytes":0,"top":[]';
 
             public function run(Server $server, ScriptCall $call, callable $onOutput): ScriptResult
             {
                 $this->calls[] = $call;
+                $this->servers[] = $server->name;
                 $output = $call->arguments === ['--stats']
                     ? '{"ok":true,"script":"server-blocklist",'.$this->stats.'}'."\n"
                     : '{"ok":true,"script":"'.$call->script->value.'"}'."\n";
@@ -411,5 +420,124 @@ class BlocklistTest extends TestCase
         $this->get("/servers/{$panel->id}/firewall")->assertOk()
             ->assertDontSee(__('firewall.blocklists.own.title'))
             ->assertDontSee(__('firewall.blocklists.check.title'));
+    }
+
+    /**
+     * Names of the servers that got their blocklists loaded.
+     *
+     * @return list<string>
+     */
+    private function blocklistServers(): array
+    {
+        $names = [];
+        foreach ($this->runner->calls as $i => $call) {
+            if ($call->script === ServerScript::ServerBlocklist && $call->arguments === []) {
+                $names[] = $this->runner->servers[$i];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The gateway shares its lists with the other servers (E-209): they
+     * load them with their own exceptions, show them without the controls
+     * and get them again when a list changes or sharing stops.
+     */
+    public function test_the_gateway_shares_its_lists_with_the_other_servers(): void
+    {
+        Http::fake(['lists.example.net/*' => Http::response(self::LIST)]);
+        $gateway = Server::factory()->create(['name' => 'gw', 'host' => '127.0.0.1', 'hosts_panel' => true, 'public_ipv4' => '78.46.10.20']);
+        $web = Server::factory()->create(['name' => 'web1']);
+        $web->fail2banIgnores()->create(['address' => '93.184.216.0/24']);
+        $admin = $this->admin();
+        $this->actingAs($admin)->post("/servers/{$gateway->id}/firewall/blocklists", ['url' => self::URL, 'interval_hours' => 6]);
+        $this->assertSame(['gw'], $this->blocklistServers());
+
+        $this->put("/servers/{$gateway->id}/firewall/blocklists-shared", ['shared' => '1'])
+            ->assertRedirect("/servers/{$gateway->id}/firewall")->assertSessionHas('status');
+        $this->assertTrue($gateway->fresh()->blocklists_shared);
+        $this->assertSame(['gw', 'web1'], $this->blocklistServers());
+        $this->assertSame(1, AuditLog::where('action', 'server.blocklists_shared')->count());
+
+        // web1 blocks the gateway's entries, with its own exceptions.
+        $this->assertSame(
+            "block\t185.220.101.0/24\nblock\t2a0e:1d80::/32\nblock\t45.155.205.17/32\nallow\t93.184.216.0/24\nallow\t78.46.10.20/32\n",
+            $web->fresh()->blocklistCall()->stdin,
+        );
+        $list = Blocklist::sole();
+        $this->get("/servers/{$web->id}/firewall")->assertOk()
+            ->assertSee(__('firewall.blocklists.share.inherited', ['gateway' => $gateway->display_name]))
+            ->assertSee('lists.example.net/all.txt')
+            ->assertSee(__('firewall.blocklists.share.from_gateway'))
+            ->assertDontSee(route('servers.firewall.blocklists.destroy', [$web, $list]));
+        // The switch exists on the gateway only.
+        $this->get("/servers/{$gateway->id}/firewall")->assertSee(__('firewall.blocklists.share.switch'));
+        $this->get("/servers/{$web->id}/firewall")->assertDontSee(__('firewall.blocklists.share.switch'));
+        $this->put("/servers/{$web->id}/firewall/blocklists-shared", ['shared' => '1'])->assertNotFound();
+        // A list of the gateway cannot be changed through another server.
+        $this->delete("/servers/{$web->id}/firewall/blocklists/{$list->id}")->assertNotFound();
+
+        // A refresh of the gateway's list reaches web1, too.
+        $this->post("/servers/{$gateway->id}/firewall/blocklists/{$list->id}/refresh");
+        $this->assertSame(['gw', 'web1', 'gw', 'web1'], $this->blocklistServers());
+
+        // Switched off, web1 gets its lists again without the gateway's.
+        $this->put("/servers/{$gateway->id}/firewall/blocklists-shared", ['shared' => '0']);
+        $this->assertFalse($gateway->fresh()->blocklists_shared);
+        $this->assertSame(['gw', 'web1', 'gw', 'web1', 'web1'], $this->blocklistServers());
+        $this->assertSame("allow\t93.184.216.0/24\nallow\t78.46.10.20/32\n", $web->fresh()->blocklistCall()->stdin);
+    }
+
+    /**
+     * Sharing or a new shared list would lock the administrator out of a
+     * server where the address is no exception (E-209).
+     */
+    public function test_sharing_refuses_the_own_address_on_another_server(): void
+    {
+        Http::fake(['lists.example.net/*' => Http::response(self::LIST)]);
+        $gateway = Server::factory()->create(['name' => 'gw', 'host' => '127.0.0.1', 'hosts_panel' => true]);
+        $web = Server::factory()->create(['name' => 'web1']);
+        $gateway->fail2banIgnores()->create(['address' => '185.220.101.9']);
+        $this->actingAs($this->admin());
+        $this->withServerVariables(['REMOTE_ADDR' => '185.220.101.9'])
+            ->post("/servers/{$gateway->id}/firewall/blocklists", ['url' => self::URL, 'interval_hours' => 6])
+            ->assertSessionHasNoErrors();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '185.220.101.9'])
+            ->put("/servers/{$gateway->id}/firewall/blocklists-shared", ['shared' => '1'])
+            ->assertSessionHasErrors('shared');
+        $this->assertFalse($gateway->fresh()->blocklists_shared);
+
+        $web->fail2banIgnores()->create(['address' => '185.220.101.9']);
+        $this->withServerVariables(['REMOTE_ADDR' => '185.220.101.9'])
+            ->put("/servers/{$gateway->id}/firewall/blocklists-shared", ['shared' => '1'])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue($gateway->fresh()->blocklists_shared);
+
+        // A new list of the sharing gateway is checked against web2, too.
+        Server::factory()->create(['name' => 'web2']);
+        Blocklist::query()->delete();
+        $this->withServerVariables(['REMOTE_ADDR' => '185.220.101.9'])
+            ->post("/servers/{$gateway->id}/firewall/blocklists", ['url' => self::URL, 'interval_hours' => 6])
+            ->assertSessionHasErrors(['url' => __('firewall.blocklists.you_listed_on', ['ip' => '185.220.101.9', 'network' => '185.220.101.0/24', 'server' => 'web2'])]);
+    }
+
+    /**
+     * The scheduler loads a changed list of a sharing gateway onto every
+     * server once (E-209).
+     */
+    public function test_the_scheduler_hands_a_changed_shared_list_to_all_servers(): void
+    {
+        Http::fake(['lists.example.net/*' => Http::sequence()->push(self::LIST)->push("185.220.101.0/24\n")]);
+        $gateway = Server::factory()->create(['name' => 'gw', 'host' => '127.0.0.1', 'hosts_panel' => true, 'blocklists_shared' => true]);
+        Server::factory()->create(['name' => 'web1']);
+        $this->actingAs($this->admin())->post("/servers/{$gateway->id}/firewall/blocklists", ['url' => self::URL, 'interval_hours' => 1]);
+        $this->assertSame(['gw', 'web1'], $this->blocklistServers());
+
+        $this->travel(2)->hours();
+        $this->artisan('owpanel:blocklists')->assertSuccessful();
+
+        $this->assertSame(['gw', 'web1', 'gw', 'web1'], $this->blocklistServers());
     }
 }

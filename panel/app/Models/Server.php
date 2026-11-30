@@ -12,6 +12,7 @@ use Database\Factories\ServerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -86,6 +87,7 @@ class Server extends Model
             'updates' => 'array',
             'updates_checked_at' => 'datetime',
             'certificate_renewal' => 'boolean',
+            'blocklists_shared' => 'boolean',
             'certificate_renewal_next' => 'datetime',
             'panel_certificate_expires_at' => 'datetime',
             'hetzner_server_id' => 'integer',
@@ -455,14 +457,46 @@ class Server extends Model
     }
 
     /**
+     * The gateway whose blocklists also apply here (E-209), or null: only
+     * when it shares them, and never for the gateway itself.
+     */
+    public function blocklistSource(): ?self
+    {
+        if ($this->hostsPanel()) {
+            return null;
+        }
+        $panel = self::panelHost();
+
+        return $panel !== null && $panel->blocklists_shared && ! $panel->is($this) ? $panel : null;
+    }
+
+    /**
+     * The blocklists that apply on this server: its own, then those of the
+     * gateway when it shares them (E-209).
+     *
+     * @return Collection<int, Blocklist>
+     */
+    public function effectiveBlocklists(): Collection
+    {
+        $own = $this->blocklists()->orderBy('created_at')->orderBy('id')->get();
+        $source = $this->blocklistSource();
+        if ($source === null) {
+            return $own;
+        }
+
+        return $own->concat($source->blocklists()->orderBy('created_at')->orderBy('id')->get())->values();
+    }
+
+    /**
      * All blocklists of the server with their exceptions (E-170): the
      * fail2ban exceptions and the addresses of the panel server, which the
-     * lists may never cut off.
+     * lists may never cut off. Includes the gateway's lists when it shares
+     * them (E-209); the exceptions stay those of this server.
      */
     public function blocklistCall(): ScriptCall
     {
         $block = [];
-        foreach ($this->blocklists()->orderBy('created_at')->orderBy('id')->get() as $list) {
+        foreach ($this->effectiveBlocklists() as $list) {
             foreach ($list->cachedEntries() as $entry) {
                 $block[$entry] = true;
             }

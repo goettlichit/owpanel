@@ -362,6 +362,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/servers/{server}/firewall/unban', [ServerFirewallController::class, 'unban'])->name('servers.firewall.unban');
             Route::patch('/servers/{server}/firewall/blocklists/{blocklist}', [ServerFirewallController::class, 'updateBlocklist'])->name('servers.firewall.blocklists.update');
             Route::delete('/servers/{server}/firewall/blocklists/{blocklist}', [ServerFirewallController::class, 'destroyBlocklist'])->name('servers.firewall.blocklists.destroy');
+            Route::put('/servers/{server}/firewall/blocklists-shared', [ServerFirewallController::class, 'shareBlocklists'])->name('servers.firewall.blocklists.share');
         });
         // Blocklists are fetched while the administrator waits (E-170).
         Route::middleware('throttle:10,1')->group(function () {

@@ -120,6 +120,7 @@ return [
             'blocklist_added' => 'Sperrliste hinzugefügt',
             'blocklist_changed' => 'Sperrliste geändert',
             'blocklist_deleted' => 'Sperrliste entfernt',
+            'blocklists_shared' => 'Sperrlisten des Gateways weitergeben geändert',
         ],
         'site' => [
             'backup_started' => 'Sicherung von Hand gestartet',
