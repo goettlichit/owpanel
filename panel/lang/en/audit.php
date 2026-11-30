@@ -111,6 +111,8 @@ return [
             'task_started' => 'Server task started',
             'reboot_requested' => 'Server restart requested',
             'joined' => 'Server joined',
+            'rejoin_started' => 'Code for reconnecting created',
+            'host_key_replaced' => 'Host key replaced by reconnecting',
             'join_started' => 'Code for adding a server created',
             'firewall_rule_added' => 'Firewall rule added',
             'firewall_rule_deleted' => 'Firewall rule deleted',

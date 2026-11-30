@@ -135,6 +135,18 @@
                         <div class="small text-secondary mt-1">{{ __('servers.connection.host_key_hint') }}</div>
                     </dd>
                 </dl>
+                {{-- A new machine in place of a lost server (E-210). --}}
+                @if (! $server->hostsPanel())
+                    @can('create', \App\Models\Server::class)
+                        <x-slot:footer>
+                            <form method="POST" action="{{ route('servers.rejoin', $server) }}" class="d-flex flex-wrap gap-2 align-items-center">
+                                @csrf
+                                <button type="submit" class="btn btn-outline-warning"><x-icon name="plug-connected" class="me-1" />{{ __('servers.rejoin.submit') }}</button>
+                                <span class="small text-secondary">{{ __('servers.rejoin.hint') }}</span>
+                            </form>
+                        </x-slot:footer>
+                    @endcan
+                @endif
             </x-card>
         </div>
 

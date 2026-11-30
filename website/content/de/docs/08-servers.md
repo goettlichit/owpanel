@@ -95,6 +95,17 @@ So geht es:
 
 Bricht der Installer mit „the panel did not confirm the firewall“ ab, hat das Panel den Server über das private Netz nicht per SSH erreicht; die Firewall wurde zurückgenommen, und du kannst es nach der Fehlersuche mit einem neuen Code noch einmal versuchen. Steht der Server schon in der Liste, gib beim neuen Code seinen Namen ein: Das Panel bindet ihn dann neu ein, aber nur, wenn sich dieselbe Maschine mit demselben Host-Schlüssel meldet.
 
+### Server nach einem Totalverlust neu einbinden
+
+Ist ein Webseiten-Server verloren, etwa nach einem Defekt oder einer Neuinstallation, setzt du eine neue Maschine mit Debian 13 im selben privaten Netz auf. Ihr Host-Schlüssel ist neu, deshalb nimmt der gewöhnliche Code sie nicht an.
+
+1. Unter **Server → (der verlorene Server)** in der Karte **Verbindung** auf **Server neu einbinden** klicken. Das Panel zeigt einen Code, der nur für diesen Server gilt und seinen Host-Schlüssel ersetzen darf.
+2. Auf der neuen Maschine wie oben `get-owpanel --join` aufrufen und den Code eingeben.
+3. Der Server behält Namen, Webseiten, Datenbanken und seinen Subaccount auf der Storage Box; das Panel legt den Schlüssel der neuen Maschine dort wieder ab. Das Audit-Log hält alten und neuen Host-Schlüssel fest.
+4. Unter **Server → Backups** stehen danach die fehlenden Webseiten. **Aus Sicherungen neu aufbauen** stellt sie aus der neuesten Sicherung wieder her, samt Firewall-Regeln und fail2ban-Ausnahmen des Servers.
+
+Den Code gibt es nicht für den Panel-Server und nicht, solange eine Webseite auf oder von diesem Server umzieht. Nutze ihn nur auf der neuen Maschine: Die alte erreicht das Panel danach nicht mehr.
+
 ### Webseite auf einen anderen Server umziehen
 
 Unter **Webseiten → Webseite → Umziehen** wählst du den neuen Server; vorgeschlagen ist der mit der meisten Reserve. Das geht nur für Administratoren, wenn beide Server online sind und beide eine verbundene Sicherung haben. Eine gesperrte Webseite zieht nicht um.

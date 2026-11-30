@@ -324,6 +324,8 @@ Route::middleware('auth')->group(function () {
         // Before /servers/{server}, so "join" is no server id (E-196).
         Route::get('/servers/join', [ServerJoinController::class, 'create'])->name('servers.join');
         Route::post('/servers/join', [ServerJoinController::class, 'store'])->middleware('throttle:10,1')->name('servers.join.store');
+        // A new machine in place of a lost server (E-210).
+        Route::post('/servers/{server}/rejoin', [ServerJoinController::class, 'rejoin'])->middleware('throttle:10,1')->name('servers.rejoin');
         Route::get('/servers/{server}', [ServerController::class, 'show'])->name('servers.show');
         Route::get('/servers/{server}/load', [ServerController::class, 'load'])->name('servers.load');
         Route::get('/servers/{server}/updates', [ServerController::class, 'updates'])->name('servers.updates');

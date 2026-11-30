@@ -141,7 +141,7 @@ join_register() {
     --data-urlencode "ssh_port=${SSH_PORT}" \
     --data-urlencode "host_key=$(cut -d' ' -f1-2 /etc/ssh/ssh_host_ed25519_key.pub)" \
     --data-urlencode "backend_cert@/etc/owpanel/backend/backend.crt")" \
-    || owp_die "register_failed" "the panel did not take this server; the code may be used or expired"
+    || owp_die "register_failed" "the panel did not take this server: the code may be used or expired, or a server of this name or address is known with another host key (after a total loss, use Server -> Reconnect server in the panel)"
   grep -qx 'ok=1' <<<"$answer" || owp_die "register_failed" "unexpected answer from the panel"
   ok "registered at the panel as ${JOIN_NAME}"
 }

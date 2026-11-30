@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Server;
 use App\Models\ServerJoinToken;
+use App\Models\Site;
 use App\Servers\ScriptsArchive;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
@@ -31,7 +32,33 @@ class ServerJoinController extends Controller
             'code' => $request->session()->get('join_code'),
             'name' => $request->session()->get('join_name'),
             'expires' => $request->session()->get('join_expires'),
+            'rejoin' => (bool) $request->session()->get('join_rejoin'),
         ]);
+    }
+
+    /**
+     * "Reconnect server" after a total loss (E-210): a code for this server
+     * that lets a newly installed machine take its place with a new host
+     * key. Its websites are then rebuilt from their backups (E-106).
+     */
+    public function rejoin(Request $request, Server $server): RedirectResponse
+    {
+        Gate::authorize('create', Server::class);
+        Gate::authorize('view', $server);
+        abort_if($server->hostsPanel(), 404);
+        // A move to or from the server would lose track of its steps.
+        $moving = Site::query()->whereNotNull('move_target_id')
+            ->where(fn ($query) => $query->where('move_target_id', $server->getKey())->orWhere('server_id', $server->getKey()))->exists();
+        if ($moving) {
+            return back()->with('error', __('servers.rejoin.moving'));
+        }
+
+        [$token, $code] = ServerJoinToken::issueReplacement($server, $request->user());
+        Audit::record('server.rejoin_started', $server, ['name' => $server->name], $request->user());
+
+        return redirect()->route('servers.join')
+            ->with('join_code', $code)->with('join_name', $token->name)->with('join_expires', $token->expires_at->toIso8601String())
+            ->with('join_rejoin', true);
     }
 
     public function store(Request $request): RedirectResponse

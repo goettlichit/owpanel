@@ -319,4 +319,73 @@ class ServerJoinTest extends TestCase
         $this->assertSame('10.0.0.3', $arguments[array_search('--listen', $arguments, true) + 1]);
         $this->assertSame(1, Site::count());
     }
+
+    /**
+     * "Reconnect server" (E-210): a code for one server lets a new machine
+     * take its place with a new host key; the server keeps its ID, its
+     * websites and its backup target.
+     */
+    public function test_a_lost_server_is_reconnected_with_a_new_host_key(): void
+    {
+        $this->panelWithBackups();
+        $this->withToken($this->code())->post('/join/register', $this->registration())->assertOk();
+        $server = Server::where('name', 'web2')->sole();
+        $server->forceFill(['backup_box_id' => 42, 'backup_host' => 'u1.your-storagebox.de', 'backup_subaccount_id' => 8, 'backup_account' => 'u123456-sub2', 'backup_ready' => true])->save();
+        $site = Site::factory()->create(['server_id' => $server->id]);
+        $admin = $this->admin();
+        $new = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOe3rYOKp4b8QsHyUJ43Ef/SCOQbiGmFG5N/eCpW0hOp';
+
+        // The ordinary code keeps the key.
+        $this->withToken($this->code())->post('/join/register', $this->registration(['host_key' => $new]))->assertStatus(409);
+
+        $this->actingAs($admin)->get("/servers/{$server->id}")->assertOk()->assertSee(__('servers.rejoin.submit'));
+        $this->post("/servers/{$server->id}/rejoin")->assertRedirect('/servers/join');
+        $code = session('join_code');
+        $this->get('/servers/join')->assertSee(__('servers.rejoin.command_title', ['name' => 'web2']));
+        $this->assertTrue(AuditLog::where('action', 'server.rejoin_started')->exists());
+
+        $this->withToken($code)->post('/join/register', $this->registration(['host_key' => $new, 'private_ipv4' => '10.0.0.7', 'hostname' => 'web2-neu.example.de']))->assertOk();
+        $server->refresh();
+        $this->assertSame($new, $server->host_key);
+        $this->assertSame('10.0.0.7', $server->host);
+        $this->assertSame(8, $server->backup_subaccount_id);
+        $this->assertSame($server->id, $site->fresh()->server_id);
+        $this->assertSame(2, Server::count());
+        $this->assertTrue(AuditLog::where('action', 'server.host_key_replaced')->exists());
+        // The backup key goes onto the new machine after the firewall.
+        $this->assertSame(1, ServerTask::where('server_id', $server->id)->where('script', ServerScript::BackupSetup->value)->count());
+
+        // Used up; the next new machine needs a new code.
+        $this->withToken($code)->post('/join/register', $this->registration(['host_key' => self::HOST_KEY]))->assertNotFound();
+    }
+
+    /**
+     * A code for reconnecting serves its server only; the panel server and
+     * servers in a move cannot be reconnected (E-210).
+     */
+    public function test_reconnecting_is_limited_to_its_server(): void
+    {
+        $this->withToken($this->code())->post('/join/register', $this->registration())->assertOk();
+        $this->withToken($this->code('web3'))->post('/join/register', $this->registration(['hostname' => 'web3.example.de', 'private_ipv4' => '10.0.0.4']))->assertOk();
+        $web2 = Server::where('name', 'web2')->sole();
+        $web3 = Server::where('name', 'web3')->sole();
+        $new = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOe3rYOKp4b8QsHyUJ43Ef/SCOQbiGmFG5N/eCpW0hOp';
+
+        // A replacement code whose server has another name than the token.
+        [$token, $code] = ServerJoinToken::issueReplacement($web2, $this->admin());
+        $token->forceFill(['name' => 'web3'])->save();
+        $this->withToken($code)->post('/join/register', $this->registration(['host_key' => $new, 'private_ipv4' => '10.0.0.4']))->assertStatus(409);
+        $this->assertSame(self::HOST_KEY, $web3->fresh()->host_key);
+
+        $panel = Server::panelHost();
+        $this->actingAs($this->admin())->get("/servers/{$panel->id}")->assertOk()->assertDontSee(__('servers.rejoin.submit'));
+        $this->post("/servers/{$panel->id}/rejoin")->assertNotFound();
+
+        Site::factory()->create(['server_id' => $web2->id, 'move_target_id' => $web3->id, 'move_state' => 'preparing']);
+        $this->post("/servers/{$web3->id}/rejoin")->assertSessionHas('error', __('servers.rejoin.moving'));
+        $this->assertSame(1, ServerJoinToken::where('replace_key', true)->count());
+
+        // Customers and other users never get a code.
+        $this->actingAs(User::factory()->create())->post("/servers/{$web2->id}/rejoin")->assertForbidden();
+    }
 }
