@@ -105,6 +105,7 @@ return [
         'too_many_entries' => 'Zusammen dürfen die Listen eines Servers höchstens :count Einträge haben.',
         'you_listed' => 'Deine Adresse :ip steht in dieser Liste (:network). Trage sie zuerst unten als fail2ban-Ausnahme ein, sonst sperrst du dich aus.',
         'you_listed_on' => 'Deine Adresse :ip steht in dieser Liste (:network), und das Gateway gibt seine Listen an :server weiter. Trage sie dort zuerst als fail2ban-Ausnahme ein, sonst sperrst du dich dort aus.',
+        'analysis' => 'Abgewiesene Adressen',
         'share' => [
             'switch' => 'Sperrlisten des Gateways auch auf allen anderen Servern anwenden',
             'hint' => 'Die anderen Server übernehmen diese Listen zusätzlich zu ihren eigenen, auch neu eingebundene. Geändert werden die Listen nur hier; die fail2ban-Ausnahmen bleiben je Server.',

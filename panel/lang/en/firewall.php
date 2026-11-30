@@ -105,6 +105,7 @@ return [
         'too_many_entries' => 'Together the lists of a server may have at most :count entries.',
         'you_listed' => 'Your address :ip is on this list (:network). Add it as a fail2ban exception below first, or you lock yourself out.',
         'you_listed_on' => 'Your address :ip is on this list (:network), and the gateway passes its lists on to :server. Add it as a fail2ban exception there first, or you lock yourself out there.',
+        'analysis' => 'Refused addresses',
         'share' => [
             'switch' => 'Apply the blocklists of the gateway on all other servers, too',
             'hint' => 'The other servers take these lists in addition to their own, newly added servers included. The lists are changed here only; the fail2ban exceptions stay per server.',

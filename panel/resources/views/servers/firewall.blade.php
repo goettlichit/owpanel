@@ -228,7 +228,7 @@
                     <div class="card-body text-secondary">{{ __('firewall.blocklists.empty') }}</div>
                 @else
                     {{-- Lists, hits and the address check; read from the server after the page has loaded. --}}
-                    <livewire:blocklist-details :server="$server" :client-ip="$clientIp" :check="request()->query('check')" />
+                    <livewire:blocklist-details :server="$server" :client-ip="$clientIp" :check="request()->query('check')" part="lists" />
                 @endif
 
                 <x-slot:footer>
@@ -284,5 +284,14 @@
                 </x-slot:footer>
             </x-card>
         </div>
+
+        {{-- Most refused addresses and "Check address" at the end of the page. --}}
+        @if ($effectiveBlocklists->isNotEmpty())
+            <div class="col-12">
+                <x-card :title="__('firewall.blocklists.analysis')" :flush="true">
+                    <livewire:blocklist-details :server="$server" :client-ip="$clientIp" :check="request()->query('check')" part="analysis" />
+                </x-card>
+            </div>
+        @endif
     </div>
 </x-layouts.app>

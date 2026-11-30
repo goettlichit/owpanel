@@ -1,8 +1,9 @@
-{{-- Blocklists of a server with hits, own addresses and the address check (E-170), loaded after the page (BlocklistDetails). --}}
+{{-- Blocklists of a server with hits, own addresses and the address check (E-170), loaded after the page (BlocklistDetails). $part chooses the table ("lists"), the analysis at the end of the page ("analysis") or both. --}}
 <div>
     @if ($blocklists->isEmpty())
         <div class="card-body text-secondary">{{ __('firewall.blocklists.empty') }}</div>
     @else
+        @if ($part !== 'analysis')
         {{-- Own addresses on a list (E-170). --}}
         @if ($blocklistOwn !== [])
             <div class="card-body border-bottom">
@@ -114,9 +115,11 @@
                 </tbody>
             </table>
         </div>
+        @endif
 
+        @if ($part !== 'lists')
         {{-- Hits of the blocklists (E-170): read from the server, not stored. --}}
-        <div class="card-body border-top">
+        <div @class(['card-body', 'border-top' => $part === 'all'])>
             <h4 class="mb-2">{{ __('firewall.blocklists.hits.top') }}</h4>
             @if ($blocklistHits['error'] !== null)
                 <div class="text-danger">{{ __('firewall.blocklists.hits.error', ['error' => __('tasks.errors.'.$blocklistHits['error']) !== 'tasks.errors.'.$blocklistHits['error'] ? __('tasks.errors.'.$blocklistHits['error']) : $blocklistHits['error']]) }}</div>
@@ -194,5 +197,6 @@
                 </div>
             @endif
         </div>
+        @endif
     @endif
 </div>
