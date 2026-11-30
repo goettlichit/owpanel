@@ -93,7 +93,9 @@ class BlocklistDetails extends Component
         }
         $hits = Blocklists::hits($blocklists, ReadBlocklistHits::await((string) $server->getKey()), $indexes);
         $hits['retried'] = false;
-        if ($hits['error'] !== null || $hits['counting'] || (int) $blocklists->sum('entries') === 0) {
+        // Only the part that shows the state loads the lists again, so the
+        // table above does not use up the one reload in ten minutes.
+        if ($this->part === 'lists' || $hits['error'] !== null || $hits['counting'] || (int) $blocklists->sum('entries') === 0) {
             return $hits;
         }
         $pending = $server->tasks()->where('script', ServerScript::ServerBlocklist->value)
