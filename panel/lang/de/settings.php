@@ -8,15 +8,15 @@ return [
     'ingress' => [
         'menu' => 'Gateway',
         'title' => 'Gateway-Adressen',
-        'text' => 'Unter diesen Adressen erreichen Besucher alle Websites: Das Gateway nimmt die Anfragen an und reicht sie an den Server der Website weiter. Die DNS-Einträge der Websites (A und AAAA) zeigen hierher, nicht auf den Server, auf dem eine Website läuft. Leer gelassen gelten die öffentlichen Adressen des Panel-Servers; das passt, solange es kein zweites Gateway gibt.',
+        'text' => 'Unter diesen Adressen erreichen Besucher alle Webseiten: Das Gateway nimmt die Anfragen an und reicht sie an den Server der Webseite weiter. Die DNS-Einträge der Webseiten (A und AAAA) zeigen hierher, nicht auf den Server, auf dem eine Webseite läuft. Leer gelassen gelten die öffentlichen Adressen des Panel-Servers; das passt, solange es kein zweites Gateway gibt.',
         'ipv4' => 'IPv4',
         'ipv6' => 'IPv6',
         'default' => 'Leer: :address (Panel-Server)',
         'no_default' => 'Leer: keine, der Panel-Server hat keine solche Adresse.',
-        'hint' => 'Vorhandene DNS-Einträge ändern sich dadurch nicht. Nach einer Änderung zeigt die DNS-Seite jeder Website den Unterschied und setzt ihn bei Hetzner auf Wunsch.',
+        'hint' => 'Vorhandene DNS-Einträge ändern sich dadurch nicht. Nach einer Änderung zeigt die DNS-Seite jeder Webseite den Unterschied und setzt ihn bei Hetzner auf Wunsch.',
         'not_public' => 'Das muss eine öffentliche Adresse sein, keine private oder reservierte.',
         'saved' => 'Gateway-Adressen gespeichert.',
-        'changed' => 'Gateway-Adressen geändert. Passe die DNS-Einträge der Websites an; die DNS-Seite jeder Website zeigt den Unterschied.',
+        'changed' => 'Gateway-Adressen geändert. Passe die DNS-Einträge der Webseiten an; die DNS-Seite jeder Webseite zeigt den Unterschied.',
     ],
     // Own IPv6 per website (E-206).
     'site_ipv6' => [

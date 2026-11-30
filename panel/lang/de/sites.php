@@ -252,7 +252,7 @@ return [
         'title' => 'Domain ändern',
         'description' => 'Die Webseite zieht auf eine neue Domain um.',
         'text' => 'Dateien, Datenbanken, SFTP, Cronjobs und Backups bleiben, wie sie sind. Mit Zertifikat fordert das Panel zuerst eines für die neue Domain an; bis dahin bleibt die Webseite unter :domain erreichbar. Lehnt Let’s Encrypt die neue Domain ab, bleibt alles beim Alten.',
-        'dns' => 'Lege vorher im DNS einen A- bzw. AAAA-Eintrag für die neue Domain auf die Gateway-Adressen an (siehe DNS der Website), mit www-Adresse auch für www.<neue Domain>. Die alte Domain ist danach nicht mehr erreichbar.',
+        'dns' => 'Lege vorher im DNS einen A- bzw. AAAA-Eintrag für die neue Domain auf die Gateway-Adressen an (siehe DNS der Webseite), mit www-Adresse auch für www.<neue Domain>. Die alte Domain ist danach nicht mehr erreichbar.',
         'label' => 'Neue Domain',
         'submit' => 'Domain ändern',
         'same' => 'Das ist schon die Domain dieser Webseite.',
