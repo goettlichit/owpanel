@@ -31,7 +31,15 @@ class RefreshBlocklists extends Command
             $this->line($list->label().': '.($result['ok'] ? ($result['changed'] ? 'changed' : 'unchanged') : 'failed ('.$result['error'].')'));
         }
 
+        // A changed list of a gateway that shares its lists reaches all
+        // servers (E-209); each server gets one task.
+        $targets = [];
         foreach (Server::query()->whereKey(array_keys($changed))->get() as $server) {
+            foreach (Blocklists::reach($server) as $each) {
+                $targets[(string) $each->getKey()] = $each;
+            }
+        }
+        foreach ($targets as $server) {
             Blocklists::apply($server, null);
         }
 

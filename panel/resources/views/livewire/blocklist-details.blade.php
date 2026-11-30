@@ -1,8 +1,9 @@
-{{-- Blocklists of a server with hits, own addresses and the address check (E-170), loaded after the page (BlocklistDetails). --}}
+{{-- Blocklists of a server with hits, own addresses and the address check (E-170), loaded after the page (BlocklistDetails). $part chooses the table ("lists"), the analysis at the end of the page ("analysis") or both. --}}
 <div>
     @if ($blocklists->isEmpty())
         <div class="card-body text-secondary">{{ __('firewall.blocklists.empty') }}</div>
     @else
+        @if ($part !== 'analysis')
         {{-- Own addresses on a list (E-170). --}}
         @if ($blocklistOwn !== [])
             <div class="card-body border-bottom">
@@ -72,6 +73,13 @@
                                     <div class="text-secondary">{{ __('firewall.blocklists.changed') }}: {{ $list->changed_at->locale(app()->getLocale())->diffForHumans() }}</div>
                                 @endif
                             </td>
+                            @if ($list->server_id !== $server->getKey())
+                                {{-- A list of the gateway (E-209): changed there only. --}}
+                                <td colspan="2" class="small">
+                                    {{ __('firewall.blocklists.share.from_gateway') }}
+                                    <a href="{{ route('servers.firewall', $list->server_id) }}">{{ __('firewall.blocklists.share.to_gateway') }}</a>
+                                </td>
+                            @else
                             <td>
                                 <form method="POST" action="{{ route('servers.firewall.blocklists.update', [$server, $list]) }}" class="d-flex flex-wrap gap-2">
                                     @csrf
@@ -101,14 +109,17 @@
                                     </button>
                                 </form>
                             </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
+        @endif
 
+        @if ($part !== 'lists')
         {{-- Hits of the blocklists (E-170): read from the server, not stored. --}}
-        <div class="card-body border-top">
+        <div @class(['card-body', 'border-top' => $part === 'all'])>
             <h4 class="mb-2">{{ __('firewall.blocklists.hits.top') }}</h4>
             @if ($blocklistHits['error'] !== null)
                 <div class="text-danger">{{ __('firewall.blocklists.hits.error', ['error' => __('tasks.errors.'.$blocklistHits['error']) !== 'tasks.errors.'.$blocklistHits['error'] ? __('tasks.errors.'.$blocklistHits['error']) : $blocklistHits['error']]) }}</div>
@@ -186,5 +197,6 @@
                 </div>
             @endif
         </div>
+        @endif
     @endif
 </div>

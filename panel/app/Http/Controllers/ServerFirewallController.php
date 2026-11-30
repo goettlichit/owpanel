@@ -37,6 +37,8 @@ class ServerFirewallController extends Controller
         $ignores = $server->fail2banIgnores()->orderBy('created_at')->orderBy('id')->get();
         $clientIp = IpNetwork::normalize((string) $request->ip());
         $blocklists = $server->blocklists()->orderBy('created_at')->orderBy('id')->get();
+        // The gateway's lists when it shares them (E-209).
+        $blocklistSource = $server->blocklistSource();
 
         return view('servers.firewall', [
             'server' => $server,
@@ -48,6 +50,8 @@ class ServerFirewallController extends Controller
             'confirmTask' => $this->latest($server, ServerScript::FirewallConfirm),
             'fail2banTask' => $server->tasks()->where('script', ServerScript::ServerFail2ban->value)->latest('created_at')->latest('id')->first(),
             'blocklists' => $blocklists,
+            'blocklistSource' => $blocklistSource,
+            'effectiveBlocklists' => $server->effectiveBlocklists(),
             'blocklistTask' => $this->latest($server, ServerScript::ServerBlocklist),
         ]);
     }
@@ -195,7 +199,7 @@ class ServerFirewallController extends Controller
             'changed_at' => now(),
         ])->save();
         Audit::record('server.blocklist_added', $server, ['blocklist' => $list->getKey(), 'name' => $name, 'url' => $url], $request->user());
-        Blocklists::apply($server, $request->user());
+        Blocklists::applyReach($server, $request->user());
 
         return redirect()->route('servers.firewall', $server)
             ->with('status', __('firewall.blocklists.added', ['count' => Number::format($list->entries, locale: app()->getLocale())]));
@@ -227,7 +231,7 @@ class ServerFirewallController extends Controller
                 ->with('error', __('firewall.blocklists.refresh_failed', ['reason' => Blocklist::describeError((string) $result['error'], $result['detail'])]));
         }
         // Loaded even when unchanged, so a refresh by hand also repairs the server.
-        Blocklists::apply($server, $request->user());
+        Blocklists::applyReach($server, $request->user());
 
         return redirect()->route('servers.firewall', $server)
             ->with('status', __($result['changed'] ? 'firewall.blocklists.refreshed' : 'firewall.blocklists.unchanged'));
@@ -240,7 +244,7 @@ class ServerFirewallController extends Controller
 
         $blocklist->delete();
         Audit::record('server.blocklist_deleted', $server, ['blocklist' => $blocklist->getKey(), 'url' => $blocklist->url], $request->user());
-        Blocklists::apply($server, $request->user());
+        Blocklists::applyReach($server, $request->user());
 
         return redirect()->route('servers.firewall', $server)->with('status', __('firewall.blocklists.deleted'));
     }
@@ -257,7 +261,8 @@ class ServerFirewallController extends Controller
 
     /**
      * Stops a list that would lock out the administrator who adds it, unless
-     * the address is a fail2ban exception and so never blocked.
+     * the address is a fail2ban exception and so never blocked: on every
+     * server the list reaches (E-209).
      *
      * @param  list<string>  $entries
      */
@@ -267,12 +272,70 @@ class ServerFirewallController extends Controller
         if ($clientIp === null || str_contains($clientIp, '/')) {
             return;
         }
-        if ($server->fail2banIgnores()->get()->contains(fn (Fail2banIgnore $ignore) => IpNetwork::contains($ignore->address, $clientIp))) {
+        $entry = BlocklistParser::firstContaining($entries, $clientIp);
+        if ($entry === null) {
             return;
         }
-        $entry = BlocklistParser::firstContaining($entries, $clientIp);
-        if ($entry !== null) {
-            throw ValidationException::withMessages(['url' => __('firewall.blocklists.you_listed', ['ip' => $clientIp, 'network' => $entry])]);
+        foreach (Blocklists::reach($server) as $each) {
+            if ($this->ignored($each, $clientIp)) {
+                continue;
+            }
+            throw ValidationException::withMessages(['url' => $each->is($server)
+                ? __('firewall.blocklists.you_listed', ['ip' => $clientIp, 'network' => $entry])
+                : __('firewall.blocklists.you_listed_on', ['ip' => $clientIp, 'network' => $entry, 'server' => $each->display_name])]);
+        }
+    }
+
+    private function ignored(Server $server, string $address): bool
+    {
+        return $server->fail2banIgnores()->get()->contains(fn (Fail2banIgnore $ignore) => IpNetwork::contains($ignore->address, $address));
+    }
+
+    /**
+     * Shares the gateway's blocklists with all other servers, or stops it
+     * (E-209). Switching on is refused while the administrator's address is
+     * on one of the lists and not an exception on every server.
+     */
+    public function shareBlocklists(Request $request, Server $server): RedirectResponse
+    {
+        Gate::authorize('manageFirewall', $server);
+        abort_unless($server->hostsPanel(), 404);
+
+        $shared = $request->boolean('shared');
+        if ($shared && ! $server->blocklists_shared) {
+            $this->refuseSharingOwnAddress($request, $server);
+        }
+        if ($shared !== $server->blocklists_shared) {
+            $server->forceFill(['blocklists_shared' => $shared])->save();
+            Audit::record('server.blocklists_shared', $server, ['shared' => $shared], $request->user());
+            // Every other server gets its lists again: with the gateway's
+            // lists or without them.
+            foreach (Blocklists::receivers($server) as $receiver) {
+                Blocklists::apply($receiver, $request->user());
+            }
+        }
+
+        return redirect()->route('servers.firewall', $server)
+            ->with('status', __($shared ? 'firewall.blocklists.share.on' : 'firewall.blocklists.share.off'));
+    }
+
+    private function refuseSharingOwnAddress(Request $request, Server $gateway): void
+    {
+        $clientIp = IpNetwork::normalize((string) $request->ip());
+        $lists = $gateway->blocklists()->orderBy('created_at')->orderBy('id')->get();
+        if ($clientIp === null || str_contains($clientIp, '/') || $lists->isEmpty()) {
+            return;
+        }
+        $names = Blocklists::listsWith($lists, Blocklists::indexes($lists), $clientIp);
+        if ($names === []) {
+            return;
+        }
+        foreach (Blocklists::receivers($gateway) as $receiver) {
+            if (! $this->ignored($receiver, $clientIp)) {
+                throw ValidationException::withMessages(['shared' => __('firewall.blocklists.share.you_listed', [
+                    'ip' => $clientIp, 'lists' => implode(', ', $names), 'server' => $receiver->display_name,
+                ])]);
+            }
         }
     }
 
@@ -287,8 +350,9 @@ class ServerFirewallController extends Controller
     private function applyIgnores(Request $request, Server $server, string $message): RedirectResponse
     {
         ServerTask::start($server, ScriptCall::fail2banIgnore([]), $request->user());
-        // The exceptions also apply to the blocklists (E-170).
-        if ($server->blocklists()->exists()) {
+        // The exceptions also apply to the blocklists (E-170), the gateway's
+        // shared ones included (E-209).
+        if ($server->effectiveBlocklists()->isNotEmpty()) {
             Blocklists::apply($server, $request->user());
         }
 

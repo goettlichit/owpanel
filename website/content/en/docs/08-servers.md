@@ -53,6 +53,7 @@ Under **Server → Firewall → Blocklists** you add addresses of public blockli
 - Below the table you see which addresses were refused most often, when last and from which of your lists. The table shows for each list how many hits it brought, so you see which list is worth it. Counting starts when it is set up; an address without a hit for 7 days drops out, and after a restart of the server counting starts again.
 - If one of your own addresses is on a list, the card warns you: the public addresses of your servers, your current address and the addresses under **Never ban**. It also says whether the address is protected as an exception. If a server address is on a public list, mainly others block you.
 - Under **Check address** you enter any IPv4 or IPv6 address and see on which of your lists it is, for example when a customer reports that they cannot get through. The address is not stored.
+- With several servers: the firewall of the gateway has the switch **Apply the blocklists of the gateway on all other servers, too**. All other servers then take the gateway's lists in addition to their own, newly added servers included. These lists are changed at the gateway only; the other servers show them with a link there. The exceptions under **Never ban** stay per server. If your address is on one of the lists and is no exception on another server, the panel does not switch on and tells you on which server to add it first.
 
 ## SSH
 

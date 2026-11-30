@@ -60,6 +60,45 @@ final class Blocklists
     }
 
     /**
+     * The servers a change of the server's own lists reaches: the server
+     * itself and, for a gateway that shares its lists, all others (E-209).
+     *
+     * @return Collection<int, Server>
+     */
+    public static function reach(Server $server): Collection
+    {
+        $servers = collect([$server]);
+        if ($server->hostsPanel() && $server->blocklists_shared) {
+            $servers = $servers->concat(self::receivers($server));
+        }
+
+        return $servers->values();
+    }
+
+    /**
+     * The servers that take the lists of the gateway when it shares them
+     * (E-209): every other server the panel manages.
+     *
+     * @return Collection<int, Server>
+     */
+    public static function receivers(Server $gateway): Collection
+    {
+        return Server::query()->whereKeyNot($gateway->getKey())->orderBy('name')->get()
+            ->reject(fn (Server $server) => $server->hostsPanel())->values();
+    }
+
+    /**
+     * Loads the lists onto every server a change of the server's own lists
+     * reaches.
+     */
+    public static function applyReach(Server $server, ?User $user): void
+    {
+        foreach (self::reach($server) as $each) {
+            self::apply($each, $user);
+        }
+    }
+
+    /**
      * The hits of the blocklists as the firewall page shows them (E-170):
      * the totals, the 20 most frequent addresses with the lists they are on,
      * and per list the packets and addresses among the read hits (the 1000
@@ -226,12 +265,20 @@ final class Blocklists
     }
 
     /**
-     * Entries of all other lists of the server, to keep the total in limits.
+     * Entries of all other lists that apply together with a new list of the
+     * server, to keep the total in limits: on every server the list reaches,
+     * the largest total counts (E-209).
      */
     public static function entriesBesides(Server $server, ?Blocklist $except = null): int
     {
-        return (int) $server->blocklists()
-            ->when($except !== null, fn ($query) => $query->whereKeyNot($except->getKey()))
-            ->sum('entries');
+        $largest = 0;
+        foreach (self::reach($server) as $each) {
+            $total = (int) $each->effectiveBlocklists()
+                ->reject(fn (Blocklist $list) => $except !== null && $list->is($except))
+                ->sum('entries');
+            $largest = max($largest, $total);
+        }
+
+        return $largest;
     }
 }

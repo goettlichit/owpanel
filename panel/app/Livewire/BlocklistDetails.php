@@ -37,8 +37,17 @@ class BlocklistDetails extends Component
     #[Locked]
     public ?string $check = null;
 
-    public function mount(Server $server, ?string $clientIp = null, mixed $check = null): void
+    /**
+     * "lists": the table with the warning on own addresses; "analysis": the
+     * most refused addresses and "Check address", shown at the end of the
+     * page; "all": both.
+     */
+    #[Locked]
+    public string $part = 'all';
+
+    public function mount(Server $server, ?string $clientIp = null, mixed $check = null, string $part = 'all'): void
     {
+        $this->part = in_array($part, ['lists', 'analysis'], true) ? $part : 'all';
         $this->serverId = (string) $server->getKey();
         $this->clientIp = $clientIp;
         $this->check = is_string($check) ? mb_substr(trim($check), 0, 60) : null;
@@ -53,15 +62,17 @@ class BlocklistDetails extends Component
     {
         $server = Server::findOrFail($this->serverId);
         Gate::authorize('manageFirewall', $server);
-        $blocklists = $server->blocklists()->orderBy('created_at')->orderBy('id')->get();
+        // Own lists and those the gateway shares (E-209).
+        $blocklists = $server->effectiveBlocklists();
         $indexes = $blocklists->isEmpty() ? [] : Blocklists::indexes($blocklists);
 
         return view('livewire.blocklist-details', [
+            'part' => $this->part,
             'server' => $server,
             'blocklists' => $blocklists,
             'blocklistHits' => $this->hits($server, $blocklists, $indexes),
-            'blocklistOwn' => $blocklists->isEmpty() ? [] : Blocklists::ownMatches($server, $blocklists, $indexes, $this->clientIp),
-            'blocklistCheck' => $this->checkAddress($server, $blocklists, $indexes),
+            'blocklistOwn' => $blocklists->isEmpty() || $this->part === 'analysis' ? [] : Blocklists::ownMatches($server, $blocklists, $indexes, $this->clientIp),
+            'blocklistCheck' => $this->part === 'lists' ? null : $this->checkAddress($server, $blocklists, $indexes),
         ]);
     }
 
@@ -82,7 +93,9 @@ class BlocklistDetails extends Component
         }
         $hits = Blocklists::hits($blocklists, ReadBlocklistHits::await((string) $server->getKey()), $indexes);
         $hits['retried'] = false;
-        if ($hits['error'] !== null || $hits['counting'] || (int) $blocklists->sum('entries') === 0) {
+        // Only the part that shows the state loads the lists again, so the
+        // table above does not use up the one reload in ten minutes.
+        if ($this->part === 'lists' || $hits['error'] !== null || $hits['counting'] || (int) $blocklists->sum('entries') === 0) {
             return $hits;
         }
         $pending = $server->tasks()->where('script', ServerScript::ServerBlocklist->value)

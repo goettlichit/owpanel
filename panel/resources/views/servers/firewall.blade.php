@@ -208,8 +208,8 @@
             <x-card :title="__('firewall.blocklists.title')" :flush="true">
                 <x-slot:actions>
                     <div class="d-flex flex-wrap gap-3 align-items-center">
-                        @if ($blocklists->isNotEmpty())
-                            <span class="badge bg-secondary-lt">{{ __('firewall.blocklists.total', ['count' => \Illuminate\Support\Number::format(min($blocklists->sum('entries'), \App\Models\Blocklist::MAX_ENTRIES_PER_SERVER), locale: app()->getLocale())]) }}</span>
+                        @if ($effectiveBlocklists->isNotEmpty())
+                            <span class="badge bg-secondary-lt">{{ __('firewall.blocklists.total', ['count' => \Illuminate\Support\Number::format(min($effectiveBlocklists->sum('entries'), \App\Models\Blocklist::MAX_ENTRIES_PER_SERVER), locale: app()->getLocale())]) }}</span>
                         @endif
                         @if ($blocklistTask?->status === \App\Enums\TaskStatus::Failed)
                             <livewire:task-badge :task="$blocklistTask" :label="__('firewall.sync.blocklists')" :key="'b'.$blocklistTask->id" />
@@ -217,14 +217,40 @@
                     </div>
                 </x-slot:actions>
 
-                @if ($blocklists->isEmpty())
+                {{-- The gateway's lists apply here, too (E-209). --}}
+                @if ($blocklistSource !== null)
+                    <div class="card-body border-bottom small">
+                        <x-icon name="share" class="me-1" />{{ __('firewall.blocklists.share.inherited', ['gateway' => $blocklistSource->display_name]) }}
+                        <a href="{{ route('servers.firewall', $blocklistSource) }}">{{ __('firewall.blocklists.share.to_gateway') }}</a>
+                    </div>
+                @endif
+                @if ($effectiveBlocklists->isEmpty())
                     <div class="card-body text-secondary">{{ __('firewall.blocklists.empty') }}</div>
                 @else
                     {{-- Lists, hits and the address check; read from the server after the page has loaded. --}}
-                    <livewire:blocklist-details :server="$server" :client-ip="$clientIp" :check="request()->query('check')" />
+                    <livewire:blocklist-details :server="$server" :client-ip="$clientIp" :check="request()->query('check')" part="lists" />
                 @endif
 
                 <x-slot:footer>
+                    {{-- The gateway shares its lists with all other servers (E-209). --}}
+                    @if ($server->hostsPanel())
+                        <form method="POST" action="{{ route('servers.firewall.blocklists.share', $server) }}" class="mb-3 pb-3 border-bottom">
+                            @csrf
+                            @method('PUT')
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <label class="form-check form-switch mb-0 me-auto">
+                                    <input type="hidden" name="shared" value="0">
+                                    <input type="checkbox" name="shared" value="1" class="form-check-input" @checked($server->blocklists_shared)>
+                                    <span class="form-check-label">{{ __('firewall.blocklists.share.switch') }}</span>
+                                </label>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">{{ __('firewall.blocklists.save') }}</button>
+                            </div>
+                            <div class="form-hint mt-1">{{ __('firewall.blocklists.share.hint') }}</div>
+                            @error('shared')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
+                        </form>
+                    @endif
                     <form data-ow-busy="{{ __('tasks.busy.blocklist') }}" method="POST" action="{{ route('servers.firewall.blocklists.store', $server) }}" novalidate>
                         @csrf
                         <div class="row g-2 align-items-start">
@@ -258,5 +284,14 @@
                 </x-slot:footer>
             </x-card>
         </div>
+
+        {{-- Most refused addresses and "Check address" at the end of the page. --}}
+        @if ($effectiveBlocklists->isNotEmpty())
+            <div class="col-12">
+                <x-card :title="__('firewall.blocklists.analysis')" :flush="true">
+                    <livewire:blocklist-details :server="$server" :client-ip="$clientIp" :check="request()->query('check')" part="analysis" />
+                </x-card>
+            </div>
+        @endif
     </div>
 </x-layouts.app>

@@ -120,6 +120,7 @@ return [
             'blocklist_added' => 'Blocklist added',
             'blocklist_changed' => 'Blocklist changed',
             'blocklist_deleted' => 'Blocklist removed',
+            'blocklists_shared' => 'Sharing of the gateway blocklists changed',
         ],
         'site' => [
             'backup_started' => 'Backup started by hand',

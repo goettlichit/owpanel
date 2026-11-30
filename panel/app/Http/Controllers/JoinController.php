@@ -113,6 +113,10 @@ class JoinController extends Controller
             Audit::record('server.joined', $server, ['name' => $server->name, 'private_ipv4' => $server->private_ipv4, 'hostname' => $server->hostname, 'again' => $again !== null, 'backup' => $token->backup], $token->user);
             // Within the 60 seconds of the rollback (E-044).
             $confirmed = ServerTask::start($server, ScriptCall::firewallConfirm(), null);
+            // The gateway's blocklists when it shares them (E-209).
+            if ($server->blocklistSource() !== null) {
+                ServerTask::start($server, ScriptCall::serverBlocklist([], []), null, after: $confirmed);
+            }
             $this->setUpBackup($server, $token, $confirmed);
 
             return $server;
