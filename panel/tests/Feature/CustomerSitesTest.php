@@ -233,4 +233,19 @@ class CustomerSitesTest extends TestCase
             ->assertSee(e(route('my.sites.logs', [$this->site, 'log' => 'error', 'lines' => 100])), false);
         $this->assertSame(['--user', 'ow38217', '--log', 'access', '--lines', '100'], $runner->calls[0]->arguments);
     }
+
+    /**
+     * The gateway log names addresses of the infrastructure; only the
+     * administration shows it (E-208).
+     */
+    public function test_a_customer_does_not_get_the_gateway_log(): void
+    {
+        $runner = new FakeScriptRunner([json_encode(['ok' => true, 'script' => 'site-logs', 'log' => 'error', 'size' => 10, 'modified' => 1_762_858_800, 'lines' => ['eine Zeile']])."\n"]);
+        $this->app->instance(ScriptRunner::class, $runner);
+
+        $this->actingAs($this->user)->get("/my/sites/{$this->site->id}/logs?log=gateway")->assertOk()
+            ->assertDontSee(e(route('my.sites.logs', [$this->site, 'log' => 'gateway', 'lines' => 100])), false);
+        // An unknown log falls back to the error log.
+        $this->assertSame(['--user', 'ow38217', '--log', 'error', '--lines', '100'], $runner->calls[0]->arguments);
+    }
 }

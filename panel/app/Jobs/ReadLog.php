@@ -63,9 +63,9 @@ class ReadLog implements ShouldBeEncrypted, ShouldQueue
             if ($site === null) {
                 return ['error' => 'site_not_found'];
             }
-            // The access log is written at the gateway, PHP and nginx errors
-            // where the website runs (E-195).
-            $server = $this->log === 'access' ? SiteDeploy::gatewayServer($site) : $site->server;
+            // Access log and gateway errors are written at the gateway, PHP
+            // and nginx errors where the website runs (E-195, E-208).
+            $server = in_array($this->log, ['access', 'gateway'], true) ? SiteDeploy::gatewayServer($site) : $site->server;
             $call = ScriptCall::siteLogs($site->system_user, $this->log, $this->lines);
         } else {
             $server = Server::find($this->targetId);

@@ -445,7 +445,7 @@ final readonly class ScriptCall
     public static function siteLogs(string $user, string $log, int $lines): self
     {
         self::assertSiteUser($user);
-        if (! in_array($log, ['access', 'error', 'php', 'cron'], true) || $lines < 1 || $lines > 1000) {
+        if (! in_array($log, ['access', 'error', 'php', 'gateway', 'cron'], true) || $lines < 1 || $lines > 1000) {
             throw new InvalidArgumentException('Invalid log or number of lines.');
         }
 

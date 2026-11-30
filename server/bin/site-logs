@@ -4,9 +4,11 @@
 #   access  nginx access log
 #   error   nginx error log, including PHP messages from PHP-FPM
 #   php     only the PHP messages from the error log
+#   gateway nginx error log of the website at the gateway (E-208), e.g. a
+#           backend that does not answer; read on the panel server
 #   cron    output of the website's cron jobs (journal, E-088)
 #
-#   site-logs --user ow38217 --log access|error|php|cron [--lines 200]
+#   site-logs --user ow38217 --log access|error|php|gateway|cron [--lines 200]
 set -euo pipefail
 
 # shellcheck source=server/lib/common.sh
@@ -24,7 +26,7 @@ OWP_JOURNALCTL="${OWP_JOURNALCTL:-journalctl}"
 readonly PHP_SEARCH_LINES=20000
 
 usage() {
-  owp_die "invalid_arguments" "usage: site-logs --user <owNNNNN> --log access|error|php|cron [--lines <1-1000>]"
+  owp_die "invalid_arguments" "usage: site-logs --user <owNNNNN> --log access|error|php|gateway|cron [--lines <1-1000>]"
 }
 
 main() {
@@ -46,7 +48,7 @@ main() {
     esac
   done
   owp_valid_site_user "$user" || owp_die "invalid_user" "invalid site user"
-  [[ "$log" =~ ^(access|error|php|cron)$ ]] || usage
+  [[ "$log" =~ ^(access|error|php|gateway|cron)$ ]] || usage
   if [[ ! "$count" =~ ^[1-9][0-9]{0,3}$ ]] || ((count > 1000)); then
     usage
   fi
@@ -57,6 +59,8 @@ main() {
 
   if [[ "$log" == "access" ]]; then
     file="${OWP_NGINX_LOGS}/${user}.access.log"
+  elif [[ "$log" == "gateway" ]]; then
+    file="${OWP_NGINX_LOGS}/${user}.gateway-error.log"
   else
     file="${OWP_NGINX_LOGS}/${user}.error.log"
   fi

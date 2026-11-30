@@ -23,7 +23,7 @@ class LogController extends Controller
     public const KINDS = [
         'panel' => ['panel' => 'layout-dashboard', 'worker' => 'player-play', 'query' => 'database-search'],
         'server' => ['auth' => 'key', 'fail2ban' => 'shield-lock', 'nginx' => 'alert-triangle', 'system' => 'terminal-2'],
-        'site' => ['access' => 'world', 'error' => 'alert-triangle', 'php' => 'brand-php', 'cron' => 'clock'],
+        'site' => ['access' => 'world', 'error' => 'alert-triangle', 'php' => 'brand-php', 'gateway' => 'route', 'cron' => 'clock'],
     ];
 
     /**

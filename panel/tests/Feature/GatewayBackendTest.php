@@ -114,7 +114,9 @@ class GatewayBackendTest extends TestCase
 
         (new ReadLog('a1', ReadLog::SITE, $site->id, 'access', 50))->handle($runner);
         (new ReadLog('a2', ReadLog::SITE, $site->id, 'error', 50))->handle($runner);
+        // The error log of the gateway (E-208) lives at the gateway, too.
+        (new ReadLog('a3', ReadLog::SITE, $site->id, 'gateway', 50))->handle($runner);
 
-        $this->assertSame([$panel->id, $web2->id], $runner->servers);
+        $this->assertSame([$panel->id, $web2->id, $panel->id], $runner->servers);
     }
 }

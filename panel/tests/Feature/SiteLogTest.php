@@ -69,6 +69,22 @@ class SiteLogTest extends TestCase
         $this->assertSame(['--user', 'ow38217', '--log', 'php', '--lines', '500'], $call->arguments);
     }
 
+    /**
+     * The administration reads the error log of the gateway (E-208).
+     */
+    public function test_the_administration_reads_the_gateway_log(): void
+    {
+        $runner = $this->answer(['2026/11/30 21:00:00 [error] connect() failed (111: Connection refused) while connecting to upstream']);
+        $site = $this->site();
+
+        $this->actingAs($this->admin())->get("/sites/{$site->id}/logs?log=gateway")
+            ->assertOk()
+            ->assertSee('Connection refused')
+            ->assertSee('nginx-Fehlerlog der Webseite am Gateway');
+
+        $this->assertSame(['--user', 'ow38217', '--log', 'gateway', '--lines', '100'], $runner->calls[0]->arguments);
+    }
+
     public function test_unknown_choices_fall_back_to_the_error_log_with_100_lines(): void
     {
         $runner = $this->answer([]);

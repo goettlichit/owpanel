@@ -117,7 +117,7 @@ Unter **Webseite → Cronjobs** legst du Aufgaben an, die regelmäßig laufen, e
 
 ## Logs
 
-Unter **Webseite → Logs** siehst du Zugriffe, Fehler und PHP-Meldungen der Webseite, unter **Server → Logs** die des Servers: Anmeldungen, fail2ban, NGINX und das System-Journal.
+Unter **Webseite → Logs** siehst du Zugriffe, Fehler und PHP-Meldungen der Webseite sowie unter **Gateway** die Fehler am Gateway, etwa wenn der Server der Webseite nicht antwortet. Den Reiter Gateway sehen nur Administratoren. Unter **Server → Logs** die des Servers: Anmeldungen, fail2ban, NGINX und das System-Journal.
 
 ## Webseite löschen
 
