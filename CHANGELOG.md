@@ -10,6 +10,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 - Own IPv6 per website: under System → Gateway each website gets its own IPv6 from the /64 of the panel server (ow38217 answers at `<prefix>::3:8217`), the gateway takes the whole /64 with one route, and AAAA records in Hetzner zones follow by themselves. On for new installations; existing ones switch it on there.
 
 ### Changed
+- The certificate page shows more: issue date, lifetime, issuer, key type, the names covered, whether certbot renews it and when certbot runs next.
 - The server tile on the overview groups the servers like the server list: gateway, website servers, application servers, observed.
 
 ## [0.6.0] - 2026-11-29

@@ -5,6 +5,7 @@ namespace App\Servers;
 use App\Models\Server;
 use App\Models\Site;
 use App\Notify\Events;
+use App\Sites\Domain;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
@@ -173,29 +174,58 @@ class MaintenanceCheck
     }
 
     /**
-     * Expiry per site user; ow10000 is the panel itself.
+     * Expiry and details per site user; ow10000 is the panel itself.
      *
      * @param  array<string, mixed>  $json
      */
     private function storeCertificates(Server $server, array $json): void
     {
         $expiry = [];
+        $details = [];
         foreach (is_array($json['certificates'] ?? null) ? $json['certificates'] : [] as $certificate) {
             $user = $certificate['user'] ?? null;
             $expires = $certificate['expires'] ?? null;
             if (is_string($user) && preg_match('/^ow[1-5][0-9]{4}$/', $user) && is_int($expires) && $expires > 0) {
                 $expiry[$user] = Carbon::createFromTimestamp($expires);
+                $details[$user] = $this->certificateDetails($certificate);
             }
         }
 
+        $next = $json['renewal_next'] ?? null;
         $server->forceFill([
             'certificate_renewal' => ($json['renewal_timer'] ?? false) === true,
+            'certificate_renewal_next' => is_int($next) && $next > 0 ? Carbon::createFromTimestamp($next) : null,
             'panel_certificate_expires_at' => $expiry['ow10000'] ?? null,
         ])->save();
 
         // The certificates of the websites live at their gateway (E-195).
-        $server->gatewaySites()?->each(function (Site $site) use ($expiry) {
-            $site->forceFill(['certificate_expires_at' => $expiry[$site->system_user] ?? null])->save();
+        $server->gatewaySites()?->each(function (Site $site) use ($expiry, $details) {
+            $site->forceFill([
+                'certificate_expires_at' => $expiry[$site->system_user] ?? null,
+                'certificate' => $details[$site->system_user] ?? null,
+            ])->save();
         });
+    }
+
+    /**
+     * The details of one certificate as the page shows them (E-207); what
+     * does not look right is left out.
+     *
+     * @param  array<string, mixed>  $certificate
+     * @return array{issued: ?int, issuer: ?string, key: ?string, renewal: bool, domains: list<string>}
+     */
+    private function certificateDetails(array $certificate): array
+    {
+        $issued = $certificate['issued'] ?? null;
+        $text = fn (mixed $value, string $pattern) => is_string($value) && preg_match($pattern, $value) ? $value : null;
+        $domains = array_slice(is_array($certificate['domains'] ?? null) ? $certificate['domains'] : [], 0, 20);
+
+        return [
+            'issued' => is_int($issued) && $issued > 0 ? $issued : null,
+            'issuer' => $text($certificate['issuer'] ?? null, '/^[A-Za-z0-9 ._()-]{1,64}$/'),
+            'key' => $text($certificate['key'] ?? null, '/^(ECDSA P-[0-9?]{1,3}|RSA [0-9]{3,5})$/'),
+            'renewal' => ($certificate['renewal'] ?? false) === true,
+            'domains' => array_values(array_filter($domains, fn ($domain) => is_string($domain) && Domain::isValid($domain))),
+        ];
     }
 }

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Lists the Let's Encrypt certificates of the websites and of the panel for
-# the panel (E-076): name (the site user), domains and expiry, and whether
-# certbot.timer renews them. It only reads.
+# the panel (E-076): name (the site user), domains, validity, issuer, key
+# and whether certbot has a renewal configuration for it; also whether
+# certbot.timer renews them and when it runs next. It only reads.
 #
 #   site-certificates
 set -euo pipefail
@@ -13,6 +14,7 @@ source /opt/owpanel/lib/site.sh
 
 # Tests point this to fixtures; sudo drops it.
 OWP_CERT_LIVE="${OWP_CERT_LIVE:-/etc/letsencrypt/live}"
+OWP_CERT_RENEWAL="${OWP_CERT_RENEWAL:-/etc/letsencrypt/renewal}"
 
 readonly MAX_DOMAINS=20
 
@@ -29,8 +31,47 @@ domains_json() {
   printf '[%s]' "$list"
 }
 
+# A date line of openssl ("notBefore=…") as seconds, or nothing.
+epoch() {
+  local value
+  [[ -n "${1#*=}" && "${1#*=}" != "n/a" ]] || return 0
+  value="$(date -d "${1#*=}" +%s 2>/dev/null)" || return 0
+  if [[ "$value" =~ ^[0-9]+$ ]]; then
+    printf '%s' "$value"
+  fi
+}
+
+# Common name of the issuer, e.g. "R11" or "E6", as JSON or null.
+issuer_json() {
+  local name pattern='^[A-Za-z0-9 ._()-]{1,64}$'
+  name="$(openssl x509 -in "$1" -noout -issuer -nameopt multiline 2>/dev/null \
+    | sed -n 's/^ *commonName *= *//p' | head -n 1)"
+  if [[ "$name" =~ $pattern ]]; then
+    printf '"%s"' "$name"
+  else
+    printf 'null'
+  fi
+}
+
+# Key type and size, e.g. "ECDSA P-256" or "RSA 2048", as JSON or null.
+key_json() {
+  local text bits
+  text="$(openssl x509 -in "$1" -noout -text 2>/dev/null)" || {
+    printf 'null'
+    return 0
+  }
+  bits="$(sed -n 's/.*Public-Key: (\([0-9]\{3,5\}\) bit).*/\1/p' <<<"$text" | head -n 1)"
+  if grep -q 'id-ecPublicKey' <<<"$text"; then
+    printf '"ECDSA P-%s"' "${bits:-?}"
+  elif grep -q 'rsaEncryption' <<<"$text" && [[ -n "$bits" ]]; then
+    printf '"RSA %s"' "$bits"
+  else
+    printf 'null'
+  fi
+}
+
 certificates_json() {
-  local first=1 dir name cert end expires
+  local first=1 dir name cert end expires issued renewal
   printf '['
   for dir in "$OWP_CERT_LIVE"/ow*; do
     [[ -d "$dir" ]] || continue
@@ -39,25 +80,38 @@ certificates_json() {
     cert="${dir}/cert.pem"
     [[ -f "$cert" ]] || continue
     end="$(openssl x509 -in "$cert" -noout -enddate 2>/dev/null)" || continue
-    expires="$(date -d "${end#notAfter=}" +%s 2>/dev/null)" || continue
-    [[ "$expires" =~ ^[0-9]+$ ]] || continue
+    expires="$(epoch "$end")"
+    [[ -n "$expires" ]] || continue
+    issued="$(epoch "$(openssl x509 -in "$cert" -noout -startdate 2>/dev/null)")"
+    renewal=false
+    [[ -f "${OWP_CERT_RENEWAL}/${name}.conf" ]] && renewal=true
     ((first)) || printf ','
     first=0
-    printf '{"user":"%s","expires":%s,"domains":%s}' "$name" "$expires" "$(domains_json "$cert")"
+    printf '{"user":"%s","expires":%s,"issued":%s,"issuer":%s,"key":%s,"renewal":%s,"domains":%s}' \
+      "$name" "$expires" "${issued:-null}" "$(issuer_json "$cert")" "$(key_json "$cert")" "$renewal" "$(domains_json "$cert")"
   done
   printf ']'
 }
 
+# Next run of certbot.timer in seconds, or null.
+next_run_json() {
+  local next
+  next="$(systemctl show certbot.timer --property=NextElapseUSecRealtime --value 2>/dev/null || true)"
+  next="$(epoch "x=${next}")"
+  printf '%s' "${next:-null}"
+}
+
 main() {
-  local timer=false
+  local timer=false next=null
   owp_init "site-certificates"
   [[ $# -eq 0 ]] || owp_die "invalid_arguments" "usage: site-certificates"
 
   if systemctl is-active --quiet certbot.timer 2>/dev/null; then
     timer=true
+    next="$(next_run_json)"
   fi
 
-  owp_result_ok "\"certificates\":$(certificates_json),\"renewal_timer\":${timer}"
+  owp_result_ok "\"certificates\":$(certificates_json),\"renewal_timer\":${timer},\"renewal_next\":${next}"
 }
 
 main "$@"

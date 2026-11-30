@@ -225,6 +225,7 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [ ] Reihenfolge nach 0.6.0 (Absprache vom 2026-11-29): 1. eine IPv6 je Website (erledigt), 2. Log des Gateways je Website, 3. Server entfernen, 4. Server nur beobachten (E-189), danach Neueinbindung nach Ausfall und Wiederherstellung mit privatem Netz
 - [x] Eine IPv6 je Website aus Präfix und festem Teil, ein- und ausschaltbar unter System → Gateway, AAAA in Hetzner-Zonen automatisch (E-162, E-206)
 - [x] Übersicht: Server-Kachel nach Rolle gegliedert wie die Server-Liste
+- [x] Seite „Zertifikat“ mit Ausstellungsdatum, Aussteller, Schlüssel, Namen und Verlängerung (E-207)
 - [x] Serverauswahl beim Anlegen mit Vorschlag nach Reserve und Hinweis auf den Speicher des Pakets (E-161, E-201); erlaubte Server je Paket erst bei Bedarf
 - [x] Skriptversion abgleichen: `server-scripts-update` mit Signaturprüfung, keine ändernden Aufgaben bei abweichender Version, Meldung „Serverskripte veraltet“ (E-167, E-187, E-188; mit dem Update-Mechanismus in 0.2.0)
 - [x] Backup-Subaccount beim Einbinden, Zertifikatsprüfung auf dem Gateway, `/etc/letsencrypt` in der Panel-Sicherung und bei der Wiederherstellung zurück (E-168, E-195, E-199)

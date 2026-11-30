@@ -96,6 +96,8 @@ class Site extends Model
             'www_tls' => 'boolean',
             'admin_owned' => 'boolean',
             'certificate_expires_at' => 'datetime',
+            // Details read by site-certificates (E-207).
+            'certificate' => 'array',
             // Storage measured by site-usage (E-126).
             'usage_files_bytes' => 'integer',
             'usage_db_bytes' => 'integer',

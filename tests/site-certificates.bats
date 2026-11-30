@@ -7,7 +7,8 @@ setup() {
   SCRIPT="${BATS_TEST_TMPDIR}/site-certificates"
   sed "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" "${ROOT}/server/bin/site-certificates" >"$SCRIPT"
   export OWP_CERT_LIVE="${BATS_TEST_TMPDIR}/live"
-  mkdir -p "$OWP_CERT_LIVE"
+  export OWP_CERT_RENEWAL="${BATS_TEST_TMPDIR}/renewal"
+  mkdir -p "$OWP_CERT_LIVE" "$OWP_CERT_RENEWAL"
 }
 
 # certificate <name> <days> <domain>…
@@ -35,6 +36,20 @@ json() {
   local expected
   expected="$(date -d '+30 days' +%s)"
   [ "$(json "abs(d['certificates'][1]['expires'] - ${expected}) < 120")" = "True" ]
+}
+
+@test "site-certificates reports issue date, issuer, key and renewal configuration" {
+  certificate ow38217 30 shop.example.de
+  certificate ow23456 30 blog.example.de
+  touch "${OWP_CERT_RENEWAL}/ow38217.conf"
+  run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(json "abs(d['certificates'][1]['issued'] - $(date +%s)) < 120")" = "True" ]
+  [ "$(json 'd["certificates"][1]["issuer"]')" = "shop.example.de" ]
+  [ "$(json 'd["certificates"][1]["key"]')" = "ECDSA P-256" ]
+  [ "$(json 'd["certificates"][1]["renewal"]')" = "True" ]
+  [ "$(json 'd["certificates"][0]["renewal"]')" = "False" ]
+  [ "$(json 'd["renewal_next"]')" = "None" ]
 }
 
 @test "site-certificates skips foreign names and odd domains" {
