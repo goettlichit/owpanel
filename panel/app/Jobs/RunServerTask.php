@@ -122,6 +122,9 @@ class RunServerTask implements ShouldQueue
         try {
             $result = $runner->run($task->server, $call, $output->append(...));
         } catch (ServerConnectionException $e) {
+            // The cause belongs in the task log; the error code alone does
+            // not tell a refused login from a broken connection.
+            $output->append("\n".$e->getMessage()."\n");
             $output->flush();
             $this->finish($task, TaskStatus::Failed, error: $e->errorCode);
 

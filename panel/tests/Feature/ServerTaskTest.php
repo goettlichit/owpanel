@@ -110,6 +110,8 @@ class ServerTaskTest extends TestCase
         $this->assertSame(TaskStatus::Failed, $task->status);
         $this->assertSame('host_key_mismatch', $task->error);
         $this->assertNull($task->exit_code);
+        // The message of the connection error lands in the task log.
+        $this->assertStringContainsString('host_key_mismatch', (string) $task->output);
 
         $this->actingAs($admin)->get("/tasks/{$task->id}")
             ->assertSee('anderen Host-Schlüssel')
