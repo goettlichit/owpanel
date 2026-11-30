@@ -6,6 +6,12 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
+Update from 0.6.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
+
+**Note:** on installations that already have websites, the own IPv6 per website stays off. Switch it on under System → Gateway; AAAA records in Hetzner zones follow by themselves, records in other zones you change by hand as the DNS page of each website shows.
+
 ### Added
 - Firewall of the gateway: a switch applies its blocklists on all other servers, too, newly added ones included. The lists are kept at the gateway; each server keeps its own exceptions.
 - Website → Logs has a tab "Gateway" for administrators with the error log of the website at the gateway, e.g. when the server of the website does not answer.
@@ -14,6 +20,11 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ### Changed
 - The certificate page shows more: issue date, lifetime, issuer, key type, the names covered, whether certbot renews it and when certbot runs next.
 - The server tile on the overview groups the servers like the server list: gateway, website servers, application servers, observed.
+- On the firewall page, the most refused addresses and "Check address" are at the end of the page.
+
+### Fixed
+- The certificate page showed the renewal state of the website's own server instead of the gateway, where the certificates live.
+- When a task fails because of the connection, its log now shows the reason, not just the error code.
 
 ## [0.6.0] - 2026-11-29
 
