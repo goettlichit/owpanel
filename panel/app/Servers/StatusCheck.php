@@ -2,6 +2,7 @@
 
 namespace App\Servers;
 
+use App\Gateway\SiteAddresses;
 use App\Models\Server;
 use App\Models\ServerMetric;
 use App\Notify\Events;
@@ -76,6 +77,10 @@ class StatusCheck
         // Scripts of another version are brought up to date (E-187).
         try {
             ScriptsUpdater::ensure($server);
+            // The gateway follows the switch for own IPv6 per website (E-206).
+            if ($server->hostsPanel()) {
+                SiteAddresses::ensure();
+            }
         } catch (Throwable $e) {
             report($e);
         }

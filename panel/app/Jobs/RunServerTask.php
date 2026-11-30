@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Backups\BackupCopy;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
+use App\Gateway\SiteAddresses;
 use App\Hetzner\HetznerException;
 use App\Models\ServerTask;
 use App\Notify\Events;
@@ -121,6 +122,9 @@ class RunServerTask implements ShouldQueue
         try {
             $result = $runner->run($task->server, $call, $output->append(...));
         } catch (ServerConnectionException $e) {
+            // The cause belongs in the task log; the error code alone does
+            // not tell a refused login from a broken connection.
+            $output->append("\n".$e->getMessage()."\n");
             $output->flush();
             $this->finish($task, TaskStatus::Failed, error: $e->errorCode);
 
@@ -202,6 +206,14 @@ class RunServerTask implements ShouldQueue
         // Its temporary subaccounts go, whatever the outcome (E-202).
         if ($task->script === ServerScript::BackupCopy) {
             BackupCopy::finished($task);
+        }
+        // The websites get their own IPv6 once the gateway takes it (E-206).
+        if ($task->script === ServerScript::GatewayIpv6) {
+            try {
+                SiteAddresses::finished($task);
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
         // New scripts count at once, not only after the next status check
         // (E-187).

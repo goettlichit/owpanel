@@ -1,0 +1,19 @@
+# Managed by OWPanel. Do not edit, changes are overwritten.
+# The gateway takes every address of its IPv6 prefix (E-206): one local
+# route for the whole /64, so each website gets an own address without an
+# entry at the interface. Hetzner routes the /64 to the server.
+[Unit]
+Description=OWPanel addresses of the websites
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/owpanel/site-ipv6.env
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/etc/owpanel/site-ipv6.env
+ExecStart=/usr/sbin/ip -6 route replace local ${PREFIX}::/64 dev lo
+ExecStop=-/usr/sbin/ip -6 route del local ${PREFIX}::/64 dev lo
+
+[Install]
+WantedBy=multi-user.target

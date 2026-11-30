@@ -95,6 +95,29 @@ class SiteDnsWriter
     }
 
     /**
+     * Moves the AAAA records of a website that point exactly to $from to
+     * the address it has now (E-206): after the own IPv6 per website was
+     * switched on, off or to another prefix. Records pointing elsewhere
+     * stay; the DNS page shows them. Null when the zone is not reachable
+     * through the API or nothing is to move.
+     *
+     * @return array{done: int, error: string|null, pending: bool}|null
+     */
+    public function retarget(Site $site, string $from, ?User $user): ?array
+    {
+        $check = $this->dns->check($site, fresh: true);
+        if ($check['zone'] === null || $check['zone_error'] !== null) {
+            return null;
+        }
+        $moving = array_values(array_filter(self::changes($check), fn (array $change) => $change['type'] === 'AAAA' && $change['current'] === [$from]));
+        if ($moving === []) {
+            return null;
+        }
+
+        return $this->applyTo($site, $check, array_column($moving, 'key'), $moving[0]['ttl'] ?? self::DEFAULT_TTL, $user);
+    }
+
+    /**
      * The panel's records of a website with what the zone holds now:
      * removable only while the record holds exactly the value the panel
      * set; anything else was changed by someone and stays.
@@ -155,7 +178,7 @@ class SiteDnsWriter
      * @param  list<string>  $keys
      * @return array{done: int, error: string|null, pending: bool}
      */
-    private function applyTo(Site $site, array $check, array $keys, int $ttl, User $user): array
+    private function applyTo(Site $site, array $check, array $keys, int $ttl, ?User $user): array
     {
         return self::setRecords($check, $keys, $ttl, function (array $change, array $zone) use ($site, $ttl, $user): void {
             $site->dnsRecords()->updateOrCreate(

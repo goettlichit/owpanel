@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Backups\StorageBoxUsage;
+use App\Enums\ServerScript;
 use App\Gateway\Ingress;
+use App\Gateway\SiteAddresses;
 use App\Hetzner\HetznerCloud;
 use App\Hetzner\HetznerException;
 use App\Mail\TestMail;
@@ -18,6 +20,7 @@ use App\Oidc\PocketIdApi;
 use App\Support\Audit;
 use App\Support\Heartbeat;
 use App\Support\MailSettings;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -58,10 +61,19 @@ class SettingController extends Controller
     {
         Gate::authorize('manage', Setting::class);
 
+        $panel = Server::panelHost();
+
         return view('system.gateway', [
             'ingressIpv4' => Setting::get(Setting::INGRESS_IPV4),
             'ingressIpv6' => Setting::get(Setting::INGRESS_IPV6),
-            'panelServer' => Server::panelHost(),
+            'panelServer' => $panel,
+            // Own IPv6 per website (E-206).
+            'siteIpv6' => SiteAddresses::enabled(),
+            'siteIpv6Prefix' => Setting::get(Setting::SITE_IPV6_PREFIX),
+            'siteIpv6Default' => SiteAddresses::defaultPrefix(),
+            'siteIpv6Active' => SiteAddresses::active(),
+            'siteIpv6Wanted' => SiteAddresses::wanted(),
+            'siteIpv6Task' => $panel?->tasks()->where('script', ServerScript::GatewayIpv6->value)->latest('created_at')->latest('id')->first(),
         ]);
     }
 
@@ -235,6 +247,58 @@ class SettingController extends Controller
         Audit::record('system.ingress_changed', null, ['before' => $before, 'after' => $after], $request->user());
 
         return redirect()->route('settings.gateway')->with('status', __($before === $after ? 'settings.ingress.saved' : 'settings.ingress.changed'));
+    }
+
+    /**
+     * An own IPv6 per website (E-206): the switch and an own prefix instead
+     * of the panel server's /64. The gateway follows at once; DNS records
+     * in Hetzner zones follow once it takes the addresses.
+     */
+    public function updateSiteIpv6(Request $request): RedirectResponse
+    {
+        Gate::authorize('manage', Setting::class);
+
+        $validated = $request->validate([
+            'site_ipv6' => ['nullable', 'boolean'],
+            'site_ipv6_prefix' => ['nullable', 'string', 'max:64', function (string $attribute, mixed $value, Closure $fail) {
+                if (self::sitePrefix($value) === null) {
+                    $fail(__('settings.site_ipv6.invalid_prefix'));
+                }
+            }],
+        ]);
+        $enabled = (bool) ($validated['site_ipv6'] ?? false);
+        $prefix = self::sitePrefix($validated['site_ipv6_prefix'] ?? null);
+        if ($enabled && ($prefix ?? SiteAddresses::defaultPrefix()) === null) {
+            return back()->withInput()->withErrors(['site_ipv6_prefix' => __('settings.site_ipv6.prefix_needed')]);
+        }
+        $before = SiteAddresses::wanted();
+        Setting::put(Setting::SITE_IPV6, $enabled ? '1' : '0');
+        Setting::put(Setting::SITE_IPV6_PREFIX, $prefix);
+        if ($before !== SiteAddresses::wanted()) {
+            Audit::record('system.site_ipv6_switched', null, ['before' => $before, 'after' => SiteAddresses::wanted()], $request->user());
+        }
+        SiteAddresses::ensure($request->user());
+
+        return redirect()->route('settings.gateway')->with('status', __('settings.site_ipv6.saved'));
+    }
+
+    /**
+     * An entered prefix as four groups: "2001:db8:1:2", also written as
+     * "2001:db8:1:2::/64" or as an address in it. Null for empty input
+     * and for anything that is no global /64.
+     */
+    private static function sitePrefix(mixed $value): ?string
+    {
+        $value = strtolower(trim((string) $value));
+        if ($value === '') {
+            return null;
+        }
+        $value = preg_replace('#/64$#', '', $value);
+        if (preg_match('/^[0-9a-f]{1,4}(:[0-9a-f]{1,4}){3}$/', (string) $value) === 1) {
+            $value .= '::';
+        }
+
+        return SiteAddresses::prefixOf((string) $value);
     }
 
     /**

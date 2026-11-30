@@ -32,6 +32,10 @@ class SshScriptRunner implements ScriptRunner
     {
         $key = $this->privateKey();
 
+        // Outside the SSH part, so a mistake in the panel is not reported as
+        // a lost connection.
+        $timeout = $call->script->timeout();
+
         try {
             $ssh = new SSH2($server->host, $server->port, config('owpanel.ssh.connect_timeout'));
             // Ask only for the key type the panel knows, so the server cannot
@@ -57,7 +61,7 @@ class SshScriptRunner implements ScriptRunner
                 $tail = substr($tail.$chunk, -self::TAIL_BYTES);
                 $onOutput($chunk);
             };
-            $ssh->setTimeout($call->script->timeout());
+            $ssh->setTimeout($timeout);
 
             if ($call->stdoutFile !== null) {
                 $this->execToFile($ssh, $call, $collect);

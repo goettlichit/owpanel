@@ -50,6 +50,14 @@ Afterwards every record holds exactly the address of the server; a second addres
 If the name servers point to the server but the certificate is still missing, the page offers **Request certificate** at the top. This happens when a website was created before its DNS records were right.
 :::
 
+## Own IPv6 per website
+
+Under **System → Gateway** switch on **Own IPv6 per website**. Each website then also answers at its own IPv6 from the /64 of the panel server, and its AAAA record points there; the A record still points to the shared IPv4. The address follows from the Linux user of the website: `ow38217` answers at `<prefix>::3:8217`. It stays the same when the website moves to another server, because all visitors come through the gateway.
+
+New installations have the setting on, existing ones switch it on there. Instead of the /64 of the panel server you can enter an own prefix that Hetzner routes to the panel server.
+
+When switching on, the gateway takes the whole /64, writes the configuration of every website again and moves the AAAA records in zones of the Hetzner project by itself if they pointed to the previous shared address. You change other zones by hand; the DNS page of each website shows the difference. The shared IPv6 stays reachable until all records are changed. Switching off goes the other way.
+
 ## When creating a website
 
 With a Hetzner token, the **New website** form shows the option **Create DNS records at Hetzner**. It is preselected. The panel then creates the missing records before it sets up the website, so the certificate works right away. It never overwrites existing records; if one points elsewhere, the message afterwards tells you, and you correct it on the **DNS** page.

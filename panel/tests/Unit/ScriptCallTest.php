@@ -9,6 +9,17 @@ use PHPUnit\Framework\TestCase;
 
 class ScriptCallTest extends TestCase
 {
+    /**
+     * Every script has a timeout; a missing one stopped gateway-ipv6
+     * before it ran (E-206).
+     */
+    public function test_every_script_has_a_timeout(): void
+    {
+        foreach (ServerScript::cases() as $script) {
+            $this->assertGreaterThan(0, $script->timeout(), $script->value);
+        }
+    }
+
     public function test_builds_the_command_line_with_each_parameter_escaped(): void
     {
         $this->assertSame(

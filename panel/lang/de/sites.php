@@ -285,6 +285,7 @@ return [
     ],
 
     'before' => [
+        'own_ipv6' => 'eigene Adresse aus :prefix',
         'title' => 'Vor dem Anlegen',
         'dns' => 'Der DNS-Eintrag der Domain muss schon auf die Gateway-Adressen zeigen, sonst kann Let’s Encrypt sie nicht prüfen:',
         'dns_unknown' => 'Die Gateway-Adressen sind nicht bekannt. Trage sie unter System → Gateway ein.',

@@ -16,6 +16,7 @@ enum ServerScript: string
     case DbQuery = 'db-query';
     case FirewallConfirm = 'firewall-confirm';
     case FirewallRules = 'firewall-rules';
+    case GatewayIpv6 = 'gateway-ipv6';
     case GatewaySite = 'gateway-site';
     case PanelTest = 'panel-test';
     case PanelUpdate = 'panel-update';
@@ -99,6 +100,8 @@ enum ServerScript: string
             // Reads up to 14 days of access logs (E-148).
             self::SiteStats => 120,
             self::SiteSuspend, self::SiteUnsuspend => 120,
+            // One route and a systemd unit on the panel server (E-206).
+            self::GatewayIpv6 => 60,
             // du over all websites on a server without quotas (E-126).
             self::SiteUsage => 600,
             // Counts files and the rows of every table of a website (5.1b).

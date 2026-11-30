@@ -113,6 +113,7 @@ return [
         'server-ssh' => 'SSH login',
         'site-certificates' => 'Check certificates',
         'server-timezone' => 'Set time zone',
+        'gateway-ipv6' => 'Own IPv6 of the websites at the gateway',
         'gateway-site' => 'Set up website gateway',
         'site-create' => 'Create website',
         'site-cron' => 'Send cron jobs',
@@ -145,6 +146,8 @@ return [
     'errors' => [
         'unknown' => 'The task failed with error code :code.',
         'inventory_failed' => 'The content of the website could not be counted.',
+        'ipv6_failed' => 'The addresses of the websites could not be set up at the gateway.',
+        'invalid_prefix' => 'The IPv6 prefix is invalid.',
         'backups_delete_failed' => 'The backups of the website could not be deleted. Can the Storage Box be reached?',
         'ssh_connection_failed' => 'No SSH connection to the server.',
         'ssh_connection_lost' => 'The SSH connection broke off while the script was running.',

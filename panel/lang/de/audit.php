@@ -179,6 +179,8 @@ return [
             'oidc_disabled' => 'Anmeldung mit Pocket ID abgeschaltet',
             'test_mail_sent' => 'Testmail verschickt',
             'restored_dismissed' => 'Hinweis auf die Wiederherstellung des Panels ausgeblendet',
+            'site_ipv6_switched' => 'Eigene IPv6 je Webseite umgeschaltet',
+            'site_ipv6_changed' => 'Präfix der Webseiten-Adressen am Gateway geändert',
             'ingress_changed' => 'Gateway-Adressen geändert',
             'settings_changed' => 'Einstellungen geändert',
         ],

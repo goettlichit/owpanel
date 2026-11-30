@@ -3,6 +3,7 @@
 namespace App\Servers;
 
 use App\Enums\ServerScript;
+use App\Gateway\SiteAddresses;
 use App\Models\CronJob;
 use App\Models\Database;
 use App\Models\SftpKey;
@@ -187,6 +188,19 @@ final readonly class ScriptCall
      * Loads the archive of the installed release next to it, for the
      * servers of the panel (panel-update --fetch-archive, E-187).
      */
+    /**
+     * Lets the gateway take every address of the prefix, or no longer
+     * (server/bin/gateway-ipv6, E-206).
+     */
+    public static function gatewayIpv6(?string $prefix): self
+    {
+        if ($prefix !== null && ! SiteAddresses::validPrefix($prefix)) {
+            throw new InvalidArgumentException('Invalid IPv6 prefix.');
+        }
+
+        return new self(ServerScript::GatewayIpv6, $prefix === null ? ['--off'] : ['--prefix', $prefix]);
+    }
+
     public static function panelArchiveFetch(): self
     {
         return new self(ServerScript::PanelUpdate, ['--fetch-archive']);
@@ -293,7 +307,11 @@ final readonly class ScriptCall
         bool $suspended = false,
         int $body = 72,
         int $timeout = 90,
+        ?string $ipv6 = null,
     ): self {
+        if ($ipv6 !== null && ! SiteAddresses::validAddress($ipv6)) {
+            throw new InvalidArgumentException('Invalid website address.');
+        }
         if (! Domain::isValid($domain) || ($www && ! Site::wwwPossible($domain))
             || ($previousDomain !== null && (! Domain::isValid($previousDomain) || $previousDomain === $domain))) {
             throw new InvalidArgumentException('Invalid domain.');
@@ -321,6 +339,8 @@ final readonly class ScriptCall
             ...($suspended ? ['--suspended'] : []),
             '--body', (string) $body,
             '--timeout', (string) $timeout,
+            // The website's own address at the gateway (E-206).
+            ...($ipv6 !== null ? ['--ipv6', $ipv6] : []),
         ], stdin: $backendCert);
     }
 

@@ -3,6 +3,7 @@
 namespace App\Sites;
 
 use App\Enums\ServerScript;
+use App\Gateway\SiteAddresses;
 use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\Site;
@@ -198,6 +199,8 @@ final class SiteDeploy
                 // Upload and run time of PHP plus a margin, as the backend (E-173).
                 $values['upload'] + 8,
                 $values['time'] + 30,
+                // Its own IPv6 at the gateway, once the gateway takes it (E-206).
+                SiteAddresses::address($site),
             ),
             $user, $site, after: $after, batch: $batch,
         );

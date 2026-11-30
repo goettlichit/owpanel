@@ -163,6 +163,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/settings', [SettingController::class, 'update'])->middleware('throttle:30,1')->name('settings.update');
         Route::get('/settings/gateway', [SettingController::class, 'gateway'])->name('settings.gateway');
         Route::put('/settings/gateway', [SettingController::class, 'updateIngress'])->middleware('throttle:10,1')->name('settings.gateway.update');
+        // Own IPv6 per website (E-206).
+        Route::put('/settings/gateway/ipv6', [SettingController::class, 'updateSiteIpv6'])->middleware('throttle:10,1')->name('settings.gateway.ipv6');
         // Own pages for mail, Pocket ID and external services (E-118, E-123).
         Route::get('/settings/mail', [SettingController::class, 'mail'])->name('settings.mail');
         Route::get('/settings/oidc', [SettingController::class, 'oidc'])->name('settings.oidc');

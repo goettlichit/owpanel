@@ -37,7 +37,8 @@
                 <dl class="row mb-0">
                     <dt class="col-sm-4">{{ __('dns.fields.ingress') }}</dt>
                     <dd class="col-sm-8">
-                        @forelse (\App\Gateway\Ingress::addresses() as $address)
+                        {{-- With its own IPv6 the website has its own AAAA target (E-206). --}}
+                        @forelse (array_values(array_filter([\App\Gateway\Ingress::ipv4(), \App\Gateway\SiteAddresses::address($site) ?? \App\Gateway\Ingress::ipv6()])) as $address)
                             <code>{{ $address }}</code>@if (! $loop->last)<br>@endif
                         @empty
                             <span class="text-secondary">–</span>

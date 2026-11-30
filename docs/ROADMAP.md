@@ -222,8 +222,9 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [x] Eingangsadressen als Einstellung; DNS der Websites zeigt darauf, SFTP hinter dem Gateway über den Hostnamen des Servers (E-162, E-193)
 - [x] Alte Releases und entpackte Archive aufräumen (E-198)
 - [x] Reihenfolge nach 0.5.0 (Absprache vom 2026-11-27), Punkte 1 bis 3 in 0.6.0: 1. Sicherung der Website-Server (E-168, E-199), 2. Serverauswahl beim Anlegen (E-201), 3. Websites mit ihren Sicherungen umziehen (Meilenstein 5.1, E-202 bis E-204)
-- [ ] Reihenfolge nach 0.6.0: 1. Server nur beobachten (E-189), 2. Wiederherstellung mit mehreren Servern und Anleitung, 3. eine IPv6 je Website
-- [ ] Eine IPv6 je Website aus Präfix und festem Teil (E-162)
+- [ ] Reihenfolge nach 0.6.0 (Absprache vom 2026-11-29): 1. eine IPv6 je Website (erledigt), 2. Log des Gateways je Website, 3. Server entfernen, 4. Server nur beobachten (E-189), danach Neueinbindung nach Ausfall und Wiederherstellung mit privatem Netz
+- [x] Eine IPv6 je Website aus Präfix und festem Teil, ein- und ausschaltbar unter System → Gateway, AAAA in Hetzner-Zonen automatisch (E-162, E-206)
+- [x] Übersicht: Server-Kachel nach Rolle gegliedert wie die Server-Liste
 - [x] Serverauswahl beim Anlegen mit Vorschlag nach Reserve und Hinweis auf den Speicher des Pakets (E-161, E-201); erlaubte Server je Paket erst bei Bedarf
 - [x] Skriptversion abgleichen: `server-scripts-update` mit Signaturprüfung, keine ändernden Aufgaben bei abweichender Version, Meldung „Serverskripte veraltet“ (E-167, E-187, E-188; mit dem Update-Mechanismus in 0.2.0)
 - [x] Backup-Subaccount beim Einbinden, Zertifikatsprüfung auf dem Gateway, `/etc/letsencrypt` in der Panel-Sicherung und bei der Wiederherstellung zurück (E-168, E-195, E-199)
