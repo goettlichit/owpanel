@@ -118,6 +118,68 @@ class MaintenanceTest extends TestCase
         $this->assertCount(7, $runner->calls);
     }
 
+    /**
+     * The page "Zertifikat" shows issue date, issuer, key, names and the
+     * renewal of the certificate at the gateway (E-207); odd values are
+     * left out.
+     */
+    public function test_the_certificate_page_shows_the_details_from_the_gateway(): void
+    {
+        $server = Server::factory()->create(['name' => 'web1']);
+        $site = Site::factory()->create(['server_id' => $server->id, 'system_user' => 'ow38217', 'domain' => 'shop.example.de', 'tls' => true]);
+        $issued = now()->subDays(20)->startOfMinute();
+        $next = now()->addHours(5)->startOfMinute();
+        $this->runner([
+            'server-status' => self::statusAnswer(),
+            'server-updates' => self::updatesAnswer(),
+            'site-certificates' => [
+                'certificates' => [
+                    ['user' => 'ow38217', 'expires' => $issued->copy()->addDays(90)->getTimestamp(), 'issued' => $issued->getTimestamp(),
+                        'issuer' => 'R11', 'key' => 'ECDSA P-256', 'renewal' => true, 'domains' => ['shop.example.de', 'www.shop.example.de', 'Bad_Name']],
+                ],
+                'renewal_timer' => true,
+                'renewal_next' => $next->getTimestamp(),
+            ],
+        ]);
+
+        $this->artisan('owpanel:check-servers')->assertSuccessful();
+
+        $site->refresh();
+        $this->assertSame($issued->getTimestamp(), $site->certificate['issued']);
+        $this->assertSame(['shop.example.de', 'www.shop.example.de'], $site->certificate['domains']);
+        $this->assertTrue($next->equalTo($server->fresh()->certificate_renewal_next));
+
+        $this->actingAs($this->admin())->get("/sites/{$site->id}/certificate")
+            ->assertOk()
+            ->assertSee('Ausgestellt am')
+            ->assertSee('90 Tage')
+            ->assertSee('R11')
+            ->assertSee('ECDSA P-256')
+            ->assertSee('www.shop.example.de')
+            ->assertDontSee('Bad_Name')
+            ->assertSee('Ja, certbot kennt dieses Zertifikat')
+            ->assertSee('Nächster Lauf von certbot');
+
+        // Odd values from the server do not reach the page.
+        $site->forceFill(['certificate' => null])->save();
+        $this->runner([
+            'server-status' => self::statusAnswer(),
+            'server-updates' => self::updatesAnswer(),
+            'site-certificates' => [
+                'certificates' => [
+                    ['user' => 'ow38217', 'expires' => now()->addDays(60)->getTimestamp(), 'issued' => 'yesterday',
+                        'issuer' => '<script>', 'key' => 'DSA 1024', 'renewal' => 'yes', 'domains' => 'shop.example.de'],
+                ],
+                'renewal_timer' => false,
+            ],
+        ]);
+        $this->travel(61)->minutes();
+        $this->artisan('owpanel:check-servers')->assertSuccessful();
+
+        $this->assertSame(['issued' => null, 'issuer' => null, 'key' => null, 'renewal' => false, 'domains' => []], $site->fresh()->certificate);
+        $this->assertNull($server->fresh()->certificate_renewal_next);
+    }
+
     public function test_the_panel_remembers_since_when_updates_wait(): void
     {
         $server = Server::factory()->create(['name' => 'web1']);

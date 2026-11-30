@@ -86,6 +86,7 @@ class Server extends Model
             'updates' => 'array',
             'updates_checked_at' => 'datetime',
             'certificate_renewal' => 'boolean',
+            'certificate_renewal_next' => 'datetime',
             'panel_certificate_expires_at' => 'datetime',
             'hetzner_server_id' => 'integer',
             'snapshot_enabled' => 'boolean',
