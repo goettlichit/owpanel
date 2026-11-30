@@ -26,6 +26,11 @@ class SiteLogController extends Controller
         Gate::authorize('viewLogs', $site);
 
         $kinds = LogController::KINDS['site'];
+        // The gateway log names addresses of the infrastructure, so only the
+        // administration shows it (E-208).
+        if ($this->area !== 'sites.') {
+            unset($kinds['gateway']);
+        }
         $log = array_key_exists((string) $request->query('log'), $kinds) ? (string) $request->query('log') : 'error';
         $lines = in_array((int) $request->query('lines'), LogController::LINES, true) ? (int) $request->query('lines') : LogController::LINES[0];
 

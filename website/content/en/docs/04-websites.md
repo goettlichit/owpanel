@@ -117,7 +117,7 @@ Under **Website → Cron jobs** you add jobs that run regularly, such as `php ar
 
 ## Logs
 
-Under **Website → Logs** you see the website's requests, errors and PHP messages, under **Server → Logs** those of the server: sign-ins, fail2ban, NGINX and the system journal.
+Under **Website → Logs** you see the website's requests, errors and PHP messages, and under **Gateway** the errors at the gateway, for instance when the server of the website does not answer. Only administrators see the Gateway tab. Under **Server → Logs** those of the server: sign-ins, fail2ban, NGINX and the system journal.
 
 ## Delete a website
 

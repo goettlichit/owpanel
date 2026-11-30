@@ -42,6 +42,16 @@ json() {
   [ "$(json 'count($d["lines"])')" = "3" ]
 }
 
+@test "site-logs reads the error log of the gateway (E-208)" {
+  printf '2026/11/30 21:00:00 [error] 1#1: *9 connect() failed (111: Connection refused) while connecting to upstream\n' \
+    >"${OWP_NGINX_LOGS}/ow38217.gateway-error.log"
+  run bash "$SCRIPT" --user ow38217 --log gateway
+  [ "$status" -eq 0 ]
+  [ "$(json 'count($d["lines"])')" = "1" ]
+  [[ "$(json '$d["lines"][0]')" == *'Connection refused'* ]]
+  [ "$(json '$d["log"]')" = '"gateway"' ]
+}
+
 @test "site-logs answers with an empty list for a missing log" {
   run bash "$SCRIPT" --user ow40000 --log access
   [ "$status" -eq 0 ]
