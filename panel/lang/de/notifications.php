@@ -155,7 +155,7 @@ return [
             'label' => 'Dienst gestoppt',
             'hint' => 'nginx, PHP-FPM, MariaDB, fail2ban oder nftables läuft nicht',
             'raised' => ':service auf :server läuft nicht',
-            'raised_body' => 'Websites, Datenbanken oder der Schutz des Servers können betroffen sein.',
+            'raised_body' => 'Webseiten, Datenbanken oder der Schutz des Servers können betroffen sein.',
             'resolved' => ':service auf :server läuft wieder',
             'resolved_body' => 'Der Dienst ist wieder aktiv.',
         ],

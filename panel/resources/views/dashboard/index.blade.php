@@ -77,12 +77,12 @@
                             @foreach (collect(\App\Models\Server::GROUPS)->flatten() as $group)
                                 @php($members = $servers->filter(fn ($server) => $server->group() === $group))
                                 @continue($members->isEmpty())
-                                <div class="list-group-item py-2 bg-body-tertiary">
-                                    <span class="subheader">{{ __('servers.groups.'.$group) }}</span>
+                                <div class="list-group-item py-2">
+                                    <span class="fw-bold">{{ __('servers.groups.'.$group) }}</span>
                                     <span class="text-secondary small ms-1">{{ trans_choice('servers.groups.count', $members->count(), ['count' => $members->count()]) }}</span>
                                 </div>
                                 @foreach ($members as $server)
-                                    <a href="{{ route('servers.updates', $server) }}" class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-2">
+                                    <a href="{{ route('servers.updates', $server) }}" class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-2 ps-5">
                                         <span class="me-auto text-break">{{ $server->display_name }}</span>
                                         <x-server-state :server="$server" :detail="false" />
                                         <x-update-state :server="$server" />

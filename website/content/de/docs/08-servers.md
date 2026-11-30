@@ -76,7 +76,7 @@ Die Zeitzone des Servers legt der Installer fest. Das Panel zeigt alle Zeiten in
 
 ## Weitere Server
 
-Ab Version 0.5.0 bindet das Panel weitere Server als Website-Server ein, ohne Neuinstallation und ohne Migration. Das Panel bleibt das Eingangstor: Alle Domains zeigen auf das Panel, es kümmert sich um Zertifikate und HTTP/3 und reicht jede Anfrage über das private Netz an den Server der Webseite weiter. Die weiteren Server sind von außen nur für SSH und SFTP erreichbar.
+Ab Version 0.5.0 bindet das Panel weitere Server als Webseiten-Server ein, ohne Neuinstallation und ohne Migration. Das Panel bleibt das Eingangstor: Alle Domains zeigen auf das Panel, es kümmert sich um Zertifikate und HTTP/3 und reicht jede Anfrage über das private Netz an den Server der Webseite weiter. Die weiteren Server sind von außen nur für SSH und SFTP erreichbar.
 
 Hat der Panel-Server eine Sicherung, bekommt der neue Server beim Einbinden dieselbe Storage Box, dasselbe Verzeichnis und denselben Zeitplan, aber einen eigenen Subaccount: Er sieht nur seine eigenen Sicherungen. Das Häkchen dafür ist vorgegeben; ohne Sicherung am Panel-Server oder ohne Häkchen richtest du sie später unter **Server → Backups** des neuen Servers ein. Bis Version 0.5 ging das nur von Hand dort.
 
