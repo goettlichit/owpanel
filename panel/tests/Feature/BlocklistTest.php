@@ -472,7 +472,15 @@ class BlocklistTest extends TestCase
             ->assertSee(__('firewall.blocklists.share.from_gateway'))
             ->assertDontSee(route('servers.firewall.blocklists.destroy', [$web, $list]));
         // The switch exists on the gateway only.
-        $this->get("/servers/{$gateway->id}/firewall")->assertSee(__('firewall.blocklists.share.switch'));
+        // Most refused addresses and the address check come last.
+        $this->get("/servers/{$gateway->id}/firewall")->assertSeeInOrder([
+            'lists.example.net/all.txt',
+            __('firewall.blocklists.share.switch'),
+            __('firewall.blocklists.submit'),
+            __('firewall.blocklists.analysis'),
+            __('firewall.blocklists.hits.top'),
+            __('firewall.blocklists.check.title'),
+        ]);
         $this->get("/servers/{$web->id}/firewall")->assertDontSee(__('firewall.blocklists.share.switch'));
         $this->put("/servers/{$web->id}/firewall/blocklists-shared", ['shared' => '1'])->assertNotFound();
         // A list of the gateway cannot be changed through another server.
