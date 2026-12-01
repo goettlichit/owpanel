@@ -54,6 +54,9 @@ switch_on() {
   systemctl restart "$UNIT" || owp_die "ipv6_failed" "the route for ${prefix}::/64 could not be set"
   ip -6 route show table local "${prefix}::/64" | grep -q . \
     || owp_die "ipv6_failed" "the route for ${prefix}::/64 is missing"
+  # HTTP/3 answers from the own address only with this (E-212).
+  [[ "$(sysctl -n net.ipv6.ip_nonlocal_bind 2>/dev/null)" == 1 ]] \
+    || owp_die "ipv6_failed" "net.ipv6.ip_nonlocal_bind is not set"
   owp_log "websites get own addresses from ${prefix}::/64"
   owp_result_ok "\"prefix\":\"${prefix}\""
 }
