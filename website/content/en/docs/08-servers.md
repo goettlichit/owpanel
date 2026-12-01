@@ -95,6 +95,17 @@ How it works:
 
 If the installer stops with “the panel did not confirm the firewall”, the panel did not reach the server by SSH over the private network; the firewall was rolled back, and after fixing the cause you can try again with a new code. If the server is already listed, enter its name for the new code: the panel then joins it again, but only if the same machine reports with the same host key.
 
+### Reconnect a server after a total loss
+
+If a website server is lost, for example after a failure or a reinstallation, set up a new machine with Debian 13 in the same private network. Its host key is new, so the ordinary code does not accept it.
+
+1. Under **Server → (the lost server)**, click **Reconnect server** in the card **Connection**. The panel shows a code that is valid for this server only and may replace its host key.
+2. Run `get-owpanel --join` on the new machine as above and enter the code.
+3. The server keeps its name, websites, databases and its subaccount on the Storage Box; the panel puts the key of the new machine there again. The audit log records the old and the new host key.
+4. Server → **Backups** then lists the missing websites. **Rebuild from backups** restores them from the newest backup, together with the server's firewall rules and fail2ban exceptions.
+
+There is no such code for the panel server, nor while a website moves to or from this server. Use it on the new machine only: the old one no longer reaches the panel afterwards.
+
 ### Move a website to another server
 
 Under **Websites → website → Move** choose the new server; the one with the most reserve is suggested. Only administrators can move a website, and only when both servers are online and both have a connected backup. A suspended website does not move.

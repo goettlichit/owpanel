@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- "Reconnect server" on the server page: after a total loss, a newly installed machine takes over the server with a new host key, keeping its websites and backup target; the websites are then rebuilt from their backups.
+
 ### Fixed
 - After restoring the panel, the websites on other servers are set up at the new gateway right away, and the own IPv6 of the websites is set up again.
 

@@ -23,6 +23,14 @@ return [
         'test_build' => 'This panel is a test build. Then load get-owpanel from the same branch as the panel, with the branch name instead of main in the address; the version on main may not know about joining yet.',
         'until' => 'Valid until',
     ],
+    'rejoin' => [
+        'submit' => 'Reconnect server',
+        'hint' => 'After a total loss: a newly installed machine takes over this server with a new host key.',
+        'command_title' => 'How to reconnect :name',
+        'warning' => 'This code lets a new machine take over :name with a new host key. Use it only on the newly installed server; the old machine no longer reaches the panel afterwards.',
+        'after' => 'Then Server → Backups lists the missing websites, and "Rebuild from backups" brings them back. The panel sets up the access to the Storage Box again while the server joins; the rebuild restores firewall rules and fail2ban exceptions.',
+        'moving' => 'A website is moving to or from this server. Wait until the move is finished.',
+    ],
     'groups' => [
         'managed' => 'Managed by OWPanel',
         'unmanaged' => 'Not managed by OWPanel',

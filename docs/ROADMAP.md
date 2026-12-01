@@ -248,7 +248,7 @@ Grundlage sind E-161 und E-168.
 - [x] Sicherungen ziehen mit: `restic copy` auf dem Panel-Server über vorübergehende Subaccounts, die Quelle nur lesend (E-202); vorerst mit `owpanel:copy-site-backups`
 - [x] Umzug mit Vorkopie, kurzer Pause, Umschalten im Gateway, Prüfung und Entfernen des alten Stands (5.1b, E-203, E-204, PR #36, abgenommen am 2026-11-29)
 - [ ] Server entfernen, wahlweise mit seinem Subaccount
-- [ ] Ausfälle und abgelaufene Verbindungen behandeln: „Server neu einbinden“ mit neuem Token und bestätigtem neuen Host-Schlüssel, danach Neuaufbau (E-106)
+- [ ] Ausfälle und abgelaufene Verbindungen behandeln: „Server neu einbinden“ mit neuem Token und bestätigtem neuen Host-Schlüssel, danach Neuaufbau (E-106, E-210, PR offen)
 
 **Fertig, wenn:** Eine Website zieht ohne DNS-Änderung auf einen anderen Server um, und ihre alten Sicherungen lassen sich dort ansehen und wiederherstellen.
 

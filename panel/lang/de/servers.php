@@ -23,6 +23,14 @@ return [
         'test_build' => 'Dieses Panel ist ein Testbau. Lade get-owpanel dann vom selben Branch wie das Panel, also mit dem Branch-Namen statt main in der Adresse; die Fassung von main kennt das Einbinden womöglich noch nicht.',
         'until' => 'Gültig bis',
     ],
+    'rejoin' => [
+        'submit' => 'Server neu einbinden',
+        'hint' => 'Nach einem Totalverlust: eine neu aufgesetzte Maschine übernimmt diesen Server mit neuem Host-Schlüssel.',
+        'command_title' => 'So bindest du :name neu ein',
+        'warning' => 'Dieser Code erlaubt einer neuen Maschine, :name mit einem neuen Host-Schlüssel zu übernehmen. Nutze ihn nur auf dem neu aufgesetzten Server; die alte Maschine erreicht das Panel danach nicht mehr.',
+        'after' => 'Danach findest du unter Server → Backups die fehlenden Webseiten und baust sie mit „Aus Sicherungen neu aufbauen“ wieder auf. Den Zugang zur Storage Box richtet das Panel schon beim Einbinden wieder ein, Firewall-Regeln und fail2ban-Ausnahmen setzt der Neuaufbau.',
+        'moving' => 'Eine Webseite zieht gerade auf oder von diesem Server um. Warte, bis der Umzug abgeschlossen ist.',
+    ],
     'groups' => [
         'managed' => 'Von OWPanel verwaltet',
         'unmanaged' => 'Nicht von OWPanel verwaltet',

@@ -111,6 +111,8 @@ return [
             'task_started' => 'Serveraufgabe gestartet',
             'reboot_requested' => 'Neustart eines Servers angefordert',
             'joined' => 'Server eingebunden',
+            'rejoin_started' => 'Code zum Neu-Einbinden erzeugt',
+            'host_key_replaced' => 'Host-Schlüssel durch Neu-Einbinden ersetzt',
             'join_started' => 'Code zum Hinzufügen eines Servers erzeugt',
             'firewall_rule_added' => 'Firewall-Regel angelegt',
             'firewall_rule_deleted' => 'Firewall-Regel gelöscht',

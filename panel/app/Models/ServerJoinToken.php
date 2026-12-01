@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
  * @property Carbon $expires_at
  * @property Carbon|null $used_at
  * @property string|null $server_id
+ * @property bool $replace_key
  * @property string|null $user_id
  */
 class ServerJoinToken extends Model
@@ -32,6 +33,7 @@ class ServerJoinToken extends Model
     {
         return [
             'backup' => 'boolean',
+            'replace_key' => 'boolean',
             'expires_at' => 'datetime',
             'used_at' => 'datetime',
         ];
@@ -53,6 +55,22 @@ class ServerJoinToken extends Model
             'expires_at' => now()->addMinutes(self::MINUTES),
             'user_id' => $user?->getKey(),
         ])->save();
+
+        return [$token, $code];
+    }
+
+    /**
+     * A code to join an existing server again after a total loss (E-210):
+     * the machine is new, so the code may replace the pinned host key, but
+     * only for this server. The backup target stays and gets the key of the
+     * new machine.
+     *
+     * @return array{0: self, 1: string}
+     */
+    public static function issueReplacement(Server $server, ?User $user): array
+    {
+        [$token, $code] = self::issue($server->name, $user, $server->backupConfigured());
+        $token->forceFill(['server_id' => $server->getKey(), 'replace_key' => true])->save();
 
         return [$token, $code];
     }

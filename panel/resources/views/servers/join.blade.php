@@ -12,7 +12,10 @@
     <div class="row row-cards">
         @if ($code)
             <div class="col-12">
-                <x-card :title="__('servers.join.command_title', ['name' => $name])">
+                <x-card :title="__($rejoin ? 'servers.rejoin.command_title' : 'servers.join.command_title', ['name' => $name])">
+                    @if ($rejoin)
+                        <div class="alert alert-warning">{{ __('servers.rejoin.warning', ['name' => $name]) }}</div>
+                    @endif
                     <p>{{ __('servers.join.command_text') }}</p>
                     <ol class="mb-3">
                         <li class="mb-2">{{ __('servers.join.step_download') }}
@@ -37,6 +40,9 @@ sha256sum get-owpanel</code></pre>
                             </div>
                         </li>
                     </ol>
+                    @if ($rejoin)
+                        <p>{{ __('servers.rejoin.after') }}</p>
+                    @endif
                     <div class="alert alert-warning mb-0">
                         {{ __('servers.join.once', ['minutes' => \App\Models\ServerJoinToken::MINUTES]) }}
                         @if ($expires)
