@@ -154,5 +154,10 @@ owp_restore_database() {
   # The cache lives in the database (CACHE_STORE=database) and came with the
   # dump; cleared, so settings are read anew, including the note below.
   mariadb --protocol=socket owpanel -e "DELETE FROM cache; DELETE FROM cache_locks"
+  # Tasks open in the dump never finish: their jobs ran on the old server,
+  # and the backup of the panel itself is always among them. Left as they
+  # are, a running one holds the lane of its server, and every new task
+  # waits behind it (E-211). The queue of the old server goes with them.
+  mariadb --protocol=socket owpanel -e "UPDATE server_tasks SET status = 'failed', error = 'panel_restored', finished_at = UTC_TIMESTAMP(), updated_at = UTC_TIMESTAMP() WHERE status IN ('pending', 'running'); UPDATE servers SET busy_task_id = NULL; DELETE FROM jobs"
   mariadb --protocol=socket owpanel -e "REPLACE INTO settings (\`key\`, value, created_at, updated_at) VALUES ('panel_restored', '{\"snapshot\":\"${id}\",\"backup_time\":\"${time}\",\"restored_at\":\"${now}\"}', UTC_TIMESTAMP(), UTC_TIMESTAMP())"
 }

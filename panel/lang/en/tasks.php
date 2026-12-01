@@ -151,6 +151,7 @@ return [
         'backups_delete_failed' => 'The backups of the website could not be deleted. Can the Storage Box be reached?',
         'ssh_connection_failed' => 'No SSH connection to the server.',
         'ssh_connection_lost' => 'The SSH connection broke off while the script was running.',
+        'panel_restored' => 'The task was open when the panel was backed up and was ended by the restore.',
         'host_key_mismatch' => 'The server presented another host key than the one on record. The panel refused the connection.',
         'ssh_login_failed' => 'The server refused the SSH key of the panel.',
         'ssh_key_missing' => 'The private SSH key of the panel is missing or not readable.',

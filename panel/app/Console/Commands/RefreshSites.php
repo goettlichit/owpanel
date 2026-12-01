@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\SiteStatus;
 use App\Models\Server;
+use App\Models\Setting;
 use App\Models\Site;
 use App\Sites\SiteDeploy;
 use Illuminate\Console\Command;
@@ -17,25 +18,38 @@ use Illuminate\Console\Command;
  * --existing leaves out websites whose files are missing, which are rebuilt
  * from their backup instead. Suspended websites get only their gateway;
  * websites with open tasks are left alone.
+ *
+ * --other-servers takes only the websites on other servers than the panel
+ * server: after a restore of the panel, its gateway has none of their
+ * configurations, while the websites of the panel server are rebuilt from
+ * their backups (E-211). The new gateway has no route for the own IPv6
+ * of the websites yet, so the prefix counts as not active; the next status
+ * check sets it up again (E-206).
  */
 class RefreshSites extends Command
 {
-    protected $signature = 'owpanel:refresh-sites';
+    protected $signature = 'owpanel:refresh-sites {--other-servers : Only websites on other servers than the panel server}';
 
     protected $description = 'Write the configuration of all websites again';
 
     public function handle(): int
     {
-        if (Server::panelHost() === null) {
+        $panel = Server::panelHost();
+        if ($panel === null) {
             $this->line('no panel server');
 
             return self::SUCCESS;
+        }
+
+        if ($this->option('other-servers')) {
+            Setting::put(Setting::SITE_IPV6_ACTIVE, null);
         }
 
         // Every website has its gateway on the panel server (E-195), so all
         // of them are written again, not only those on this server.
         $count = 0;
         Site::query()->where('status', SiteStatus::Active->value)
+            ->when($this->option('other-servers'), fn ($query) => $query->where('server_id', '!=', $panel->getKey()))
             ->with('server')->orderBy('domain')->get()
             ->reject(fn (Site $site) => $site->hasOpenTasks())
             ->each(function (Site $site) use (&$count) {

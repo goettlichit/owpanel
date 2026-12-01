@@ -55,6 +55,16 @@ Die Websites auf dem Panel-Server sichert der Server wie jeder andere Server sep
 
    Die übrigen Server sind von all dem nicht betroffen und arbeiten mit dem zurückgespielten SSH-Schlüssel weiter.
 
+## Mit mehreren Servern
+
+Der Panel-Server ist zugleich das Gateway aller Websites (E-195). Fällt er aus, laufen die anderen Server weiter, ihre Websites sind aber nicht erreichbar, bis das Panel zurück ist. Für die Wiederherstellung gilt zusätzlich:
+
+1. **Dasselbe private Netz.** Die anderen Server öffnen ihre Webseiten nur für ihr privates Netz (E-196), und das Panel erreicht sie darüber. Hänge den neuen Server deshalb an dasselbe Netz, am besten mit derselben Adresse wie der alte, etwa `10.0.0.2`; die lässt sich in der Hetzner Console beim Anhängen wählen. Ein „Rebuild“ des alten Servers behält Netz und Adressen ohnehin. Bekommt er eine andere Adresse, schreibt Schritt 3 die Websites der anderen Server mit der neuen Adresse des Gateways, damit sie die Adressen der Besucher weiter richtig sehen.
+2. **Öffentliche Adressen.** Behält der neue Server die öffentlichen Adressen des alten (Rebuild oder übernommene Primary IPs), ändert sich am DNS nichts. Sonst müssen die A- und AAAA-Einträge der Panel-Domain und aller Websites auf die neuen Adressen zeigen; die Seite DNS jeder Website nennt sie.
+3. **Gateway für die Websites der anderen Server.** Der Installer legt am Ende für jede aktive Website auf einem anderen Server eine Aufgabe an, die ihr Gateway auf dem neuen Panel-Server einrichtet (E-211). Die Zertifikate kommen aus der Sicherung des Panels (E-199), das Backend-Zertifikat jedes Servers aus der Datenbank. Die Websites selbst und ihre Sicherungen bleiben unberührt. Die Aufgaben stehen unter Server → Aufgaben des Panel-Servers.
+4. **Eigene IPv6 je Website (E-206).** War sie eingeschaltet, richtet die nächste Statusprüfung die Route auf dem neuen Server wieder ein und schreibt die Gateways mit den eigenen Adressen. Hat der neue Server ein anderes /64, bekommen die Websites neue eigene Adressen; die AAAA-Einträge zeigen dann noch auf die alten und müssen, auch in Hetzner-Zonen, nach der Seite DNS jeder Website angepasst werden.
+5. **Server nach einem Totalverlust.** Ist neben dem Panel auch ein anderer Server verloren, stelle zuerst das Panel wieder her und binde den Server danach unter Server → (Server) → Server neu einbinden neu ein (E-210).
+
 ## Hinweise
 
 - Hat der neue Server einen anderen SSH-Port als der alte, übernimmt der Installer den neuen Port automatisch.
