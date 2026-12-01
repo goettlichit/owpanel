@@ -14,6 +14,7 @@ use App\Servers\ScriptRunner;
 use App\Servers\ScriptsUpdater;
 use App\Servers\ServerConnectionException;
 use App\Servers\ServerLane;
+use App\Servers\ServerRemoval;
 use App\Servers\StatusCheck;
 use App\Servers\TaskOutput;
 use App\Sites\SiteMove;
@@ -228,5 +229,13 @@ class RunServerTask implements ShouldQueue
         Events::taskFinished($task);
         // Tasks that wait for this one start now, or are skipped (E-106).
         $task->releaseFollowers();
+        // Last: the end of a removal deletes the server with its tasks (E-213).
+        if (ServerRemoval::owns($task)) {
+            try {
+                ServerRemoval::taskFinished($task);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
     }
 }

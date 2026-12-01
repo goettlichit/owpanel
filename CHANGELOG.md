@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- "Remove server" on the page of a website server without websites: removes the panel's access on the server and the server from the panel, optionally with all its backups and its subaccount on the Storage Box.
+
 ### Changed
 - The notification "Server unreachable" names the number of websites affected; for the panel server, which is the gateway of all websites, all of them.
 

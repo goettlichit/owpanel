@@ -111,6 +111,8 @@ return [
             'task_started' => 'Server task started',
             'reboot_requested' => 'Server restart requested',
             'joined' => 'Server joined',
+            'removal_started' => 'Removal of a server started',
+            'removed' => 'Server removed',
             'rejoin_started' => 'Code for reconnecting created',
             'host_key_replaced' => 'Host key replaced by reconnecting',
             'join_started' => 'Code for adding a server created',

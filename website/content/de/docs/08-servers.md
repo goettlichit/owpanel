@@ -106,6 +106,14 @@ Ist ein Webseiten-Server verloren, etwa nach einem Defekt oder einer Neuinstalla
 
 Den Code gibt es nicht für den Panel-Server und nicht, solange eine Webseite auf oder von diesem Server umzieht. Nutze ihn nur auf der neuen Maschine: Die alte erreicht das Panel danach nicht mehr.
 
+### Server entfernen
+
+Ein Webseiten-Server ohne Webseiten und Datenbanken lässt sich unter **Server → (Server) → Server entfernen** aus dem Panel lösen. Gib zur Bestätigung den Namen des Servers ein. Das Panel entfernt dann seinen Schlüssel und seine sudo-Regeln vom Server, das Gateway vergisst ihn, und Aufgaben, Messwerte, Regeln und Sperrlisten verschwinden aus dem Panel. Der Server selbst läuft weiter.
+
+Mit dem Häkchen **Auch alle Sicherungen löschen** löscht der Server vorher alle Sicherungen in seinem Repository, und das Panel entfernt seinen Subaccount auf der Storage Box. Ohne Häkchen bleiben beide erhalten. Ist der Server nicht erreichbar, bestätigst du das zusätzlich; dann bleiben Schlüssel und sudo-Regeln auf dem Server, und die Daten der Sicherungen bleiben im Verzeichnis auf der Storage Box.
+
+Webseiten ziehst du vorher um oder löschst sie. Schlägt ein Schritt fehl, bleibt der Server mit dem Grund im Panel, und du kannst es noch einmal versuchen.
+
 ### Webseite auf einen anderen Server umziehen
 
 Unter **Webseiten → Webseite → Umziehen** wählst du den neuen Server; vorgeschlagen ist der mit der meisten Reserve. Das geht nur für Administratoren, wenn beide Server online sind und beide eine verbundene Sicherung haben. Eine gesperrte Webseite zieht nicht um.

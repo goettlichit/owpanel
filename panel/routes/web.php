@@ -25,6 +25,7 @@ use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerDnsController;
 use App\Http\Controllers\ServerFirewallController;
 use App\Http\Controllers\ServerJoinController;
+use App\Http\Controllers\ServerRemovalController;
 use App\Http\Controllers\ServerSnapshotController;
 use App\Http\Controllers\ServerSshController;
 use App\Http\Controllers\ServerTaskController;
@@ -326,6 +327,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/servers/join', [ServerJoinController::class, 'store'])->middleware('throttle:10,1')->name('servers.join.store');
         // A new machine in place of a lost server (E-210).
         Route::post('/servers/{server}/rejoin', [ServerJoinController::class, 'rejoin'])->middleware('throttle:10,1')->name('servers.rejoin');
+        // A website server without websites leaves the panel (E-213).
+        Route::post('/servers/{server}/remove', [ServerRemovalController::class, 'store'])->middleware('throttle:10,1')->name('servers.remove');
         Route::get('/servers/{server}', [ServerController::class, 'show'])->name('servers.show');
         Route::get('/servers/{server}/load', [ServerController::class, 'load'])->name('servers.load');
         Route::get('/servers/{server}/updates', [ServerController::class, 'updates'])->name('servers.updates');

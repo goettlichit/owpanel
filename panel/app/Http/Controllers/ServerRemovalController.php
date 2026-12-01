@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Server;
+use App\Servers\ServerRemoval;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * "Remove server" (E-213) on the page of a website server.
+ */
+class ServerRemovalController extends Controller
+{
+    public function store(Request $request, Server $server): RedirectResponse
+    {
+        Gate::authorize('create', Server::class);
+        Gate::authorize('view', $server);
+        abort_if($server->hostsPanel(), 404);
+
+        $refusal = ServerRemoval::refusal($server);
+        if ($refusal !== null) {
+            return back()->with('error', __('servers.remove.refused.'.$refusal));
+        }
+        if ($request->input('confirm') !== $server->name) {
+            throw ValidationException::withMessages(['confirm' => __('servers.remove.confirm_wrong', ['name' => $server->name])]);
+        }
+        // A server that answers is always detached; the switch only counts
+        // when it does not.
+        $offline = $server->onlineState() !== 'online';
+        if ($offline && ! $request->boolean('offline')) {
+            throw ValidationException::withMessages(['offline' => __('servers.remove.offline_required')]);
+        }
+
+        ServerRemoval::start($server, $request->user(), $request->boolean('backups'), $offline);
+
+        return redirect()->route('servers.show', $server)->with('status', __('servers.remove.started'));
+    }
+}

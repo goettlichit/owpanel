@@ -133,6 +133,7 @@ return [
         'site-backups' => 'Sicherungen auflisten',
         'firewall-rules' => 'Firewall-Regeln übertragen',
         'server-fail2ban' => 'fail2ban ändern',
+        'server-detach' => 'Server aus OWPanel lösen',
         'server-blocklist' => 'Sperrlisten übertragen',
         'site-backup-files' => 'Sicherung ansehen',
         'site-restore' => 'Webseite wiederherstellen',

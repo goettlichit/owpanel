@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Takes a website server out of OWPanel (E-213): optionally deletes all its
+# backups in its repository on the Storage Box, then removes the key of the
+# panel and its sudo rules, so the panel can no longer reach the server.
+# The panel runs it as the last thing on the server; the SSH connection it
+# runs in stays open until the result is sent. Refused on the panel server
+# and while a website is on the server. Repeatable.
+#
+#   server-detach [--backups]
+#
+# Output: {"ok":true,"script":"server-detach","backups_removed":<n>}
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/firewall.sh
+source /opt/owpanel/lib/firewall.sh
+# shellcheck source=server/lib/backup.sh
+source /opt/owpanel/lib/backup.sh
+
+# Tests point these elsewhere; sudo drops them.
+OWP_SITES_ROOT="${OWP_SITES_ROOT:-/var/www}"
+OWP_DETACH_SUDOERS="${OWP_DETACH_SUDOERS:-/etc/sudoers.d/owpanel-agent}"
+OWP_DETACH_KEYS="${OWP_DETACH_KEYS:-${OWP_AGENT_HOME}/.ssh/authorized_keys}"
+
+usage() {
+  owp_die "invalid_arguments" "usage: server-detach [--backups]"
+}
+
+# A website directory as server-status counts it.
+has_sites() {
+  local dir
+  for dir in "${OWP_SITES_ROOT}"/ow*; do
+    [[ -d "$dir" && ! -L "$dir" ]] || continue
+    owp_valid_site_user "${dir##*/}" || continue
+    ! owp_reserved_site_user "${dir##*/}" || continue
+    return 0
+  done
+  return 1
+}
+
+# Deletes every backup in the repository of this server and the access to
+# it. Prints the number of backups removed.
+forget_all() {
+  local ids
+  owp_tmpdir
+  owp_restic snapshots --json >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" \
+    || owp_die "backup_failed" "the backups could not be listed"
+  mapfile -t ids < <({ grep -o '"id":"[0-9a-f]\{64\}"' "${OWP_TMPDIR}/snapshots.json" || true; } | sed 's/"id":"\([0-9a-f]*\)"/\1/')
+  if ((${#ids[@]} > 0)); then
+    owp_restic forget --quiet --prune "${ids[@]}" >/dev/null 2>"${OWP_TMPDIR}/restic.err" \
+      || owp_die "backup_failed" "the backups could not be deleted"
+  fi
+  printf '%s' "${#ids[@]}"
+}
+
+main() {
+  local backups=0 removed=0
+  owp_init "server-detach"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --backups)
+        backups=1
+        shift
+        ;;
+      *) usage ;;
+    esac
+  done
+  owp_require_root
+  owp_check_os
+  owp_lock 600
+  [[ "$(owp_role_value ROLE)" == web ]] \
+    || owp_die "not_a_website_server" "only a website server can be taken out of OWPanel"
+  ! has_sites || owp_die "server_has_sites" "websites are still on this server"
+
+  if [[ "$backups" -eq 1 ]] && owp_backup_configured; then
+    owp_require_backup
+    removed="$(forget_all)"
+    owp_log "${removed} backups deleted"
+    rm -rf -- "$OWP_BACKUP_DIR"
+    owp_log "access to the backup target removed"
+  fi
+
+  # The connection of the panel stays open until it has the result; new
+  # ones are refused from here on.
+  rm -f -- "$OWP_DETACH_SUDOERS"
+  if [[ -f "$OWP_DETACH_KEYS" ]]; then
+    : >"$OWP_DETACH_KEYS"
+  fi
+  owp_log "key and sudo rules of the panel removed"
+  owp_result_ok "\"backups_removed\":${removed}"
+}
+
+main "$@"

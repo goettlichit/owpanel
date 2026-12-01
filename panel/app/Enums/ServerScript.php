@@ -53,6 +53,7 @@ enum ServerScript: string
     case PanelBackupFiles = 'panel-backup-files';
     case ServerFail2ban = 'server-fail2ban';
     case ServerBlocklist = 'server-blocklist';
+    case ServerDetach = 'server-detach';
 
     public const DIRECTORY = '/opt/owpanel/bin';
 
@@ -102,6 +103,8 @@ enum ServerScript: string
             self::SiteSuspend, self::SiteUnsuspend => 120,
             // One route and a systemd unit on the panel server (E-206).
             self::GatewayIpv6 => 60,
+            // Deleting all backups of a server prunes its repository (E-213).
+            self::ServerDetach => 1800,
             // du over all websites on a server without quotas (E-126).
             self::SiteUsage => 600,
             // Counts files and the rows of every table of a website (5.1b).
