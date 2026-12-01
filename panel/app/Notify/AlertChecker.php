@@ -77,10 +77,13 @@ final class AlertChecker
         $params = ['server' => $server->name];
 
         $state = $server->onlineState();
+        // The websites the outage takes down (E-168): those on the server;
+        // for the panel server all of them, because it is their gateway.
+        $sites = $server->hostsPanel() ? Site::count() : $server->sites()->count();
         $this->apply(
             NotificationEvent::ServerOffline, "server_offline:{$id}",
             $state === 'unknown' ? null : $state === 'offline',
-            $params, route('servers.show', $server),
+            $params + ['sites' => $sites], route('servers.show', $server),
         );
 
         // State values from an offline server are old; they wait.

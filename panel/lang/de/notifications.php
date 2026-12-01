@@ -41,7 +41,7 @@ return [
             'label' => 'Server nicht erreichbar',
             'hint' => 'Die minütliche Prüfung erreicht den Server seit drei Minuten nicht',
             'raised' => ':server ist nicht erreichbar',
-            'raised_body' => 'Das Panel erreicht den Server seit einigen Minuten nicht.',
+            'raised_body' => 'Das Panel erreicht den Server seit einigen Minuten nicht. Betroffene Webseiten: :sites.',
             'resolved' => ':server ist wieder erreichbar',
             'resolved_body' => 'Die Prüfung erreicht den Server wieder.',
         ],
