@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Fixed
+- After restoring the panel, the websites on other servers are set up at the new gateway right away, and the own IPv6 of the websites is set up again.
+
 ## [0.7.0] - 2026-11-30
 
 Update from 0.6.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.

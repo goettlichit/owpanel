@@ -857,9 +857,19 @@ reconnect_backups() {
 
 # On an update or repair, the configuration of every website is written
 # again, so new templates reach websites created before (E-171). Tasks in
-# the queue; a website whose files are missing is left out.
+# the queue; a website whose files are missing is left out. After a restore
+# the new gateway gets the websites of the other servers (E-211); those of
+# this server are rebuilt from their backups.
 refresh_sites() {
-  [[ "$FIRST_RUN" -eq 0 ]] && ! restoring || return 0
+  if restoring; then
+    if artisan owpanel:refresh-sites --other-servers >/dev/null; then
+      ok "Gateway for the websites on other servers queued; each one shows under Server -> Tasks"
+    else
+      owp_warn "the websites on other servers were not set up at the gateway; run the installer again"
+    fi
+    return 0
+  fi
+  [[ "$FIRST_RUN" -eq 0 ]] || return 0
   if artisan owpanel:refresh-sites >/dev/null; then
     ok "Configuration of the websites queued; each one shows under Server -> Tasks"
   else
