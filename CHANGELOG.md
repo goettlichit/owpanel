@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- "Reconnect server" on the server page: after a total loss, a newly installed machine takes over the server with a new host key, keeping its websites and backup target; the websites are then rebuilt from their backups.
+
 ## [0.7.0] - 2026-11-30
 
 Update from 0.6.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.

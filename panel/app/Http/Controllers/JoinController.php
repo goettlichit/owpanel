@@ -87,17 +87,22 @@ class JoinController extends Controller
         // is taken.
         $hostKey = HostKey::normalize($data['host_key']);
         $again = Server::where('name', $token->name)->first();
-        abort_if($again !== null && ($again->hostsPanel() || ! hash_equals((string) $again->host_key, $hostKey)), 409, 'other');
+        // A code from "Reconnect server" (E-210) belongs to one server and
+        // may replace its host key; any other code keeps it.
+        $replaces = $token->replace_key && $again !== null && $token->server_id === $again->getKey();
+        abort_if($token->replace_key && ! $replaces, 409, 'other');
+        abort_if($again !== null && ($again->hostsPanel() || (! $replaces && ! hash_equals((string) $again->host_key, $hostKey))), 409, 'other');
         $taken = Server::where(fn ($query) => $query->where('host', $data['private_ipv4'])->orWhere('private_ipv4', $data['private_ipv4']))
             ->when($again !== null, fn ($query) => $query->whereKeyNot($again->getKey()))->exists();
         abort_if($taken, 409, 'known');
 
-        $server = DB::transaction(function () use ($token, $data, $hostKey, $again) {
+        $server = DB::transaction(function () use ($token, $data, $hostKey, $again, $replaces) {
             // Used up first, so a second request with the same code fails.
             $used = ServerJoinToken::whereKey($token->getKey())->whereNull('used_at')->update(['used_at' => now()]);
             abort_if($used !== 1, 404);
 
             $server = $again ?? new Server;
+            $previousKey = $again?->host_key_fingerprint;
             $server->forceFill([
                 'name' => $token->name,
                 'host' => $data['private_ipv4'],
@@ -111,6 +116,9 @@ class JoinController extends Controller
             ])->save();
             $token->forceFill(['server_id' => $server->getKey()])->save();
             Audit::record('server.joined', $server, ['name' => $server->name, 'private_ipv4' => $server->private_ipv4, 'hostname' => $server->hostname, 'again' => $again !== null, 'backup' => $token->backup], $token->user);
+            if ($replaces && $previousKey !== $server->host_key_fingerprint) {
+                Audit::record('server.host_key_replaced', $server, ['previous' => $previousKey, 'new' => $server->host_key_fingerprint], $token->user);
+            }
             // Within the 60 seconds of the rollback (E-044).
             $confirmed = ServerTask::start($server, ScriptCall::firewallConfirm(), null);
             // The gateway's blocklists when it shares them (E-209).
