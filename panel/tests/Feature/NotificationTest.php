@@ -324,8 +324,14 @@ class NotificationTest extends TestCase
         $this->assertFalse(Notifier::isOpen("server_offline:{$server->id}"));
 
         $server->forceFill(['last_seen_at' => now()->subMinutes(10)])->save();
+        Site::factory()->count(2)->create(['server_id' => $server->id]);
+        Site::factory()->create();
         (new AlertChecker)->run();
         $this->assertTrue(Notifier::isOpen("server_offline:{$server->id}"));
+        // The message names the websites on the server (E-168).
+        $alert = Alert::firstWhere('key', "server_offline:{$server->id}");
+        $this->assertSame(2, $alert->data['params']['sites']);
+        $this->assertStringContainsString('Betroffene Webseiten: 2.', MessageText::body(['event' => 'server_offline', 'state' => 'raised', 'params' => $alert->data['params']]));
 
         $server->forceFill(['last_seen_at' => now()])->save();
         (new AlertChecker)->run();

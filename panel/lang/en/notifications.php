@@ -41,7 +41,7 @@ return [
             'label' => 'Server unreachable',
             'hint' => 'The check every minute has not reached the server for three minutes',
             'raised' => ':server is unreachable',
-            'raised_body' => 'The panel has not reached the server for a few minutes.',
+            'raised_body' => 'The panel has not reached the server for a few minutes. Websites affected: :sites.',
             'resolved' => ':server is reachable again',
             'resolved_body' => 'The check reaches the server again.',
         ],
