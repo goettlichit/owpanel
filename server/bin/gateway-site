@@ -69,13 +69,26 @@ ensure_backend() {
   owp_render "${TEMPLATES}/nginx/gateway-upstream.conf" "${OWP_TMPDIR}/upstream.conf" \
     "BACKEND=${id}" "ADDRESS=${address}" \
     || owp_die "nginx_config_invalid" "the upstream could not be written"
+  local changed=0
   if ! cmp -s "${OWP_TMPDIR}/backend.crt" "${BACKEND_CERTS}/${id}.crt"; then
+    [[ ! -f "${BACKEND_CERTS}/${id}.crt" ]] || cp -p "${BACKEND_CERTS}/${id}.crt" "${OWP_TMPDIR}/backend-old.crt"
     install -o root -g root -m 0644 "${OWP_TMPDIR}/backend.crt" "${BACKEND_CERTS}/${id}.crt"
     owp_log "certificate of backend ${id} pinned"
+    changed=1
   fi
   owp_apply_config "${OWP_TMPDIR}/upstream.conf" "${NGINX_UPSTREAMS}/${id}.conf" \
     0644 nginx reload -- nginx -t \
     || owp_die "nginx_config_invalid" "nginx rejected the upstream of backend ${id}"
+  # nginx reads the pinned certificate only when it loads its configuration:
+  # a new machine behind the same backend (E-210) has a new certificate at
+  # the same address, so the upstream above may be unchanged.
+  if ((changed)) && ! { nginx -t >/dev/null 2>&1 && owp_service_action nginx reload; }; then
+    if [[ -f "${OWP_TMPDIR}/backend-old.crt" ]]; then
+      install -o root -g root -m 0644 "${OWP_TMPDIR}/backend-old.crt" "${BACKEND_CERTS}/${id}.crt"
+    fi
+    owp_service_action nginx reload || owp_warn "nginx did not recover"
+    owp_die "nginx_config_invalid" "nginx did not take the new certificate of backend ${id}"
+  fi
 }
 
 # The page and snippet for suspended websites come with the scripts; the
