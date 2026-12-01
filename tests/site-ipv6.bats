@@ -48,4 +48,7 @@ setup() {
 @test "gateway-ipv6 is allowed for the agent and has its unit" {
   grep -q '/opt/owpanel/bin/gateway-ipv6' "${ROOT}/server/templates/sudoers/owpanel-agent"
   grep -q 'route replace local ${PREFIX}::/64 dev lo' "${ROOT}/server/templates/systemd/owpanel-site-ipv6.service"
+  # HTTP/3 answers from an own address only with ip_nonlocal_bind (E-212).
+  grep -q '^ExecStart=/usr/sbin/sysctl -q -w net.ipv6.ip_nonlocal_bind=1$' "${ROOT}/server/templates/systemd/owpanel-site-ipv6.service"
+  grep -q '^ExecStop=-/usr/sbin/sysctl -q -w net.ipv6.ip_nonlocal_bind=0$' "${ROOT}/server/templates/systemd/owpanel-site-ipv6.service"
 }

@@ -11,6 +11,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ### Fixed
 - After restoring the panel, the websites on other servers are set up at the new gateway right away, and the own IPv6 of the websites is set up again.
+- HTTP/3 now also answers at the own IPv6 address of a website.
 
 ## [0.7.0] - 2026-11-30
 

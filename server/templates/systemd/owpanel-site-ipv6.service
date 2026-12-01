@@ -2,6 +2,10 @@
 # The gateway takes every address of its IPv6 prefix (E-206): one local
 # route for the whole /64, so each website gets an own address without an
 # entry at the interface. Hetzner routes the /64 to the server.
+# QUIC answers from the wildcard socket with the address the visitor asked
+# for (IPV6_PKTINFO). The kernel takes such a source only from an address
+# at an interface, not from the local route, unless ip_nonlocal_bind is
+# set; without it HTTP/3 to an own address gets no answer (E-212).
 [Unit]
 Description=OWPanel addresses of the websites
 After=network-online.target
@@ -12,8 +16,10 @@ ConditionPathExists=/etc/owpanel/site-ipv6.env
 Type=oneshot
 RemainAfterExit=yes
 EnvironmentFile=/etc/owpanel/site-ipv6.env
+ExecStart=/usr/sbin/sysctl -q -w net.ipv6.ip_nonlocal_bind=1
 ExecStart=/usr/sbin/ip -6 route replace local ${PREFIX}::/64 dev lo
 ExecStop=-/usr/sbin/ip -6 route del local ${PREFIX}::/64 dev lo
+ExecStop=-/usr/sbin/sysctl -q -w net.ipv6.ip_nonlocal_bind=0
 
 [Install]
 WantedBy=multi-user.target
