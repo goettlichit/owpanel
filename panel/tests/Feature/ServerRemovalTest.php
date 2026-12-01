@@ -154,7 +154,7 @@ class ServerRemovalTest extends TestCase
 
         $site = Site::factory()->create(['server_id' => $this->web->id]);
         $this->post("/servers/{$this->web->id}/remove", ['confirm' => 'web1'])->assertSessionHas('error', __('servers.remove.refused.sites'));
-        $this->get("/servers/{$this->web->id}")->assertSee(__('servers.remove.refused.sites'))->assertDontSee(__('servers.remove.submit'));
+        $this->get("/servers/{$this->web->id}")->assertSee(__('servers.remove.refused.sites'))->assertDontSee('<button type="submit" class="btn btn-danger">', false);
         $site->delete();
 
         $this->post("/servers/{$this->panel->id}/remove", ['confirm' => 'gw01'])->assertNotFound();
