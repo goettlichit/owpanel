@@ -151,6 +151,7 @@ return [
         'backups_delete_failed' => 'Die Sicherungen der Webseite konnten nicht gelöscht werden. Ist die Storage Box erreichbar?',
         'ssh_connection_failed' => 'Keine SSH-Verbindung zum Server.',
         'ssh_connection_lost' => 'Die SSH-Verbindung brach während der Ausführung ab.',
+        'panel_restored' => 'Die Aufgabe war offen, als das Panel gesichert wurde, und wurde mit der Wiederherstellung beendet.',
         'host_key_mismatch' => 'Der Server zeigte einen anderen Host-Schlüssel als hinterlegt. Das Panel hat die Verbindung abgelehnt.',
         'ssh_login_failed' => 'Der Server hat den SSH-Schlüssel des Panels abgelehnt.',
         'ssh_key_missing' => 'Der private SSH-Schlüssel des Panels fehlt oder ist nicht lesbar.',
