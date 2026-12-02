@@ -104,6 +104,7 @@ return [
         'name' => 'Name',
         'ipv4' => 'Öffentliche IPv4',
         'ipv6' => 'Öffentliche IPv6',
+        'private_ipv4' => 'Private IPv4',
         'address' => 'SSH-Verbindung',
         'user' => 'Benutzer auf dem Server',
         'host_key' => 'Host-Schlüssel',
