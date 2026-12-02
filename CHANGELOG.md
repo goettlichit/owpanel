@@ -6,15 +6,17 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- "Remove server" on the page of a website server without websites: removes the panel's access on the server and the server from the panel, optionally with all its backups and its subaccount on the Storage Box.
+- "Reconnect server" on the server page: after a total loss, a newly installed machine takes over the server with a new host key, keeping its websites and backup target; the websites are then rebuilt from their backups.
+
 ### Changed
 - The notification "Server unreachable" names the number of websites affected; for the panel server, which is the gateway of all websites, all of them.
-
-### Added
-- "Reconnect server" on the server page: after a total loss, a newly installed machine takes over the server with a new host key, keeping its websites and backup target; the websites are then rebuilt from their backups.
 
 ### Fixed
 - After restoring the panel, the websites on other servers are set up at the new gateway right away, and the own IPv6 of the websites is set up again.
 - HTTP/3 now also answers at the own IPv6 address of a website.
+- After moving a website, its databases stayed assigned to the old server in the panel, so database actions went there. They now move with the website; the update corrects earlier moves.
 
 ## [0.7.0] - 2026-11-30
 

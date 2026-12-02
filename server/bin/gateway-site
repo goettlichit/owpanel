@@ -8,6 +8,7 @@
 #                [--previous-domain old.example.de] [--suspended]
 #                [--body <MB>] [--timeout <s>] [--ipv6 <address>]
 #   gateway-site --user ow10042 --remove
+#   gateway-site --backend-id <id> --remove-backend
 set -euo pipefail
 
 # --backend names the backend of the website's server (127.0.0.1 on the
@@ -19,7 +20,9 @@ set -euo pipefail
 # change (E-112) keeps the old site until the certificate for the new names
 # is there. --suspended answers with the suspension page (E-127, E-151).
 # --ipv6 also listens at the website's own address (E-206); the gateway
-# takes it through the route of gateway-ipv6.
+# takes it through the route of gateway-ipv6. --remove-backend removes the
+# upstream and the pinned certificate of a removed server (E-213), refused
+# while a website still uses it.
 
 # shellcheck source=server/lib/common.sh
 source /opt/owpanel/lib/common.sh
@@ -38,7 +41,7 @@ readonly MAX_CERT_BYTES=16384
 
 usage() {
   owp_die "invalid_arguments" \
-    "usage: gateway-site --domain <domain> --user <owNNNNN> --backend-id <id> --backend <IPv4> [--backend-cert] [--tls] [--www] [--previous-domain <domain>] [--suspended] [--body <MB>] [--timeout <s>] [--ipv6 <address>] | --user <owNNNNN> --remove"
+    "usage: gateway-site --domain <domain> --user <owNNNNN> --backend-id <id> --backend <IPv4> [--backend-cert] [--tls] [--www] [--previous-domain <domain>] [--suspended] [--body <MB>] [--timeout <s>] [--ipv6 <address>] | --user <owNNNNN> --remove | --backend-id <id> --remove-backend"
 }
 
 # No other site may answer to one of the names.
@@ -213,6 +216,21 @@ change_domain() {
   owp_die "certificate_failed" "Let's Encrypt did not issue a certificate for ${1}; the site stays at ${previous}"
 }
 
+# Removes upstream and pinned certificate of a backend (E-213). Repeatable.
+remove_backend() {
+  local id="$1"
+  if grep -rlqsF "owpanel_backend_${id};" "$NGINX_SITES"; then
+    owp_die "backend_in_use" "a website still uses backend ${id}"
+  fi
+  if [[ -f "${NGINX_UPSTREAMS}/${id}.conf" ]]; then
+    owp_remove_config "${NGINX_UPSTREAMS}/${id}.conf" nginx reload -- nginx -t \
+      || owp_die "nginx_config_invalid" "nginx rejected the configuration without backend ${id}"
+  fi
+  rm -f -- "${BACKEND_CERTS}/${id}.crt"
+  owp_log "backend ${id} removed"
+  owp_result_ok "\"backend\":\"${id}\",\"removed\":true"
+}
+
 # Removes the gateway part: configuration, certificate and logs. Repeatable.
 remove_site() {
   local user="$1"
@@ -231,7 +249,7 @@ remove_site() {
 }
 
 main() {
-  local domain="" user="" previous="" address="" cert_stdin=0 want_tls=0 www=0 remove=0
+  local domain="" user="" previous="" address="" cert_stdin=0 want_tls=0 www=0 remove=0 remove_backend=0
   local tls=false www_tls=false expires=null certified=0 cert
   local -a names=()
   BACKEND_ID=""
@@ -261,9 +279,20 @@ main() {
       --www) www=1; shift ;;
       --suspended) SUSPENDED=1; shift ;;
       --remove) remove=1; shift ;;
+      --remove-backend) remove_backend=1; shift ;;
       *) usage ;;
     esac
   done
+  if [[ "$remove_backend" -eq 1 ]]; then
+    [[ -n "$BACKEND_ID" && -z "$domain$user$previous$address$IPV6" && "$want_tls$www$SUSPENDED$cert_stdin$remove" == 00000 ]] \
+      || owp_die "invalid_arguments" "--remove-backend takes --backend-id only"
+    owp_valid_backend_id "$BACKEND_ID" || owp_die "invalid_arguments" "invalid backend id"
+    owp_require_root
+    owp_check_os
+    owp_lock 120
+    remove_backend "$BACKEND_ID"
+    return 0
+  fi
   [[ -n "$user" ]] || usage
   owp_valid_site_user "$user" || owp_die "invalid_user" "user must be ow10000 to ow59999"
   ! owp_reserved_site_user "$user" || owp_die "reserved_user" "${user} is reserved for the panel"

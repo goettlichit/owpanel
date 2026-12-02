@@ -201,6 +201,28 @@ final readonly class ScriptCall
         return new self(ServerScript::GatewayIpv6, $prefix === null ? ['--off'] : ['--prefix', $prefix]);
     }
 
+    /**
+     * Takes a website server out of OWPanel (E-213), with --backups also
+     * deleting all its backups.
+     */
+    public static function serverDetach(bool $backups): self
+    {
+        return new self(ServerScript::ServerDetach, $backups ? ['--backups'] : []);
+    }
+
+    /**
+     * Removes upstream and pinned certificate of a removed server at the
+     * gateway (E-213).
+     */
+    public static function gatewayRemoveBackend(string $backendId): self
+    {
+        if (preg_match('/^[0-9a-z]{1,40}$/', $backendId) !== 1) {
+            throw new InvalidArgumentException('Invalid backend id.');
+        }
+
+        return new self(ServerScript::GatewaySite, ['--backend-id', $backendId, '--remove-backend']);
+    }
+
     public static function panelArchiveFetch(): self
     {
         return new self(ServerScript::PanelUpdate, ['--fetch-archive']);

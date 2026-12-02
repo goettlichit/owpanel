@@ -106,6 +106,14 @@ If a website server is lost, for example after a failure or a reinstallation, se
 
 There is no such code for the panel server, nor while a website moves to or from this server. Use it on the new machine only: the old one no longer reaches the panel afterwards.
 
+### Remove a server
+
+A website server without websites and databases leaves the panel under **Server → (server) → Remove server**. Enter the name of the server to confirm. The panel then removes its key and its sudo rules from the server, the gateway forgets it, and tasks, metrics, rules and blocklists leave the panel. The server itself keeps running.
+
+With the tick **Also delete all backups**, the server first deletes all backups in its repository, and the panel removes its subaccount on the Storage Box. Without the tick, both stay. If the server is unreachable, confirm that as well; then the key and sudo rules stay on the server, and the data of the backups stays in the directory on the Storage Box.
+
+Move or delete the websites first. If a step fails, the server stays in the panel with the reason, and you can try again.
+
 ### Move a website to another server
 
 Under **Websites → website → Move** choose the new server; the one with the most reserve is suggested. Only administrators can move a website, and only when both servers are online and both have a connected backup. A suspended website does not move.

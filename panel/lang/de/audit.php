@@ -111,6 +111,8 @@ return [
             'task_started' => 'Serveraufgabe gestartet',
             'reboot_requested' => 'Neustart eines Servers angefordert',
             'joined' => 'Server eingebunden',
+            'removal_started' => 'Entfernen eines Servers gestartet',
+            'removed' => 'Server entfernt',
             'rejoin_started' => 'Code zum Neu-Einbinden erzeugt',
             'host_key_replaced' => 'Host-Schlüssel durch Neu-Einbinden ersetzt',
             'join_started' => 'Code zum Hinzufügen eines Servers erzeugt',

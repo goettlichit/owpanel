@@ -171,5 +171,57 @@
             </div>
         @endcan
 
+        {{-- A website server without websites leaves the panel (E-213). --}}
+        @if (! $server->hostsPanel())
+            @can('create', \App\Models\Server::class)
+                @php($removalRefusal = \App\Servers\ServerRemoval::refusal($server))
+                <div class="col-12">
+                    <form method="POST" action="{{ route('servers.remove', $server) }}" novalidate>
+                        @csrf
+                        <x-card :title="__('servers.remove.title')" tone="danger">
+                            <p class="text-secondary">{{ __('servers.remove.text') }}</p>
+                            @if ($server->removal_state === \App\Servers\ServerRemoval::RUNNING)
+                                <div class="alert alert-info mb-0">{{ __('servers.remove.running') }}</div>
+                            @else
+                                @if ($server->removal_state === \App\Servers\ServerRemoval::FAILED)
+                                    <div class="alert alert-danger">{{ __('servers.remove.failed') }} <code>{{ $server->removal_error }}</code></div>
+                                @endif
+                                @if ($removalRefusal !== null)
+                                    <div class="alert alert-warning mb-0">{{ __('servers.remove.refused.'.$removalRefusal) }}</div>
+                                @else
+                                    @if ($server->backupConfigured())
+                                        <label class="form-check">
+                                            <input type="hidden" name="backups" value="0">
+                                            <input type="checkbox" class="form-check-input" name="backups" value="1" @checked(old('backups') === '1')>
+                                            <span class="form-check-label">{{ __('servers.remove.backups', ['account' => $server->backup_account]) }}</span>
+                                            <span class="form-check-description">{{ __('servers.remove.backups_hint') }}</span>
+                                        </label>
+                                    @endif
+                                    @if ($server->onlineState() !== 'online')
+                                        <label class="form-check">
+                                            <input type="hidden" name="offline" value="0">
+                                            <input type="checkbox" @class(['form-check-input', 'is-invalid' => $errors->has('offline')]) name="offline" value="1">
+                                            <span class="form-check-label">{{ __('servers.remove.offline') }}</span>
+                                            <span class="form-check-description">{{ __('servers.remove.offline_hint') }}</span>
+                                            @error('offline')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                        </label>
+                                    @endif
+                                    <label class="form-label" for="remove-confirm">{{ __('servers.remove.confirm', ['name' => $server->name]) }}</label>
+                                    <input type="text" id="remove-confirm" name="confirm" autocomplete="off" spellcheck="false"
+                                        @class(['form-control', 'font-monospace', 'is-invalid' => $errors->has('confirm')])>
+                                    @error('confirm')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                @endif
+                            @endif
+                            @if ($removalRefusal === null && $server->removal_state !== \App\Servers\ServerRemoval::RUNNING)
+                                <x-slot:footer>
+                                    <button type="submit" class="btn btn-danger"><x-icon name="trash" class="me-1" />{{ __('servers.remove.submit') }}</button>
+                                </x-slot:footer>
+                            @endif
+                        </x-card>
+                    </form>
+                </div>
+            @endcan
+        @endif
+
     </div>
 </x-layouts.app>

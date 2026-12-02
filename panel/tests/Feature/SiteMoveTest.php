@@ -208,6 +208,8 @@ class SiteMoveTest extends TestCase
 
         $site = $this->site->fresh();
         $this->assertTrue($site->server->is($this->target));
+        // The databases moved with the website.
+        $this->assertSame($this->target->id, $this->database->fresh()->server_id);
         $this->assertSame(SiteMove::DONE, $site->move_state);
         $this->assertFalse($site->isMoving());
         $this->assertNull($site->move_source_id);
@@ -314,6 +316,7 @@ class SiteMoveTest extends TestCase
         $site->refresh();
         $this->assertSame(SiteMove::RETURNED, $site->move_state);
         $this->assertTrue($site->server->is($this->panel));
+        $this->assertSame($this->panel->id, $this->database->fresh()->server_id);
         $this->assertFalse($site->isMoving());
     }
 
