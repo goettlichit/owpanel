@@ -123,6 +123,9 @@
                     <dt class="col-sm-5">{{ __('servers.connection.ipv6') }}</dt>
                     <dd class="col-sm-7">{{ $server->public_ipv6 ?? '–' }}</dd>
 
+                    <dt class="col-sm-5">{{ __('servers.connection.private_ipv4') }}</dt>
+                    <dd class="col-sm-7">{{ $server->private_ipv4 ?? '–' }}</dd>
+
                     <dt class="col-sm-5">{{ __('servers.connection.address') }}</dt>
                     <dd class="col-sm-7">{{ $server->address }}</dd>
 

@@ -178,6 +178,9 @@ class ServerTest extends TestCase
         $admin = User::factory()->admin()->withTwoFactor()->create();
         $this->actingAs($admin)->get('/servers')->assertSee('203.0.113.10')->assertSee('2001:db8::10');
         $this->actingAs($admin)->get("/servers/{$server->id}")->assertSee('203.0.113.10')->assertSee('127.0.0.1');
+        // The private address, too, once the status check knows it.
+        $server->forceFill(['private_ipv4' => '10.0.0.7'])->save();
+        $this->get("/servers/{$server->id}")->assertSee(__('servers.connection.private_ipv4'))->assertSee('10.0.0.7');
 
         $this->artisan('owpanel:add-server', [...$options, '--public-ipv4' => '2001:db8::10'])->assertFailed();
         unlink($file);

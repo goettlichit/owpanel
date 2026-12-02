@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Changed
+- The connection card of a server also shows its private IPv4 address.
+
 ## [0.8.0] - 2026-12-02
 
 Update from 0.7.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
