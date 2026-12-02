@@ -223,6 +223,15 @@ final readonly class ScriptCall
         return new self(ServerScript::GatewaySite, ['--backend-id', $backendId, '--remove-backend']);
     }
 
+    /**
+     * What the websites left on the server, for the daily comparison
+     * (E-214). Only reads.
+     */
+    public static function serverInventory(): self
+    {
+        return new self(ServerScript::ServerInventory, []);
+    }
+
     public static function panelArchiveFetch(): self
     {
         return new self(ServerScript::PanelUpdate, ['--fetch-archive']);

@@ -54,6 +54,7 @@ enum ServerScript: string
     case ServerFail2ban = 'server-fail2ban';
     case ServerBlocklist = 'server-blocklist';
     case ServerDetach = 'server-detach';
+    case ServerInventory = 'server-inventory';
 
     public const DIRECTORY = '/opt/owpanel/bin';
 
@@ -111,7 +112,7 @@ enum ServerScript: string
             self::SiteInventory => 600,
             self::SiteQuota => 30,
             // Read only; apt may need a moment to simulate the upgrade.
-            self::ServerUpdates, self::SiteCertificates => 120,
+            self::ServerUpdates, self::SiteCertificates, self::ServerInventory => 120,
             // Returns at once, the reboot follows 15 seconds later.
             self::ServerReboot, self::ServerSsh => 60,
             // apt-get dist-upgrade, plus up to 10 minutes waiting for the apt lock (E-154).

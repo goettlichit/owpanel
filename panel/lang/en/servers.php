@@ -31,6 +31,21 @@ return [
         'after' => 'Then Server → Backups lists the missing websites, and "Rebuild from backups" brings them back. The panel sets up the access to the Storage Box again while the server joins; the rebuild restores firewall rules and fail2ban exceptions.',
         'moving' => 'A website is moving to or from this server. Wait until the move is finished.',
     ],
+    'leftovers' => [
+        'title' => 'Unknown leftovers on the server',
+        'text' => 'The daily comparison found things on this server that belong to no website or database in the panel, for example after an interrupted move or deletion.',
+        'hint' => 'The panel does not delete them itself. Check them over SSH and remove them by hand if they are no longer needed; the next comparison then takes the notice back.',
+        'checked' => 'Last compared:',
+        'kinds' => [
+            'sites' => 'Website directories in /var/www',
+            'users' => 'Linux users',
+            'backends' => 'nginx configurations (backend)',
+            'pools' => 'PHP-FPM pools',
+            'databases' => 'Databases',
+            'gateways' => 'nginx configurations at the gateway',
+            'upstreams' => 'Upstreams at the gateway (server ID)',
+        ],
+    ],
     'remove' => [
         'title' => 'Remove server',
         'text' => 'Takes this server out of the panel: the panel removes its key and its sudo rules from the server, the gateway forgets it, and all tasks, metrics, rules and blocklists of the server leave the panel. The server itself keeps running; Hetzner snapshots stay in the Hetzner Console. Websites and databases must be moved or deleted first.',

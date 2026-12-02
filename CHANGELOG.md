@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- A daily comparison finds website directories, users, configurations and databases on a server that belong to no website in the panel, for example after an interrupted move or deletion, and reports them on the server page and as a notification.
+
 ### Changed
 - The connection card of a server also shows its private IPv4 address.
 

@@ -78,6 +78,14 @@ class MaintenanceCheck
         if (is_array($certificates)) {
             $this->storeCertificates($server, $certificates);
         }
+
+        // Once a day: what the server has that the panel does not know (E-214).
+        if (Leftovers::isDue($server) && ! Leftovers::busy($server)) {
+            $inventory = $this->call($server, ScriptCall::serverInventory());
+            if (is_array($inventory)) {
+                Leftovers::store($server, $inventory);
+            }
+        }
     }
 
     /**

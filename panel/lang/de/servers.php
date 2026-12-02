@@ -31,6 +31,21 @@ return [
         'after' => 'Danach findest du unter Server → Backups die fehlenden Webseiten und baust sie mit „Aus Sicherungen neu aufbauen“ wieder auf. Den Zugang zur Storage Box richtet das Panel schon beim Einbinden wieder ein, Firewall-Regeln und fail2ban-Ausnahmen setzt der Neuaufbau.',
         'moving' => 'Eine Webseite zieht gerade auf oder von diesem Server um. Warte, bis der Umzug abgeschlossen ist.',
     ],
+    'leftovers' => [
+        'title' => 'Unbekannte Reste auf dem Server',
+        'text' => 'Der tägliche Abgleich hat auf diesem Server Dinge gefunden, die zu keiner Webseite oder Datenbank im Panel gehören, etwa nach einem abgebrochenen Umzug oder Löschen.',
+        'hint' => 'Das Panel löscht sie nicht selbst. Prüfe sie per SSH und entferne sie von Hand, wenn sie nicht mehr gebraucht werden; der nächste Abgleich nimmt den Hinweis dann zurück.',
+        'checked' => 'Zuletzt abgeglichen:',
+        'kinds' => [
+            'sites' => 'Webseiten-Verzeichnisse in /var/www',
+            'users' => 'Linux-Benutzer',
+            'backends' => 'nginx-Konfigurationen (Backend)',
+            'pools' => 'PHP-FPM-Pools',
+            'databases' => 'Datenbanken',
+            'gateways' => 'nginx-Konfigurationen am Gateway',
+            'upstreams' => 'Upstreams am Gateway (Server-ID)',
+        ],
+    ],
     'remove' => [
         'title' => 'Server entfernen',
         'text' => 'Löst diesen Server vom Panel: Das Panel entfernt seinen Schlüssel und seine sudo-Regeln vom Server, das Gateway vergisst ihn, und alle Aufgaben, Messwerte, Regeln und Sperrlisten des Servers verschwinden aus dem Panel. Der Server selbst läuft weiter, Hetzner-Snapshots bleiben in der Hetzner Console. Webseiten und Datenbanken müssen vorher umgezogen oder gelöscht sein.',

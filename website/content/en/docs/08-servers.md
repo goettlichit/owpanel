@@ -106,6 +106,10 @@ If a website server is lost, for example after a failure or a reinstallation, se
 
 There is no such code for the panel server, nor while a website moves to or from this server. Use it on the new machine only: the old one no longer reaches the panel afterwards.
 
+### Unknown leftovers
+
+Once a day the panel compares every server with its websites and databases. If it finds website directories, Linux users, nginx or PHP configurations or databases that belong to no website in the panel, for example after an interrupted move or deletion, the page of the server shows the card **Unknown leftovers on the server**, and you get the notification "Unknown leftovers on a server". The panel does not delete them itself: check them over SSH and remove them by hand; the next comparison takes the notice back.
+
 ### Remove a server
 
 A website server without websites and databases leaves the panel under **Server → (server) → Remove server**. Enter the name of the server to confirm. The panel then removes its key and its sudo rules from the server, the gateway forgets it, and tasks, metrics, rules and blocklists leave the panel. The server itself keeps running.

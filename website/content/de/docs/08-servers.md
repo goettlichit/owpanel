@@ -106,6 +106,10 @@ Ist ein Webseiten-Server verloren, etwa nach einem Defekt oder einer Neuinstalla
 
 Den Code gibt es nicht für den Panel-Server und nicht, solange eine Webseite auf oder von diesem Server umzieht. Nutze ihn nur auf der neuen Maschine: Die alte erreicht das Panel danach nicht mehr.
 
+### Unbekannte Reste
+
+Einmal am Tag gleicht das Panel jeden Server mit seinen Webseiten und Datenbanken ab. Findet es Webseiten-Verzeichnisse, Linux-Benutzer, nginx- oder PHP-Konfigurationen oder Datenbanken, die zu keiner Webseite im Panel gehören, etwa nach einem abgebrochenen Umzug oder Löschen, zeigt die Seite des Servers die Karte **Unbekannte Reste auf dem Server**, und du bekommst die Benachrichtigung „Unbekannte Reste auf einem Server“. Das Panel löscht sie nicht selbst: Prüfe sie per SSH und entferne sie von Hand; der nächste Abgleich nimmt den Hinweis zurück.
+
 ### Server entfernen
 
 Ein Webseiten-Server ohne Webseiten und Datenbanken lässt sich unter **Server → (Server) → Server entfernen** aus dem Panel lösen. Gib zur Bestätigung den Namen des Servers ein. Das Panel entfernt dann seinen Schlüssel und seine sudo-Regeln vom Server, das Gateway vergisst ihn, und Aufgaben, Messwerte, Regeln und Sperrlisten verschwinden aus dem Panel. Der Server selbst läuft weiter.

@@ -8,10 +8,13 @@ use App\Enums\TaskStatus;
 use App\Livewire\UpdatesChecked;
 use App\Models\AuditLog;
 use App\Models\Customer;
+use App\Models\Database;
 use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\Site;
 use App\Models\User;
+use App\Notify\AlertChecker;
+use App\Notify\Notifier;
 use App\Servers\MaintenanceCheck;
 use App\Servers\ScriptRunner;
 use App\Servers\StatusCheck;
@@ -96,7 +99,7 @@ class MaintenanceTest extends TestCase
 
         $this->artisan('owpanel:check-servers')->assertSuccessful();
 
-        $this->assertSame(['server-status', 'server-updates', 'site-certificates'], $runner->scripts());
+        $this->assertSame(['server-status', 'server-updates', 'site-certificates', 'server-inventory'], $runner->scripts());
         $server->refresh();
         $this->assertSame('security', $server->updateState());
         $this->assertSame(3, $server->pendingUpdates());
@@ -178,6 +181,63 @@ class MaintenanceTest extends TestCase
 
         $this->assertSame(['issued' => null, 'issuer' => null, 'key' => null, 'renewal' => false, 'domains' => []], $site->fresh()->certificate);
         $this->assertNull($server->fresh()->certificate_renewal_next);
+    }
+
+    /**
+     * Once a day the panel compares the server with what it knows and
+     * reports the rest (E-214); a website in a move counts as known on both
+     * servers, and an answer from the server is only trusted in its shape.
+     */
+    public function test_the_daily_comparison_reports_unknown_leftovers(): void
+    {
+        $panel = Server::factory()->panel()->create(['name' => 'gw01']);
+        $server = Server::factory()->create(['name' => 'web1']);
+        $site = Site::factory()->create(['server_id' => $server->id, 'system_user' => 'ow38217']);
+        Database::factory()->create(['site_id' => $site->id, 'name' => 'ow38217_shop']);
+        $moving = Site::factory()->create(['server_id' => $panel->id, 'system_user' => 'ow41234', 'move_target_id' => $server->id, 'move_state' => 'preparing']);
+        Database::factory()->create(['site_id' => $moving->id, 'name' => 'ow41234_blog']);
+        $inventory = [
+            'sites' => ['ow38217', 'ow41234', 'ow55555', '../etc'], 'users' => ['ow38217', 'ow55555', 'ow10000'],
+            'backends' => ['ow38217'], 'pools' => ['ow41234'],
+            'databases' => ['ow38217_shop', 'ow41234_blog', 'ow55555_old'], 'gateways' => [], 'upstreams' => [],
+        ];
+        $runner = $this->runner([
+            'server-status' => self::statusAnswer(), 'server-updates' => self::updatesAnswer(),
+            'site-certificates' => ['certificates' => [], 'renewal_timer' => true],
+            'server-inventory' => $inventory,
+        ]);
+        $panel->forceFill(['updates_checked_at' => now(), 'leftovers_checked_at' => now()->addYear()])->save();
+
+        $this->artisan('owpanel:check-servers')->assertSuccessful();
+
+        $server->refresh();
+        $this->assertSame(['sites' => ['ow55555'], 'users' => ['ow55555'], 'databases' => ['ow55555_old']], $server->leftovers);
+        $this->assertSame(1, collect($runner->scripts())->filter(fn ($s) => $s === 'server-inventory')->count());
+        (new AlertChecker)->run();
+        $this->assertTrue(Notifier::isOpen("server_leftovers:{$server->id}"));
+        $this->actingAs($this->admin())->get("/servers/{$server->id}")
+            ->assertSee(__('servers.leftovers.title'))->assertSee('ow55555_old')->assertDontSee('ow38217_shop');
+
+        // Not again within a day, and never while tasks are open.
+        $this->travel(2)->hours();
+        $this->artisan('owpanel:check-servers')->assertSuccessful();
+        $this->assertSame(1, collect($runner->scripts())->filter(fn ($s) => $s === 'server-inventory')->count());
+        $this->travel(23)->hours();
+        $task = ServerTask::factory()->create(['server_id' => $server->id, 'status' => TaskStatus::Running->value]);
+        $this->artisan('owpanel:check-servers')->assertSuccessful();
+        $this->assertSame(1, collect($runner->scripts())->filter(fn ($s) => $s === 'server-inventory')->count());
+
+        // Cleaned up by hand: the next comparison takes the notice back.
+        $task->delete();
+        $runner->answers['server-inventory'] = ['sites' => ['ow38217'], 'databases' => ['ow38217_shop']] + $inventory;
+        $runner->answers['server-inventory']['users'] = ['ow38217'];
+        $runner->answers['server-inventory']['sites'] = ['ow38217'];
+        $runner->answers['server-inventory']['databases'] = ['ow38217_shop'];
+        $this->travel(2)->hours();
+        $this->artisan('owpanel:check-servers')->assertSuccessful();
+        $this->assertSame([], $server->fresh()->leftovers);
+        (new AlertChecker)->run();
+        $this->assertFalse(Notifier::isOpen("server_leftovers:{$server->id}"));
     }
 
     public function test_the_panel_remembers_since_when_updates_wait(): void

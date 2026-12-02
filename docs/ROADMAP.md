@@ -225,6 +225,7 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [x] Reihenfolge nach 0.6.0 (Absprache vom 2026-11-29), Punkte 1 und 2 in 0.7.0: 1. eine IPv6 je Website (E-206), 2. Log des Gateways je Website (E-208); dazu Zertifikatsangaben (E-207) und Sperrlisten des Gateways für alle Server (E-209)
 - [x] Wiederherstellung des Panels mit mehreren Servern: Gateway der anderen Websites, eigene IPv6, Anleitung (E-211); getestet am 2026-12-01
 - [x] Reihenfolge nach 0.7.0, in 0.8.0: Server neu einbinden (E-210), Wiederherstellung mit mehreren Servern (E-211), HTTP/3 über die eigene IPv6 (E-212), Server entfernen (E-213); getestet mit testvm/testvm-web
+- [ ] Täglicher Abgleich auf unbekannte Reste je Server (E-214, PR offen)
 - [ ] Als Nächstes: Server nur beobachten (E-189), zusammenhängende Multi-Server-Anleitung
 - [x] Eine IPv6 je Website aus Präfix und festem Teil, ein- und ausschaltbar unter System → Gateway, AAAA in Hetzner-Zonen automatisch (E-162, E-206)
 - [x] Übersicht: Server-Kachel nach Rolle gegliedert wie die Server-Liste
