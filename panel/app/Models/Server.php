@@ -88,6 +88,8 @@ class Server extends Model
             'updates_checked_at' => 'datetime',
             'certificate_renewal' => 'boolean',
             'blocklists_shared' => 'boolean',
+            'leftovers' => 'array',
+            'leftovers_checked_at' => 'datetime',
             'certificate_renewal_next' => 'datetime',
             'panel_certificate_expires_at' => 'datetime',
             'hetzner_server_id' => 'integer',

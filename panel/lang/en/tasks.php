@@ -133,6 +133,7 @@ return [
         'site-backups' => 'List backups',
         'firewall-rules' => 'Send firewall rules',
         'server-fail2ban' => 'Change fail2ban',
+        'server-inventory' => 'Look for leftovers on the server',
         'server-detach' => 'Take the server out of OWPanel',
         'server-blocklist' => 'Send blocklists',
         'site-backup-files' => 'View a backup',

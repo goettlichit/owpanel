@@ -201,6 +201,14 @@ return [
             'raised' => ':task on :server failed',
             'raised_body' => ':site :error',
         ],
+        'server_leftovers' => [
+            'label' => 'Unknown leftovers on a server',
+            'hint' => 'Daily comparison: directories, users, configurations or databases the panel does not know',
+            'raised' => 'Unknown leftovers on :server',
+            'raised_body' => 'The daily comparison found :count entries that belong to no website in the panel. Details on the page of the server.',
+            'resolved' => 'No unknown leftovers on :server any more',
+            'resolved_body' => 'The comparison finds nothing unknown any more.',
+        ],
         'move_finished' => [
             'label' => 'Website move ended',
             'hint' => 'Moved, back on the old server or old state kept',

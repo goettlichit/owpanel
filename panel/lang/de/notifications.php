@@ -201,6 +201,14 @@ return [
             'raised' => ':task auf :server fehlgeschlagen',
             'raised_body' => ':site :error',
         ],
+        'server_leftovers' => [
+            'label' => 'Unbekannte Reste auf einem Server',
+            'hint' => 'Täglicher Abgleich: Verzeichnisse, Benutzer, Konfigurationen oder Datenbanken, die das Panel nicht kennt',
+            'raised' => 'Unbekannte Reste auf :server',
+            'raised_body' => 'Der tägliche Abgleich hat :count Einträge gefunden, die zu keiner Webseite im Panel gehören. Details auf der Seite des Servers.',
+            'resolved' => 'Keine unbekannten Reste mehr auf :server',
+            'resolved_body' => 'Der Abgleich findet nichts Unbekanntes mehr.',
+        ],
         'move_finished' => [
             'label' => 'Umzug einer Webseite beendet',
             'hint' => 'Umgezogen, zurück auf dem alten Server oder alter Stand behalten',

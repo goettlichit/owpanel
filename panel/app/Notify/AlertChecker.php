@@ -13,6 +13,7 @@ use App\Models\Server;
 use App\Models\ServerSnapshot;
 use App\Models\ServerTask;
 use App\Models\Site;
+use App\Servers\Leftovers;
 use App\Support\Heartbeat;
 use App\Support\PanelRelease;
 use App\Support\Units;
@@ -88,6 +89,13 @@ final class AlertChecker
 
         // State values from an offline server are old; they wait.
         $online = $state === 'online';
+
+        // Unknown leftovers from the daily comparison (E-214).
+        if ($server->leftovers_checked_at !== null) {
+            $leftovers = Leftovers::count($server);
+            $this->apply(NotificationEvent::ServerLeftovers, "server_leftovers:{$id}", $leftovers > 0,
+                $params + ['count' => $leftovers], route('servers.show', $server));
+        }
         $this->apply(
             NotificationEvent::RebootRequired, "reboot_required:{$id}",
             $online ? $server->rebootRequired() : null,

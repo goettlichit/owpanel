@@ -8,6 +8,30 @@
     <x-update-notice :server="$server" :link="true" />
 
     <div class="row row-cards">
+        {{-- What the daily comparison found that the panel does not know (E-214). --}}
+        @if (\App\Servers\Leftovers::count($server) > 0)
+            <div class="col-12">
+                <x-card :title="__('servers.leftovers.title')" tone="warning">
+                    <p>{{ __('servers.leftovers.text') }}</p>
+                    <dl class="row mb-2">
+                        @foreach (\App\Servers\Leftovers::KINDS as $kind)
+                            @if (! empty($server->leftovers[$kind]))
+                                <dt class="col-sm-4">{{ __('servers.leftovers.kinds.'.$kind) }}</dt>
+                                <dd class="col-sm-8">
+                                    @foreach ($server->leftovers[$kind] as $name)
+                                        <code class="me-2">{{ $name }}</code>
+                                    @endforeach
+                                </dd>
+                            @endif
+                        @endforeach
+                    </dl>
+                    <div class="small text-secondary">
+                        {{ __('servers.leftovers.hint') }}
+                        {{ __('servers.leftovers.checked') }} <x-time :value="$server->leftovers_checked_at" />
+                    </div>
+                </x-card>
+            </div>
+        @endif
         <div class="col-lg-6">
             <x-card :title="__('servers.system.title')" class="h-100"
                 :accent="match ($server->onlineState()) { 'online' => 'green', 'offline' => 'red', default => 'blue' }">
