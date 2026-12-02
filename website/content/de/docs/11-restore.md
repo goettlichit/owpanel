@@ -42,6 +42,8 @@ Ist der Server des Panels verloren, holst du das Panel auf einem neuen Server au
 4. **Webseiten mit wiederherstellen:** Die Frage, ob er auch die Webseiten dieses Servers neu aufbauen soll, beantwortest du mit Ja. Sobald die Sicherungen verbunden sind, baut das Panel sie wie oben beschrieben auf.
 5. **Anmelden** mit deinem alten Konto und deiner alten Zwei-Faktor-App.
 
+Mit mehreren Servern hängst du den neuen Server an dasselbe private Netz, am besten mit derselben privaten Adresse wie der alte. Die Webseiten der anderen Server laufen währenddessen weiter; der Installer richtet ihr Gateway auf dem neuen Panel-Server selbst wieder ein. Mehr unter [Mehrere Server](docs:multi-server).
+
 Braucht der Server nach den Updates einen Neustart, wartet der Installer, bis die Webseiten fertig sind, und zeigt den Fortschritt alle 30 Sekunden. Mit Enter hörst du auf zu warten; der Neuaufbau läuft im Panel weiter.
 
 ::: info

@@ -42,6 +42,8 @@ If the panel's server is lost, you bring the panel back on a new server from its
 4. **Restore the websites too:** answer yes when it asks whether to rebuild the websites of this server as well. As soon as the backups are connected, the panel rebuilds them as described above.
 5. **Sign in** with your old account and your old two-factor app.
 
+With several servers, attach the new server to the same private network, ideally with the same private address as the old one. The websites of the other servers keep running meanwhile; the installer sets up their gateway on the new panel server by itself. More under [Several servers](docs:multi-server).
+
 If the server needs a restart after the updates, the installer waits until the websites are done and shows the progress every 30 seconds. Press Enter to stop waiting; the rebuild continues in the panel.
 
 ::: info
