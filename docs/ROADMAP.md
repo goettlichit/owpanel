@@ -224,7 +224,8 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [x] Reihenfolge nach 0.5.0 (Absprache vom 2026-11-27), Punkte 1 bis 3 in 0.6.0: 1. Sicherung der Website-Server (E-168, E-199), 2. Serverauswahl beim Anlegen (E-201), 3. Websites mit ihren Sicherungen umziehen (Meilenstein 5.1, E-202 bis E-204)
 - [x] Reihenfolge nach 0.6.0 (Absprache vom 2026-11-29), Punkte 1 und 2 in 0.7.0: 1. eine IPv6 je Website (E-206), 2. Log des Gateways je Website (E-208); dazu Zertifikatsangaben (E-207) und Sperrlisten des Gateways für alle Server (E-209)
 - [x] Wiederherstellung des Panels mit mehreren Servern: Gateway der anderen Websites, eigene IPv6, Anleitung (E-211); getestet am 2026-12-01
-- [ ] Reihenfolge nach 0.7.0: 1. Server entfernen, 2. Server nur beobachten (E-189); Neueinbindung nach Ausfall (E-210) und Wiederherstellung mit privatem Netz (E-211) sind erledigt
+- [x] Reihenfolge nach 0.7.0, in 0.8.0: Server neu einbinden (E-210), Wiederherstellung mit mehreren Servern (E-211), HTTP/3 über die eigene IPv6 (E-212), Server entfernen (E-213); getestet mit testvm/testvm-web
+- [ ] Als Nächstes: Server nur beobachten (E-189), zusammenhängende Multi-Server-Anleitung
 - [x] Eine IPv6 je Website aus Präfix und festem Teil, ein- und ausschaltbar unter System → Gateway, AAAA in Hetzner-Zonen automatisch (E-162, E-206)
 - [x] Übersicht: Server-Kachel nach Rolle gegliedert wie die Server-Liste
 - [x] Seite „Zertifikat“ mit Ausstellungsdatum, Aussteller, Schlüssel, Namen und Verlängerung (E-207)
@@ -247,7 +248,7 @@ Grundlage sind E-161 und E-168.
 - [x] Website auf einen anderen Server umziehen: aus der Sicherung statt per rsync (E-202, E-203), Datenbanken, kurze Pause, Ziel im Gateway umstellen; das DNS bleibt unverändert
 - [x] Sicherungen ziehen mit: `restic copy` auf dem Panel-Server über vorübergehende Subaccounts, die Quelle nur lesend (E-202); vorerst mit `owpanel:copy-site-backups`
 - [x] Umzug mit Vorkopie, kurzer Pause, Umschalten im Gateway, Prüfung und Entfernen des alten Stands (5.1b, E-203, E-204, PR #36, abgenommen am 2026-11-29)
-- [ ] Server entfernen, wahlweise mit seinen Sicherungen und seinem Subaccount (E-213, PR offen)
+- [x] Server entfernen, wahlweise mit seinen Sicherungen und seinem Subaccount (E-213)
 - [x] Ausfälle und abgelaufene Verbindungen behandeln: „Server neu einbinden“ mit neuem Token und bestätigtem neuen Host-Schlüssel, danach Neuaufbau (E-106, E-210)
 
 **Fertig, wenn:** Eine Website zieht ohne DNS-Änderung auf einen anderen Server um, und ihre alten Sicherungen lassen sich dort ansehen und wiederherstellen.

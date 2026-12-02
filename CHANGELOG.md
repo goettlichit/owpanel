@@ -6,6 +6,12 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-02
+
+Update from 0.7.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
+
+**Note:** if a website was moved to another server before, the update assigns its databases to that server again in the panel; until then, database actions of such a website went to its old server.
+
 ### Added
 - "Remove server" on the page of a website server without websites: removes the panel's access on the server and the server from the panel, optionally with all its backups and its subaccount on the Storage Box.
 - "Reconnect server" on the server page: after a total loss, a newly installed machine takes over the server with a new host key, keeping its websites and backup target; the websites are then rebuilt from their backups.
