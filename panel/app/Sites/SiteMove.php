@@ -357,6 +357,8 @@ final class SiteMove
             'www_tls' => ($gateway->result['www_tls'] ?? false) === true,
             'certificate_expires_at' => is_int($expires) && $expires > 0 ? Carbon::createFromTimestamp($expires) : $site->certificate_expires_at,
         ])->save();
+        // The databases answer where the website does from now on.
+        $site->databases()->update(['server_id' => $server->getKey()]);
         $site->unsetRelation('server')->unsetRelation('moveSource')->unsetRelation('moveTarget');
         self::report($site, ['switched_at' => now()->toIso8601String()]);
         Audit::record('site.moved', $site, ['domain' => $site->domain, 'from' => $previous, 'to' => $server->getKey()], $gateway->user);
