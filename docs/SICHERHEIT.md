@@ -111,14 +111,18 @@ Grundlage ist Entscheidung E-024.
 6. Weitere Server (E-166, E-196): Den Einmal-Code fragt `get-owpanel` im Terminal ab, er steht nie in Parametern; das Panel speichert nur seinen SHA-256 und zeigt ihn einmal. Der neue Server spricht das Panel über dessen Domain mit geprüftem Zertifikat an, aber über die private Adresse. Das Panel liefert Archiv, Signatur und seinen öffentlichen Schlüssel nur gegen einen gültigen Code, begrenzt die Anfragen und entwertet den Code beim Anmelden; danach gilt nur noch der gemeldete Host-Schlüssel. Die Signatur des Archivs prüft `get-owpanel` wie bei einem Release.
 7. Das Panel aktualisiert sich nur über `panel-update` (E-185): getaggte Releases von den GitHub-Releases des Projekts, nur neuere Versionen, geprüft mit Prüfsumme und Signatur durch root auf dem Server, bevor etwas entpackt wird. Das Panel nennt nur die Versionsnummer, nie eine Adresse oder Datei.
 
-## Multi-Server (geplant)
+## Multi-Server
 
-Grundlage sind E-161 bis E-168. Die Regeln gelten ab der Umsetzung in Meilenstein 5.
+Grundlage sind E-161 bis E-168, umgesetzt in Meilenstein 5 (Versionen 0.5 bis 0.8).
 
 1. Weitere Server hängen im privaten Hetzner-Netz des Panel-Servers. Das Panel steuert sie nur über die private Adresse. Hetzner trennt Netze verschiedener Projekte, verschlüsselt sie aber nicht; deshalb laufen über das Netz nur SSH und HTTPS vom Gateway, nie etwas im Klartext. Das Gateway prüft das Zertifikat jedes Website-Servers gegen das beim Einbinden gemeldete (E-186), so wie das Panel den SSH-Host-Schlüssel prüft. Das Backend eines Servers lauscht auf Port 8443 nur auf seiner privaten Adresse, auf einem einzelnen Server nur auf `127.0.0.1`, und nimmt nur TLS 1.3 an. Sein Schlüssel verlässt den Server nie; das Panel erfährt das Zertifikat über `server-status` auf dem geprüften SSH-Weg (E-195).
 2. Auf Website-Servern ist öffentlich nur Port 22 für SSH und SFTP offen. HTTP und alles andere nehmen sie nur aus dem privaten Subnetz an (`/etc/owpanel/role`, E-196); ein ungültiger Eintrag dort lässt die Firewall unverändert. Die Regeln für SSH und die automatische Rücknahme der Firewall gelten unverändert.
 3. Der NGINX eines Website-Servers übernimmt die Besucheradresse aus Kopfzeilen nur von der privaten Adresse des Gateways (`set_real_ip_from`), nie von anderen Absendern.
 4. Ein Panel steuert keine ändernden Aufgaben auf einem Server, dessen Skriptversion abweicht (E-167).
+5. Einen neuen Host-Schlüssel übernimmt das Panel nie still. Nach einem Totalverlust erzeugt ein Administrator unter „Server neu einbinden“ einen Einmal-Code, der nur für diesen einen Server gilt und nur dort den gepinnten Schlüssel ersetzen darf; jeder andere Code lehnt einen fremden Schlüssel ab. Das Audit-Log hält alten und neuen Fingerabdruck fest (E-210).
+6. „Server entfernen“ nimmt dem Panel den Zugang: `server-detach` löscht auf dem Server die sudo-Regeln und den Schlüssel des Panels, auf Wunsch vorher alle Sicherungen samt Zugangsdaten zur Storage Box; das Gateway entfernt Upstream und gepinntes Zertifikat. Das Entfernen verlangt den Namen des Servers als Bestätigung und ist gesperrt, solange Webseiten, Datenbanken, Umzüge oder offene Aufgaben am Server hängen (E-213).
+7. Für die eigene IPv6 je Website setzt das Gateway `net.ipv6.ip_nonlocal_bind = 1`, nur solange die eigenen Adressen eingeschaltet sind; sonst antwortet QUIC nicht von diesen Adressen (E-212). Auf Website-Servern gilt weiter `net.ipv4.ip_nonlocal_bind` für ihr Backend (E-196).
+8. Der tägliche Abgleich (E-214) liest nur und löscht nichts; was das Panel nicht kennt, meldet es dem Administrator. Namen aus der Antwort des Servers nimmt es nur im erwarteten Format an.
 
 ## Docker-Apps (geplant)
 

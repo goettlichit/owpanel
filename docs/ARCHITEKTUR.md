@@ -40,9 +40,9 @@ Damit das funktioniert, gelten von Anfang an diese Regeln:
 - Die Panel-Datenbank bleibt von Kundendatenbanken getrennt, auch wenn beide im selben MariaDB-Dienst liegen.
 - Die NGINX-Konfiguration des Panels liegt getrennt von denen der Websites.
 
-### Geplant: Panel-Server als Eingangstor
+### Panel-Server als Eingangstor
 
-Grundlage sind E-161 bis E-168; umgesetzt wird nach dem ersten Release (E-169).
+Grundlage sind E-161 bis E-168; umgesetzt in Meilenstein 5 und 5.1 (Versionen 0.5 bis 0.8).
 
 ```text
 Besucher ── HTTPS, HTTP/3 ──► Panel-Server (Gateway, Zertifikate, ACME)
@@ -54,7 +54,7 @@ Besucher ── HTTPS, HTTP/3 ──► Panel-Server (Gateway, Zertifikate, ACME
 Kunden ── SFTP (Port 22, Hostname des Servers) ──► Server 2, Server 3
 ```
 
-- Alle Domains zeigen auf die Eingangsadressen: eine gemeinsame IPv4 und je Website eine IPv6 aus einem Präfix (E-162). Zuerst sind das die Adressen des Panel-Servers, für ein zweites Gateway Floating IPs (E-164). Sie sind schon jetzt eine Einstellung unter System → Gateway, in der Oberfläche „Gateway-Adressen“ (`App\Gateway\Ingress`, leer = Adressen des Panel-Servers); die DNS-Prüfung der Websites nimmt ihr Soll von dort (E-193). Jede Website kann zusätzlich eine eigene IPv6 aus dem /64 des Gateways haben (`<Präfix>::<erste Ziffer>:<übrige vier Ziffern>` des Linux-Benutzers); das Gateway nimmt das ganze /64 über eine lokale Route an, ihr AAAA-Eintrag zeigt darauf (E-206).
+- Alle Domains zeigen auf die Eingangsadressen: eine gemeinsame IPv4 und je Website eine IPv6 aus einem Präfix (E-162). Zuerst sind das die Adressen des Panel-Servers, für ein zweites Gateway Floating IPs (E-164). Sie sind schon jetzt eine Einstellung unter System → Gateway, in der Oberfläche „Gateway-Adressen“ (`App\Gateway\Ingress`, leer = Adressen des Panel-Servers); die DNS-Prüfung der Websites nimmt ihr Soll von dort (E-193). Jede Website kann zusätzlich eine eigene IPv6 aus dem /64 des Gateways haben (`<Präfix>::<erste Ziffer>:<übrige vier Ziffern>` des Linux-Benutzers); das Gateway nimmt das ganze /64 über eine lokale Route an, ihr AAAA-Eintrag zeigt darauf (E-206). Damit QUIC von diesen Adressen antworten kann, setzt die Unit `owpanel-site-ipv6` dabei `net.ipv6.ip_nonlocal_bind` (E-212).
 - Das Gateway beendet TLS und QUIC und reicht jede Anfrage an „Server + Port“ weiter: an den NGINX der Website auf ihrem Server oder an eine Docker-App (E-163). Der NGINX auf dem Website-Server übernimmt die Besucheradresse nur vom Gateway (`set_real_ip_from`), damit Logs, Statistik und PHP die echte Adresse sehen.
 - Weitere Server kommen mit `bash get-owpanel --join <Panel-Domain> --via <private Adresse>` dazu (E-166, E-196), nur im selben privaten Hetzner-Netz. Das Panel steuert sie über die private Adresse. Öffentlich ist dort nur Port 22 für SSH und SFTP offen, alles andere nur aus dem privaten Subnetz. Ausgehend nutzen sie ihre eigene IPv4 und IPv6.
 - Websites liegen auf genau einem Server. Beim Anlegen schlägt das Panel den Server mit der meisten Reserve vor; ein Paket kann die erlaubten Server vorgeben (E-161). Ein Umzug baut die Website auf dem Ziel aus ihren kopierten Sicherungen auf, gleicht in einer kurzen Pause die letzten Änderungen ab und ändert dann nur das Ziel im Gateway (Meilenstein 5.1, E-202, E-203).
@@ -157,6 +157,32 @@ Umgesetzt mit E-196 nach E-166 und E-167.
 5. Er meldet über `/join/register` Hostname, private und öffentliche Adressen, SSH-Port, Host-Schlüssel und Backend-Zertifikat.
 6. Das Panel entwertet den Code, legt den Server mit der privaten Adresse und dem gepinnten Host-Schlüssel an und bestätigt die Firewall (E-044) über SSH; der Installer wartet darauf.
 7. Hat der Panel-Server eine Sicherung und war das Häkchen gesetzt, übernimmt der Server deren Ziel und Zeitplan, und `backup-setup` legt nach der Firewall-Bestätigung seinen eigenen Subaccount an (E-168, E-199).
+8. Teilt das Gateway seine Sperrlisten, lädt der neue Server sie nach der Firewall-Bestätigung (E-209).
+
+## Ablauf: Website umziehen
+
+Umgesetzt mit E-202 bis E-204 (Meilenstein 5.1). Die Schritte laufen als Aufgaben in einem gemeinsamen Stapel (`move:<…>`), `App\Sites\SiteMove` folgt ihnen.
+
+1. Vorbereitung: Sicherung auf dem Quellserver, `backup-copy` kopiert die Sicherungen der Website ins Repository des Ziels, `site-create` und `db-create` legen sie dort an, `site-restore` spielt die neueste Sicherung ein.
+2. Pause: Das Gateway zeigt die Wartungsseite, der Quellserver sperrt die Website, eine letzte Sicherung wird kopiert und eingespielt, `site-inventory` zählt Dateien und Tabellenzeilen auf beiden Seiten.
+3. Umschalten: Das Gateway zeigt auf das Ziel; Website und ihre Datenbanken gehören im Panel ab jetzt zum Ziel. Cronjobs und SFTP folgen.
+4. Prüfung: Stimmen Zählung und HTTP-Antwort, entfernt `site-delete --backend-only --backups` den alten Stand samt Sicherungen auf dem Quellserver. Sonst bleibt er, und „Zurück nach …“ schaltet zurück.
+
+## Ablauf: Server neu einbinden
+
+Umgesetzt mit E-210. Nach einem Totalverlust setzt der Administrator eine neue Maschine im selben privaten Netz auf und erzeugt unter Server → Verbindung → „Server neu einbinden“ einen Einmal-Code mit `server_join_tokens.replace_key`. Mit ihm darf sich die Maschine unter dem Namen des Servers mit einem anderen Host-Schlüssel melden; der Server behält ID, Websites, Datenbanken und Sicherungsziel. Die Websites baut danach der Neuaufbau aus den Sicherungen auf (E-106); er schreibt auch das Gateway, und `gateway-site` lädt NGINX neu, wenn sich das gepinnte Backend-Zertifikat geändert hat.
+
+## Ablauf: Server entfernen
+
+Umgesetzt mit E-213 (`App\Servers\ServerRemoval`). Nur für Website-Server ohne Websites, Datenbanken, Umzüge und offene Aufgaben. Aufgaben im Stapel `remove:<Server-ID>`:
+
+1. `server-detach [--backups]` auf dem Server: löscht auf Wunsch alle Sicherungen im eigenen Repository und die Zugangsdaten, dann sudo-Regeln und Schlüssel des Panels. Entfällt, wenn der Administrator einen nicht erreichbaren Server ausdrücklich trotzdem entfernt.
+2. `gateway-site --backend-id <ID> --remove-backend` auf dem Panel-Server: Upstream und gepinntes Zertifikat.
+3. Im Panel: auf Wunsch den Subaccount über die Hetzner-API löschen, dann Aufgaben, Sperrlisten und den Server; Regeln, Messwerte und Snapshot-Einträge folgen über Fremdschlüssel. Schlägt ein Schritt fehl, bleibt der Server mit `removal_state = failed` und dem Grund.
+
+## Ablauf: Täglicher Abgleich
+
+Umgesetzt mit E-214 (`App\Servers\Leftovers`). Einmal am Tag ruft die Wartungsprüfung `server-inventory` auf, nicht bei offenen Aufgaben. Das Skript nennt Website-Verzeichnisse, Linux-Benutzer, Backend- und PHP-Konfigurationen, Datenbanken und am Gateway Website-Konfigurationen und Upstreams. Das Panel vergleicht mit seinen Websites und Datenbanken (eine Website im Umzug zählt auf beiden Servern), speichert Unbekanntes in `servers.leftovers` und meldet es; löschen muss der Administrator selbst.
 
 ## Ablauf: Website anlegen
 
