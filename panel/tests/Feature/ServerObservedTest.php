@@ -74,7 +74,7 @@ class ServerObservedTest extends TestCase
 
     private function observed(array $attributes = []): Server
     {
-        return Server::factory()->observed()->create(['name' => 'mail1', 'checked_at' => now(), 'last_seen_at' => now()] + $attributes);
+        return Server::factory()->observed()->create($attributes + ['name' => 'mail1', 'checked_at' => now(), 'last_seen_at' => now()]);
     }
 
     /**
