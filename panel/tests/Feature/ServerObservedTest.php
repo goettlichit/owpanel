@@ -1,0 +1,322 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ServerScript;
+use App\Enums\TaskStatus;
+use App\Firewall\Blocklists;
+use App\Models\AuditLog;
+use App\Models\Server;
+use App\Models\ServerJoinToken;
+use App\Models\ServerTask;
+use App\Models\Site;
+use App\Models\User;
+use App\Notify\AlertChecker;
+use App\Notify\Notifier;
+use App\Servers\MaintenanceCheck;
+use App\Servers\ScriptCall;
+use App\Servers\ScriptRunner;
+use App\Sites\SiteMove;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Queue;
+use Tests\Fakes\ScriptedRunner;
+use Tests\TestCase;
+
+/**
+ * Servers the panel only watches, such as a Mailcow VM (E-189, E-215).
+ */
+class ServerObservedTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGqU+M1LdWzFc5Dk2pm3zjttZTNlymbzE7fmwbY3TCU7';
+
+    private const CERT = "-----BEGIN CERTIFICATE-----\nMIIBpTCCAUugAwIBAgIUeas92\n-----END CERTIFICATE-----\n";
+
+    private const LATEST = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
+    private Server $panel;
+
+    private string $dir;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['owpanel.version' => '1.3.0']);
+        $this->dir = sys_get_temp_dir().'/owpanel-observed-'.bin2hex(random_bytes(4));
+        File::ensureDirectoryExists($this->dir);
+        config(['owpanel.release_dir' => $this->dir, 'owpanel.ssh.public_key' => $this->dir.'/panel-ssh.pub']);
+        File::put($this->dir.'/owpanel-1.3.0.tar.gz', 'archive');
+        File::put($this->dir.'/owpanel-1.3.0.tar.gz.sig', "-----BEGIN SSH SIGNATURE-----\nabc\n-----END SSH SIGNATURE-----\n");
+        File::put($this->dir.'/panel-ssh.pub', "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOe3rYOKp4b8QsHyUJ43Ef/SCOQbiGmFG5N/eCpW0hOp owpanel\n");
+        $this->panel = Server::factory()->panel()->create(['name' => 'gw01', 'private_ipv4' => '10.0.0.2', 'checked_at' => now(), 'last_seen_at' => now()]);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->dir);
+        parent::tearDown();
+    }
+
+    private function admin(): User
+    {
+        return User::factory()->admin()->withTwoFactor()->create();
+    }
+
+    private function runner(array $answers = []): ScriptedRunner
+    {
+        $runner = new ScriptedRunner($answers);
+        $this->app->instance(ScriptRunner::class, $runner);
+
+        return $runner;
+    }
+
+    private function observed(array $attributes = []): Server
+    {
+        return Server::factory()->observed()->create(['name' => 'mail1', 'checked_at' => now(), 'last_seen_at' => now()] + $attributes);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function registration(array $override = []): array
+    {
+        return array_merge([
+            'hostname' => 'mail.example.de',
+            'private_ipv4' => '10.0.0.5',
+            'public_ipv4' => '203.0.113.25',
+            'public_ipv6' => '2001:db8::25',
+            'ssh_port' => '22',
+            'host_key' => self::HOST_KEY,
+        ], $override);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function mailcow(bool $update, string $latest = self::LATEST): array
+    {
+        return ['dir' => '/opt/mailcow-dockerized', 'branch' => 'master', 'installed' => ['commit' => '0123456789ab', 'date' => '2026-11-04', 'tag' => '2026-11'], 'latest' => $latest, 'update' => $update];
+    }
+
+    public function test_a_code_for_an_observed_server_sets_up_only_the_agent(): void
+    {
+        Queue::fake();
+        // The gateway shares its blocklists and has backups: neither reaches an observed server.
+        $this->panel->forceFill(['blocklists_shared' => true, 'backup_box_id' => 42, 'backup_box_name' => 'box1', 'backup_host' => 'u1.your-storagebox.de', 'backup_ready' => true])->save();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/servers/join')->assertOk()->assertSee(__('servers.join.modes.observed'));
+        $this->actingAs($admin)->post('/servers/join', ['name' => 'mail1', 'mode' => 'observed', 'backup' => '1'])->assertSessionHasNoErrors();
+        $token = ServerJoinToken::sole();
+        $this->assertTrue($token->observed());
+        $this->assertFalse($token->backup);
+        $code = session('join_code');
+        $this->actingAs($admin)->get('/servers/join')->assertSee(__('servers.join.observed_after'));
+
+        $info = $this->withToken($code)->get('/join/info')->assertOk();
+        $this->assertStringContainsString("mode=observed\n", $info->getContent());
+
+        $this->withToken($code)->post('/join/register', $this->registration())->assertOk();
+        $server = Server::where('name', 'mail1')->sole();
+        $this->assertTrue($server->observed());
+        $this->assertSame('observed', $server->group());
+        $this->assertNull($server->backend_cert);
+        $this->assertNull($server->backup_box_id);
+        $this->assertNull($server->blocklistSource());
+        // A first read of the updates proves SSH and sudo; nothing else.
+        $this->assertSame([ServerScript::ServerUpdates->value], ServerTask::where('server_id', $server->id)->pluck('script')->map(fn ($script) => $script instanceof ServerScript ? $script->value : $script)->all());
+        $this->assertSame('observed', AuditLog::where('action', 'server.joined')->sole()->context['mode'] ?? null);
+    }
+
+    public function test_an_observed_server_sends_no_backend_certificate(): void
+    {
+        $this->runner();
+        [, $code] = ServerJoinToken::issue('mail1', $this->admin(), false, Server::MODE_OBSERVED);
+        $this->withToken($code)->post('/join/register', $this->registration(['backend_cert' => self::CERT]))->assertStatus(422);
+        $this->assertNull(Server::where('name', 'mail1')->first());
+    }
+
+    public function test_a_server_keeps_its_kind(): void
+    {
+        $this->runner();
+        $web = Server::factory()->create(['name' => 'web2', 'host' => '10.0.0.3', 'private_ipv4' => '10.0.0.3', 'host_key' => self::HOST_KEY]);
+        $admin = $this->admin();
+
+        // Not as a new code for the name of a server of another kind …
+        $this->actingAs($admin)->post('/servers/join', ['name' => 'web2', 'mode' => 'observed'])->assertSessionHasErrors('name');
+        $this->actingAs($admin)->post('/servers/join', ['name' => 'web2', 'mode' => 'other'])->assertSessionHasErrors('mode');
+        $this->assertSame(0, ServerJoinToken::count());
+        // … nor with a code made before.
+        [, $code] = ServerJoinToken::issue('web2', $admin, false, Server::MODE_OBSERVED);
+        $this->withToken($code)->post('/join/register', $this->registration(['private_ipv4' => '10.0.0.3']))->assertStatus(409);
+        $this->assertFalse($web->fresh()->observed());
+
+        // The same kind joins again, e.g. after an aborted run.
+        $mail = $this->observed(['host' => '10.0.0.5', 'private_ipv4' => '10.0.0.5', 'host_key' => self::HOST_KEY]);
+        $this->actingAs($admin)->post('/servers/join', ['name' => 'mail1', 'mode' => 'observed'])->assertSessionHasNoErrors();
+        $this->withToken(session('join_code'))->post('/join/register', $this->registration())->assertOk();
+        $this->assertTrue($mail->fresh()->observed());
+    }
+
+    public function test_reconnecting_an_observed_server_keeps_its_kind(): void
+    {
+        $server = $this->observed();
+        $this->actingAs($this->admin())->post("/servers/{$server->id}/rejoin")->assertRedirect('/servers/join');
+        $token = ServerJoinToken::sole();
+        $this->assertTrue($token->replace_key);
+        $this->assertTrue($token->observed());
+        $this->assertFalse($token->backup);
+        $this->actingAs($this->admin())->get('/servers/join')->assertSee(__('servers.rejoin.after_observed'));
+    }
+
+    public function test_an_observed_server_has_no_firewall_ssh_dns_or_backups_pages(): void
+    {
+        $server = $this->observed();
+        $admin = $this->admin();
+
+        foreach (['firewall', 'ssh', 'dns', 'backups'] as $page) {
+            $this->actingAs($admin)->get("/servers/{$server->id}/{$page}")->assertForbidden();
+        }
+        $page = $this->actingAs($admin)->get("/servers/{$server->id}")->assertOk()
+            ->assertSee(__('servers.groups.observed'))->assertSee(__('servers.remove.text_observed'));
+        $page->assertDontSee(route('servers.firewall', $server));
+        $page->assertDontSee(route('servers.backups', $server));
+        $this->actingAs($admin)->get("/servers/{$server->id}/updates")->assertOk();
+        $this->actingAs($admin)->get("/servers/{$server->id}/snapshots")->assertOk();
+        $this->actingAs($admin)->get("/servers/{$server->id}/logs?log=nginx")->assertOk()->assertDontSee(__('logs.kinds.fail2ban'));
+        $this->actingAs($admin)->get('/servers')->assertOk()->assertSee(__('servers.groups.unmanaged'))->assertSee(__('servers.groups.observed'));
+    }
+
+    public function test_an_observed_server_gets_no_blocklists_websites_or_moves(): void
+    {
+        $server = $this->observed();
+        $web = Server::factory()->create(['name' => 'web2', 'checked_at' => now(), 'last_seen_at' => now()]);
+        $this->panel->forceFill(['blocklists_shared' => true])->save();
+
+        $this->assertSame([$web->id], Blocklists::receivers($this->panel)->modelKeys());
+        $this->assertNull($server->blocklistSource());
+
+        $admin = $this->admin();
+        $this->actingAs($admin)->get('/sites/create')->assertOk()->assertDontSee('value="'.$server->id.'"', false);
+        $this->actingAs($admin)->post('/sites', ['domain' => 'shop.example.de', 'tls' => '0', 'server' => $server->id])
+            ->assertSessionHasErrors('server');
+        $this->assertSame(0, Site::count());
+
+        $site = Site::factory()->create(['server_id' => $this->panel->id, 'system_user' => 'ow38217', 'domain' => 'shop.example.de']);
+        $this->assertSame('observed', SiteMove::refusal($site, $server));
+    }
+
+    public function test_scripts_that_set_something_up_do_not_run_on_an_observed_server(): void
+    {
+        $runner = $this->runner(['firewall-rules' => [], 'server-reboot' => []]);
+        $server = $this->observed();
+
+        $task = ServerTask::start($server, ScriptCall::firewallRules([]), $this->admin());
+        $this->assertSame(TaskStatus::Failed, $task->fresh()->status);
+        $this->assertSame('observed_server', $task->fresh()->error);
+        $this->assertSame([], $runner->scripts());
+
+        ServerTask::start($server, ScriptCall::serverReboot(), $this->admin());
+        $this->assertSame(['server-reboot'], $runner->scripts());
+    }
+
+    public function test_the_list_of_scripts_matches_the_server(): void
+    {
+        $common = (string) file_get_contents(dirname(base_path()).'/server/lib/common.sh');
+        $this->assertSame(1, preg_match('/^readonly OWP_OBSERVED_SCRIPTS=\(\n(.*?)\n\)$/ms', $common, $match));
+        $server = array_values(array_diff(preg_split('/\s+/', trim($match[1])), ['install', 'setup-agent']));
+        $panel = array_map(fn (ServerScript $script) => $script->value, array_values(array_filter(ServerScript::cases(), fn (ServerScript $script) => $script->runsWhenObserved())));
+        sort($server);
+        sort($panel);
+        $this->assertSame($server, $panel);
+    }
+
+    public function test_the_maintenance_check_reads_updates_and_mailcow_only(): void
+    {
+        $runner = $this->runner([
+            'server-updates' => ['pending' => 0, 'security' => 0, 'packages' => [], 'runs' => []],
+            'mailcow-update-check' => self::mailcow(true),
+        ]);
+        $server = $this->observed();
+
+        app(MaintenanceCheck::class)->run($server);
+
+        $this->assertSame(['server-updates', 'mailcow-update-check'], $runner->scripts());
+        $server->refresh();
+        $this->assertTrue($server->hasMailcow());
+        $this->assertSame('2026-11', $server->app_updates['tag']);
+        $this->assertSame('/opt/mailcow-dockerized', $server->app_updates['dir']);
+        $this->assertTrue($server->app_updates['update']);
+        $this->assertNull($server->app_updates_error);
+
+        // Within the interval Mailcow is not asked again.
+        $server->forceFill(['updates_checked_at' => now()->subHours(2)])->save();
+        app(MaintenanceCheck::class)->run($server);
+        $this->assertSame(['server-updates', 'mailcow-update-check', 'server-updates'], $runner->scripts());
+
+        $this->actingAs($this->admin())->get("/servers/{$server->id}/updates")->assertOk()
+            ->assertSee(__('servers.updates.mailcow.available'))->assertSee('cd /opt/mailcow-dockerized &amp;&amp; ./update.sh', false);
+    }
+
+    public function test_a_failed_mailcow_check_keeps_the_last_state(): void
+    {
+        $this->runner(['server-updates' => ['pending' => 0, 'security' => 0, 'packages' => [], 'runs' => []]]);
+        $state = ['app' => 'mailcow', 'dir' => '/opt/mailcow-dockerized', 'branch' => 'master', 'commit' => '0123456789ab', 'date' => null, 'tag' => null, 'latest' => self::LATEST, 'update' => false];
+        $server = $this->observed(['app_updates' => $state]);
+
+        app(MaintenanceCheck::class)->run($server);
+
+        $server->refresh();
+        $this->assertSame($state, $server->app_updates);
+        $this->assertSame('test_failed', $server->app_updates_error);
+    }
+
+    public function test_a_new_mailcow_state_notifies_once(): void
+    {
+        $server = $this->observed();
+        $server->forceFill(['app_updates' => ['app' => 'mailcow'] + self::mailcow(true)])->save();
+
+        app(AlertChecker::class)->run();
+        $first = 'mailcow_update:'.$server->id.':'.substr(self::LATEST, 0, 12);
+        $this->assertTrue(Notifier::isOpen($first));
+
+        // A newer state on GitHub: a new message, the old one ends.
+        $newer = str_repeat('b', 40);
+        $server->forceFill(['app_updates' => ['app' => 'mailcow'] + self::mailcow(true, $newer)])->save();
+        app(AlertChecker::class)->run();
+        $this->assertFalse(Notifier::isOpen($first));
+        $this->assertTrue(Notifier::isOpen('mailcow_update:'.$server->id.':'.substr($newer, 0, 12)));
+
+        // Updated by hand: the alert ends.
+        $server->forceFill(['app_updates' => ['app' => 'mailcow'] + self::mailcow(false, $newer)])->save();
+        app(AlertChecker::class)->run();
+        $this->assertFalse(Notifier::isOpen('mailcow_update:'.$server->id.':'.substr($newer, 0, 12)));
+    }
+
+    public function test_an_observed_server_leaves_without_a_gateway_step(): void
+    {
+        $runner = $this->runner(['server-detach' => ['backups_removed' => 0]]);
+        $server = $this->observed();
+
+        $this->actingAs($this->admin())->post("/servers/{$server->id}/remove", ['confirm' => 'mail1', 'backups' => '1'])->assertRedirect('/servers');
+
+        $this->assertSame(['server-detach'], $runner->scripts());
+        $this->assertSame([], $runner->calls[0]->arguments);
+        $this->assertNull(Server::find($server->id));
+        $this->assertSame(0, ServerTask::where('server_id', $this->panel->id)->count());
+    }
+
+    public function test_an_observed_server_that_does_not_answer_is_removed_at_once(): void
+    {
+        $runner = $this->runner();
+        $server = $this->observed(['last_seen_at' => now()->subHour()]);
+
+        $this->actingAs($this->admin())->post("/servers/{$server->id}/remove", ['confirm' => 'mail1', 'offline' => '1'])
+            ->assertRedirect('/servers')->assertSessionHas('status', __('servers.remove.done', ['name' => 'mail1']));
+
+        $this->assertSame([], $runner->scripts());
+        $this->assertNull(Server::find($server->id));
+    }
+}

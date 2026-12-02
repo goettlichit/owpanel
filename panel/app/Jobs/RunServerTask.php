@@ -82,6 +82,14 @@ class RunServerTask implements ShouldQueue
         $task = ServerTask::with('server')->findOrFail($this->taskId);
         $output = new TaskOutput($task);
 
+        // On a server the panel only watches, nothing that sets something
+        // up runs (E-215); the server itself refuses it as well.
+        if (! $task->server->allows($task->script)) {
+            $this->finish($task, TaskStatus::Failed, error: 'observed_server');
+
+            return;
+        }
+
         // Scripts of another version may not know what the panel asks for:
         // only updating, reading, backups and maintenance run until the
         // panel has brought them up to date (E-167). The stored version may

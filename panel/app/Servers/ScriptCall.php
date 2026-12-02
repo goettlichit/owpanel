@@ -232,6 +232,15 @@ final readonly class ScriptCall
         return new self(ServerScript::ServerInventory, []);
     }
 
+    /**
+     * Whether Mailcow on an observed server has an update (E-189, E-215).
+     * Only reads; the server knows its Mailcow directory itself.
+     */
+    public static function mailcowUpdateCheck(): self
+    {
+        return new self(ServerScript::MailcowUpdateCheck, []);
+    }
+
     public static function panelArchiveFetch(): self
     {
         return new self(ServerScript::PanelUpdate, ['--fetch-archive']);

@@ -50,7 +50,7 @@ class SiteLogController extends Controller
         return view('sites.tasks', [
             'site' => $site,
             'tasks' => $site->tasks()->with(['server', 'user', 'site'])->latest('created_at')->latest('id')->paginate(20),
-            'showServer' => Server::count() > 1,
+            'showServer' => Server::managed()->count() > 1,
         ]);
     }
 }

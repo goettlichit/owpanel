@@ -15,8 +15,9 @@ use Illuminate\View\View;
 
 /**
  * Server -> Add server (E-166, E-196): the administrator names the new
- * server and gets a one-time code and the command for it. The code is shown
- * once, right after it was made.
+ * server, chooses whether it becomes a website server or is only watched
+ * (E-215), and gets a one-time code and the command for it. The code is
+ * shown once, right after it was made.
  */
 class ServerJoinController extends Controller
 {
@@ -33,6 +34,7 @@ class ServerJoinController extends Controller
             'name' => $request->session()->get('join_name'),
             'expires' => $request->session()->get('join_expires'),
             'rejoin' => (bool) $request->session()->get('join_rejoin'),
+            'observed' => $request->session()->get('join_mode') === Server::MODE_OBSERVED,
         ]);
     }
 
@@ -58,24 +60,33 @@ class ServerJoinController extends Controller
 
         return redirect()->route('servers.join')
             ->with('join_code', $code)->with('join_name', $token->name)->with('join_expires', $token->expires_at->toIso8601String())
-            ->with('join_rejoin', true);
+            ->with('join_rejoin', true)->with('join_mode', $token->mode);
     }
 
     public function store(Request $request): RedirectResponse
     {
         Gate::authorize('create', Server::class);
+        $mode = $request->input('mode', Server::MODE_MANAGED);
         $validated = $request->validate([
-            // The name of an existing website server joins it again (E-196).
+            'mode' => ['nullable', Rule::in(Server::MODES)],
+            // The name of an existing server of the same kind joins it again
+            // (E-196); a server never changes its kind (E-215).
             'backup' => ['nullable', 'boolean'],
-            'name' => ['required', 'string', 'max:63', 'regex:/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/', Rule::unique('servers', 'name')->where('hosts_panel', true)],
+            'name' => ['required', 'string', 'max:63', 'regex:/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/',
+                Rule::unique('servers', 'name')->where(fn ($query) => $query->where('hosts_panel', true)->orWhere('mode', '!=', is_string($mode) ? $mode : Server::MODE_MANAGED))],
+        ], [
+            'name.unique' => __('servers.join.name_taken'),
         ]);
-        // The backup target of the panel server, if it has one (E-199).
-        $backup = $request->boolean('backup') && (bool) Server::panelHost()?->backupConfigured();
-        [$token, $code] = ServerJoinToken::issue($validated['name'], $request->user(), $backup);
-        Audit::record('server.join_started', null, ['name' => $token->name, 'backup' => $backup], $request->user());
+        $mode = $validated['mode'] ?? Server::MODE_MANAGED;
+        // The backup target of the panel server, if it has one (E-199);
+        // never for an observed server.
+        $backup = $mode === Server::MODE_MANAGED && $request->boolean('backup') && (bool) Server::panelHost()?->backupConfigured();
+        [$token, $code] = ServerJoinToken::issue($validated['name'], $request->user(), $backup, $mode);
+        Audit::record('server.join_started', null, ['name' => $token->name, 'backup' => $backup, 'mode' => $mode], $request->user());
 
         // Shown once; the next page load no longer has it.
         return redirect()->route('servers.join')
-            ->with('join_code', $code)->with('join_name', $token->name)->with('join_expires', $token->expires_at->toIso8601String());
+            ->with('join_code', $code)->with('join_name', $token->name)->with('join_expires', $token->expires_at->toIso8601String())
+            ->with('join_mode', $mode);
     }
 }

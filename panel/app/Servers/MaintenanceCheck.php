@@ -22,6 +22,16 @@ class MaintenanceCheck
      */
     public const INTERVAL_MINUTES = 60;
 
+    /**
+     * Hours between two checks of Mailcow on an observed server (E-215);
+     * each one asks GitHub. "Check now" checks at once.
+     */
+    public const APP_INTERVAL_HOURS = 6;
+
+    private const COMMIT = '/^[0-9a-f]{12}$/';
+
+    private const LATEST = '/^[0-9a-f]{40}$/';
+
     private const PACKAGE = '/^[a-z0-9][a-z0-9.+-]{0,127}$/';
 
     private const VERSION = '/^[A-Za-z0-9.+~:-]{0,127}$/';
@@ -36,6 +46,9 @@ class MaintenanceCheck
 
     public function run(Server $server): void
     {
+        // "Check now" and the first check clear the time; Mailcow then
+        // follows at once instead of after hours.
+        $forced = $server->updates_checked_at === null;
         $updates = $this->call($server, ScriptCall::serverUpdates());
         $error = is_string($updates) ? $updates : null;
         $parsed = is_array($updates) ? $this->parseUpdates($updates) : null;
@@ -74,6 +87,17 @@ class MaintenanceCheck
             Log::warning('Server update check failed.', ['server' => $server->getKey(), 'error' => $error]);
         }
 
+        // An observed server has no websites or certificates of OWPanel and
+        // gets no comparison (E-215); Mailcow is read instead.
+        if ($server->observed()) {
+            if ($forced || $server->app_updates_checked_at === null
+                || $server->app_updates_checked_at->lessThan(now()->subHours(self::APP_INTERVAL_HOURS))) {
+                $this->checkMailcow($server);
+            }
+
+            return;
+        }
+
         $certificates = $this->call($server, ScriptCall::siteCertificates());
         if (is_array($certificates)) {
             $this->storeCertificates($server, $certificates);
@@ -86,6 +110,60 @@ class MaintenanceCheck
                 Leftovers::store($server, $inventory);
             }
         }
+    }
+
+    /**
+     * Whether Mailcow on an observed server has an update (E-189). Without
+     * Mailcow the server says not_mailcow, which is no error. A failed
+     * check keeps the last good state and shows the error.
+     */
+    private function checkMailcow(Server $server): void
+    {
+        $answer = $this->call($server, ScriptCall::mailcowUpdateCheck());
+        if ($answer === 'not_mailcow') {
+            $server->forceFill(['app_updates' => null, 'app_updates_checked_at' => now(), 'app_updates_error' => null])->save();
+
+            return;
+        }
+        $parsed = is_array($answer) ? $this->parseMailcow($answer) : null;
+        $server->forceFill([
+            'app_updates' => $parsed ?? $server->app_updates,
+            'app_updates_checked_at' => now(),
+            'app_updates_error' => $parsed !== null ? null : (is_string($answer) ? $answer : 'invalid_result'),
+        ])->save();
+    }
+
+    /**
+     * @param  array<string, mixed>  $json
+     * @return array<string, mixed>|null
+     */
+    private function parseMailcow(array $json): ?array
+    {
+        $installed = is_array($json['installed'] ?? null) ? $json['installed'] : [];
+        $dir = $json['dir'] ?? null;
+        $branch = $json['branch'] ?? null;
+        $commit = $installed['commit'] ?? null;
+        $latest = $json['latest'] ?? null;
+        if (! is_string($dir) || ! preg_match('#^/[A-Za-z0-9._/-]{1,200}$#', $dir) || str_contains($dir, '..')
+            || ! is_string($branch) || ! preg_match('/^[A-Za-z0-9._-]{1,64}$/', $branch)
+            || ! is_string($commit) || ! preg_match(self::COMMIT, $commit)
+            || ! is_string($latest) || ! preg_match(self::LATEST, $latest)
+            || ! is_bool($json['update'] ?? null)) {
+            return null;
+        }
+        $date = $installed['date'] ?? null;
+        $tag = $installed['tag'] ?? null;
+
+        return [
+            'app' => 'mailcow',
+            'dir' => $dir,
+            'branch' => $branch,
+            'commit' => $commit,
+            'date' => is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? $date : null,
+            'tag' => is_string($tag) && preg_match('/^\d{4}-\d{2}[a-z]?$/', $tag) ? $tag : null,
+            'latest' => $latest,
+            'update' => $json['update'],
+        ];
     }
 
     /**

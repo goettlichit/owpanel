@@ -37,6 +37,7 @@ OWP_SYSTEMCTL="${OWP_SYSTEMCTL:-systemctl}"
 OWP_STATUS_VERSION_FILE="${OWP_STATUS_VERSION_FILE:-${OWP_ROOT}/VERSION}"
 OWP_STATUS_BACKEND_CERT="${OWP_STATUS_BACKEND_CERT:-/etc/owpanel/backend/backend.crt}"
 OWP_STATUS_SIGNERS_FILE="${OWP_STATUS_SIGNERS_FILE:-/etc/owpanel/release-signers}"
+OWP_IP="${OWP_IP:-ip}"
 
 # Helpers print nothing when a value is missing; main() checks every value
 # with number(), because owp_die in a command substitution would only end
@@ -207,16 +208,18 @@ php_versions_json() {
 
 # The address of this server in a private network (RFC 1918) as a JSON
 # string, or null (E-196). The panel steers other servers over it, and the
-# gateway reaches their backends there.
+# gateway reaches their backends there. Only network cards count: Docker's bridges (docker0, br-…) have private
+# addresses too, but belong to no device (E-215).
 private_ipv4_json() {
-  local address
-  while read -r address; do
+  local name address
+  while read -r name address; do
     address="${address%/*}"
+    [[ "$name" =~ ^[A-Za-z0-9_.-]{1,15}$ && -e "${OWP_STATUS_SYS}/class/net/${name}/device" ]] || continue
     if owp_private_ipv4 "$address"; then
       printf '"%s"' "$address"
       return 0
     fi
-  done < <(ip -4 -o addr show scope global 2>/dev/null | awk '{ print $4 }')
+  done < <("$OWP_IP" -4 -o addr show scope global 2>/dev/null | awk '{ print $2, $4 }')
   printf 'null'
 }
 

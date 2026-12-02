@@ -18,10 +18,10 @@ readonly OWP_FW_TIMEOUT=60
 # shellcheck disable=SC2034  # used by firewall-confirm and the firewall module
 readonly OWP_FW_RULES="/etc/owpanel/firewall-rules.list"
 readonly OWP_FW_MAX_RULES=100
-# Role of the server (E-196): "panel" (default) takes visitors on 80 and
-# 443; "web" is a website server behind the gateway, open to the public on
-# SSH only and to the private networks in PRIVATE_NETS on every port.
-OWP_ROLE_FILE="${OWP_ROLE_FILE:-/etc/owpanel/role}"
+# Role of the server (E-196, OWP_ROLE_FILE in common.sh): "panel" (default)
+# takes visitors on 80 and 443; "web" is a website server behind the
+# gateway, open to the public on SSH only and to the private networks in
+# PRIVATE_NETS on every port; "observed" gets no firewall from OWPanel.
 
 # Serializes apply, confirm and rollback, which all touch the same state.
 owp_firewall_lock() {
@@ -85,17 +85,13 @@ owp_firewall_rule() {
     "${family:+${family} saddr ${source} }" "$proto" "$port" "$number"
 }
 
-# Reads KEY of the role file; empty if missing.
-owp_role_value() {
-  [[ -f "$OWP_ROLE_FILE" ]] || return 0
-  sed -n "s/^${1}=//p" "$OWP_ROLE_FILE" | tail -n 1
-}
-
 # The fixed rules of the role: HTTP, HTTPS and HTTP/3 for the panel server,
 # the private networks for a website server (E-196).
 owp_firewall_role_rules() {
   local role nets net checked=""
   role="$(owp_role_value ROLE)"
+  # Docker and the application bring their own rules there (E-215).
+  [[ "$role" != observed ]] || owp_die "observed_server" "OWPanel keeps no firewall on an observed server"
   if [[ "$role" != web ]]; then
     printf '        tcp dport { 80, 443 } accept comment "OWPanel HTTP and HTTPS"\n'
     printf '        udp dport 443 accept comment "OWPanel HTTP/3"\n'

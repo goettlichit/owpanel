@@ -32,6 +32,14 @@ class ServerFactory extends Factory
     }
 
     /**
+     * A server the panel only watches (E-215).
+     */
+    public function observed(): static
+    {
+        return $this->state(['mode' => Server::MODE_OBSERVED]);
+    }
+
+    /**
      * A syntactically valid Ed25519 host key built from 32 random bytes.
      */
     public static function hostKey(?string $bytes = null): string

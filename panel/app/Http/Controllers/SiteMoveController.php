@@ -94,6 +94,6 @@ class SiteMoveController extends Controller
      */
     private function targets(Site $site)
     {
-        return Server::orderBy('name')->get()->reject(fn (Server $server) => $server->getKey() === $site->server_id)->values();
+        return Server::managed()->orderBy('name')->get()->reject(fn (Server $server) => $server->getKey() === $site->server_id)->values();
     }
 }

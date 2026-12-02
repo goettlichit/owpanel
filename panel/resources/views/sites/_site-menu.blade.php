@@ -34,7 +34,7 @@
     @endcan
     {{-- Only with another server, or while a move is shown (E-203). --}}
     @can('move', $site)
-        @if ($site->move_state !== null || \App\Models\Server::count() > 1)
+        @if ($site->move_state !== null || \App\Models\Server::managed()->count() > 1)
             <x-nav-link route="sites.move" :params="$site" icon="truck-delivery">{{ __('sites.menu.move') }}</x-nav-link>
         @endif
     @endcan

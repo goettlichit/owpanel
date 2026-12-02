@@ -7,7 +7,8 @@ use App\Models\User;
 
 /**
  * Servers are for administrators only. Customers never see servers
- * (docs/SICHERHEIT.md, "Kundenbereich", rule 4).
+ * (docs/SICHERHEIT.md, "Kundenbereich", rule 4). On a server the panel
+ * only watches (E-215) there is no firewall, SSH setting, DNS or backup.
  */
 class ServerPolicy
 {
@@ -53,7 +54,7 @@ class ServerPolicy
      */
     public function manageSsh(User $user, Server $server): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $server->observed();
     }
 
     /**
@@ -74,7 +75,7 @@ class ServerPolicy
      */
     public function manageFirewall(User $user, Server $server): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $server->observed();
     }
 
     /**
@@ -85,7 +86,7 @@ class ServerPolicy
      */
     public function manageDns(User $user, Server $server): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $server->observed();
     }
 
     public function manageSnapshots(User $user, Server $server): bool
@@ -99,6 +100,6 @@ class ServerPolicy
      */
     public function manageBackups(User $user, Server $server): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $server->observed();
     }
 }

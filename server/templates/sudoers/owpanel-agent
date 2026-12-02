@@ -13,6 +13,7 @@ Cmnd_Alias OWPANEL_SCRIPTS = /opt/owpanel/bin/backup-copy, \
                              /opt/owpanel/bin/firewall-rules, \
                              /opt/owpanel/bin/gateway-ipv6, \
                              /opt/owpanel/bin/gateway-site, \
+                             /opt/owpanel/bin/mailcow-update-check, \
                              /opt/owpanel/bin/panel-backup, \
                              /opt/owpanel/bin/panel-backup-files, \
                              /opt/owpanel/bin/panel-backups, \

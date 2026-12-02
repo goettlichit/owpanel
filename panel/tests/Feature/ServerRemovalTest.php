@@ -86,7 +86,8 @@ class ServerRemovalTest extends TestCase
         $backend = $this->web->backendId();
 
         $this->actingAs($this->admin())->get("/servers/{$id}")->assertOk()->assertSee(__('servers.remove.title'))->assertSee('u123456-sub3');
-        $this->post("/servers/{$id}/remove", ['confirm' => 'web1', 'backups' => '1'])->assertRedirect("/servers/{$id}");
+        // The tasks run at once here, so the server is gone and the list follows.
+        $this->post("/servers/{$id}/remove", ['confirm' => 'web1', 'backups' => '1'])->assertRedirect('/servers');
 
         $this->assertSame(['server-detach', 'gateway-site'], $runner->scripts());
         $this->assertSame(['--backups'], $runner->calls[0]->arguments);

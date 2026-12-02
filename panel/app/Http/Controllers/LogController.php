@@ -39,11 +39,13 @@ class LogController extends Controller
     {
         Gate::authorize('view', $server);
 
-        [$log, $lines] = $this->choice($request, 'server');
+        // An observed server has no nginx or fail2ban of OWPanel (E-215).
+        $kinds = $server->observed() ? array_intersect_key(self::KINDS['server'], array_flip(['auth', 'system'])) : self::KINDS['server'];
+        [$log, $lines] = $this->choice($request, 'server', $kinds);
 
         return view('servers.logs', [
             'server' => $server,
-            'kinds' => self::KINDS['server'],
+            'kinds' => $kinds,
             'log' => $log,
             'lines' => $lines,
         ]);
@@ -69,11 +71,12 @@ class LogController extends Controller
     /**
      * The chosen log and line count; unknown values fall back to the first.
      *
+     * @param  array<string, string>|null  $kinds
      * @return array{0: string, 1: int}
      */
-    private function choice(Request $request, string $type): array
+    private function choice(Request $request, string $type, ?array $kinds = null): array
     {
-        $kinds = self::KINDS[$type];
+        $kinds ??= self::KINDS[$type];
         $log = array_key_exists((string) $request->query('log'), $kinds) ? (string) $request->query('log') : array_key_first($kinds);
         $lines = in_array((int) $request->query('lines'), self::LINES, true) ? (int) $request->query('lines') : self::LINES[0];
 

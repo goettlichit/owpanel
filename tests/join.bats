@@ -32,3 +32,60 @@ setup() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"firewall_not_confirmed"* ]]
 }
+
+@test "an observed server is joined only where OWPanel is not yet (E-215)" {
+  export OWP_ROLE_FILE="${BATS_TEST_TMPDIR}/role"
+  [[ ! -d "$OWP_ROOT" ]] || skip "OWPanel is installed on this machine"
+  JOIN_MODE=observed
+  run join_check_role
+  [ "$status" -eq 0 ]
+  printf 'ROLE=observed\n' >"$OWP_ROLE_FILE"
+  run join_check_role
+  [ "$status" -eq 0 ]
+  printf 'ROLE=web\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
+  run join_check_role
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"role_mismatch"* ]]
+}
+
+@test "an observed server does not become a website server by a new code" {
+  export OWP_ROLE_FILE="${BATS_TEST_TMPDIR}/role"
+  JOIN_MODE=web
+  printf 'ROLE=observed\n' >"$OWP_ROLE_FILE"
+  run join_check_role
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"role_mismatch"* ]]
+  printf 'ROLE=web\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
+  run join_check_role
+  [ "$status" -eq 0 ]
+}
+
+@test "a Mailcow directory needs mailcow.conf and a git checkout" {
+  dir="${BATS_TEST_TMPDIR}/mailcow-dockerized"
+  mkdir -p "$dir"
+  run join_is_mailcow "$dir"
+  [ "$status" -ne 0 ]
+  : >"${dir}/mailcow.conf"
+  mkdir "${dir}/.git"
+  run join_is_mailcow "$dir"
+  [ "$status" -eq 0 ]
+  run join_is_mailcow "${BATS_TEST_TMPDIR}/../$(basename "$BATS_TEST_TMPDIR")/mailcow-dockerized"
+  [ "$status" -ne 0 ]
+  ln -s "$dir" "${BATS_TEST_TMPDIR}/link"
+  run join_is_mailcow "${BATS_TEST_TMPDIR}/link"
+  [ "$status" -ne 0 ]
+}
+
+@test "the installer of an observed server waits for the panel's sign-in" {
+  sleep() { :; }
+  JOIN_STARTED=1
+  JOIN_PRIVATE_IP="10.0.0.3"
+  journalctl() { printf 'Accepted publickey for owpanel-agent from 10.0.0.2 port 51234 ssh2: ED25519 SHA256:x\n'; }
+  run join_wait_for_agent
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"the panel signs in"* ]]
+  journalctl() { printf 'Accepted publickey for root from 10.0.0.2 port 51234 ssh2\n'; }
+  run join_wait_for_agent
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"agent_not_reached"* ]]
+}

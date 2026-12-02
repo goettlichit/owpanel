@@ -14,6 +14,11 @@
 # networks on every port. Then it registers at the panel, which pins its
 # host key and confirms the firewall over SSH; without that the firewall
 # goes back after 60 seconds.
+#
+# A code for a server the panel only watches (E-189, E-215) sets up the
+# agent and the automatic security updates, nothing else: no services, no
+# firewall, no system upgrade, no host name or time zone change. Docker and
+# an application like Mailcow keep their own rules and services.
 
 readonly JOIN_ROLE_FILE="/etc/owpanel/role"
 readonly JOIN_FW_PENDING="/run/owpanel/firewall/pending.nft"
@@ -27,6 +32,11 @@ JOIN_PRIVATE_IP=""
 JOIN_PRIVATE_NETS=""
 JOIN_PUBLIC_IPV4=""
 JOIN_PUBLIC_IPV6=""
+# "web" or "observed", from the panel's answer to the code.
+JOIN_MODE="web"
+# Directory of a Mailcow installation on an observed server, if any.
+JOIN_MAILCOW_DIR=""
+readonly JOIN_MAILCOW_DEFAULT="/opt/mailcow-dockerized"
 
 join_cleanup() {
   [[ -z "$JOIN_HEADERS" ]] || rm -f "$JOIN_HEADERS"
@@ -70,6 +80,9 @@ join_info() {
     || owp_die "panel_unreachable" "the panel did not answer over ${JOIN_VIA}, or the code is wrong or expired"
   value="$(sed -n 's/^version=//p' "$file" | head -n 1)"
   [[ "$value" == "$VERSION" ]] || owp_die "version_mismatch" "the panel runs ${value:-another version}, this installer is ${VERSION}"
+  JOIN_MODE="$(sed -n 's/^mode=//p' "$file" | head -n 1)"
+  JOIN_MODE="${JOIN_MODE:-web}"
+  [[ "$JOIN_MODE" =~ ^(web|observed)$ ]] || owp_die "invalid_answer" "the panel sent an unknown kind of server"
   JOIN_NAME="$(sed -n 's/^name=//p' "$file" | head -n 1)"
   [[ "$JOIN_NAME" =~ ^[a-z0-9]([a-z0-9.-]{0,61}[a-z0-9])?$ ]] || owp_die "invalid_answer" "the panel sent no valid server name"
   TIMEZONE="$(sed -n 's/^timezone=//p' "$file" | head -n 1)"
@@ -80,6 +93,21 @@ join_info() {
     || owp_die "invalid_answer" "the panel sent no valid SSH key"
   rm -f "$file"
   ok "panel ${JOIN_DOMAIN} answers over the private network, this server becomes ${JOIN_NAME}"
+}
+
+# A server keeps its kind: an observed server never becomes a website
+# server by a new code, nor the other way round, and the panel server
+# never becomes observed. Removing it in the panel comes first.
+join_check_role() {
+  local role
+  role="$(owp_role_value ROLE)"
+  if [[ "$JOIN_MODE" == observed ]]; then
+    [[ "$role" == observed || ( -z "$role" && ! -d "$OWP_ROOT" ) ]] \
+      || owp_die "role_mismatch" "OWPanel already manages this server; an observed server needs a server without OWPanel"
+  else
+    [[ "$role" != observed ]] \
+      || owp_die "role_mismatch" "the panel only watches this server; remove it in the panel before it becomes a website server"
+  fi
 }
 
 # This server's addresses: the private one towards the panel and the
@@ -124,15 +152,62 @@ join_hostname() {
 
 join_write_role() {
   install -d -o root -g root -m 0755 "$(dirname "$JOIN_ROLE_FILE")"
-  printf '# Written by the OWPanel installer (E-196).\nROLE=web\nPRIVATE_NETS=%s\nPANEL=%s\n' \
-    "$JOIN_PRIVATE_NETS" "$JOIN_DOMAIN" >"${JOIN_ROLE_FILE}.new"
+  {
+    printf '# Written by the OWPanel installer (E-196, E-215).\nROLE=%s\nPRIVATE_NETS=%s\nPANEL=%s\n' \
+      "$JOIN_MODE" "$JOIN_PRIVATE_NETS" "$JOIN_DOMAIN"
+    [[ -z "$JOIN_MAILCOW_DIR" ]] || printf 'APP=mailcow\nMAILCOW_DIR=%s\n' "$JOIN_MAILCOW_DIR"
+  } >"${JOIN_ROLE_FILE}.new"
   chmod 0644 "${JOIN_ROLE_FILE}.new"
   mv -f "${JOIN_ROLE_FILE}.new" "$JOIN_ROLE_FILE"
 }
 
-# Registers at the panel; it pins the host key and confirms the firewall.
+# Whether a directory holds a Mailcow installation, as mailcow-update-check
+# expects it.
+join_is_mailcow() {
+  [[ "$1" =~ ^/[A-Za-z0-9._/-]{1,200}$ && "$1" != *..* && -d "$1" && ! -L "$1" && -f "${1}/mailcow.conf" && -e "${1}/.git" ]]
+}
+
+# Mailcow on an observed server (E-189): found in its usual place, or
+# asked for in a terminal. Without it the panel watches only Debian.
+join_find_mailcow() {
+  local answer=""
+  if join_is_mailcow "$JOIN_MAILCOW_DEFAULT"; then
+    JOIN_MAILCOW_DIR="$JOIN_MAILCOW_DEFAULT"
+  elif [[ -r /dev/tty && -t 1 && -z "${OWP_JOIN_UNATTENDED:-}" ]]; then
+    read -r -p "Mailcow directory (empty if there is no Mailcow): " answer </dev/tty || true
+    answer="${answer%/}"
+    if [[ -n "$answer" ]]; then
+      join_is_mailcow "$answer" || owp_die "mailcow_missing" "${answer} holds no Mailcow installation (mailcow.conf and .git)"
+      JOIN_MAILCOW_DIR="$answer"
+    fi
+  fi
+  if [[ -n "$JOIN_MAILCOW_DIR" ]]; then
+    ok "Mailcow in ${JOIN_MAILCOW_DIR}: the panel checks it for updates, read only"
+  else
+    ok "no Mailcow found: the panel watches Debian only"
+  fi
+}
+
+# Automatic security updates like on every OWPanel server (E-047): only
+# unattended-upgrades and its two settings files. Docker's repository is not
+# among the allowed sources, and the server never restarts by itself.
+join_auto_updates() {
+  (
+    # shellcheck disable=SC2034  # read by the module
+    TEMPLATES="${OWP_ROOT}/templates"
+    # shellcheck source=server/provision/modules/updates.sh
+    source "${OWP_ROOT}/provision/modules/updates.sh"
+    provision_updates
+  ) || owp_die "updates_config_invalid" "the automatic updates could not be set up"
+  ok "automatic security updates every day, no automatic restart"
+}
+
+# Registers at the panel; it pins the host key and confirms the firewall,
+# or on an observed server reads its updates over SSH.
 join_register() {
   local answer
+  local -a backend=()
+  [[ "$JOIN_MODE" == observed ]] || backend=(--data-urlencode "backend_cert@/etc/owpanel/backend/backend.crt")
   answer="$(join_curl -X POST "https://${JOIN_DOMAIN}/join/register" \
     --data-urlencode "hostname=${HOSTNAME_NEW}" \
     --data-urlencode "private_ipv4=${JOIN_PRIVATE_IP}" \
@@ -140,7 +215,7 @@ join_register() {
     --data-urlencode "public_ipv6=${JOIN_PUBLIC_IPV6}" \
     --data-urlencode "ssh_port=${SSH_PORT}" \
     --data-urlencode "host_key=$(cut -d' ' -f1-2 /etc/ssh/ssh_host_ed25519_key.pub)" \
-    --data-urlencode "backend_cert@/etc/owpanel/backend/backend.crt")" \
+    "${backend[@]}")" \
     || owp_die "register_failed" "the panel did not take this server: the code may be used or expired, or a server of this name or address is known with another host key (after a total loss, use Server -> Reconnect server in the panel)"
   grep -qx 'ok=1' <<<"$answer" || owp_die "register_failed" "unexpected answer from the panel"
   ok "registered at the panel as ${JOIN_NAME}"
@@ -164,18 +239,82 @@ join_wait_for_firewall() {
   ok "firewall confirmed by the panel"
 }
 
+# On an observed server the panel proves SSH and sudo with a first read of
+# the updates; the installer waits for its sign-in in the journal.
+join_wait_for_agent() {
+  local waited=0
+  owp_log "waiting for the panel to sign in over SSH"
+  while ((waited < 90)); do
+    if journalctl --since "@${JOIN_STARTED}" --no-pager -o cat -t sshd -t sshd-session 2>/dev/null \
+      | grep -q "^Accepted publickey for ${OWP_AGENT_USER} "; then
+      ok "the panel signs in over ${JOIN_PRIVATE_IP}"
+      return 0
+    fi
+    sleep 3
+    waited=$((waited + 3))
+  done
+  owp_die "agent_not_reached" "the panel did not sign in within 90 seconds. Check that sshd lets ${OWP_AGENT_USER} in (AllowUsers, AllowGroups) and that SSH is open for the private network; then look under Server -> Tasks in the panel"
+}
+
+# An observed server keeps its host name (E-215); the panel needs it as a
+# full name like mail.example.de.
+join_observed_hostname() {
+  HOSTNAME_NEW="$(hostname -f 2>/dev/null || hostname)"
+  HOSTNAME_NEW="${HOSTNAME_NEW,,}"
+  owp_valid_domain "$HOSTNAME_NEW" \
+    || owp_die "invalid_hostname" "the host name ${HOSTNAME_NEW} is not a full name like mail.example.de; set one first (hostnamectl, /etc/hosts)"
+  ok "host name ${HOSTNAME_NEW}, unchanged"
+}
+
+# The observed path (E-215): agent, role file, automatic security updates.
+# Six steps like the website server path, "Panel" included.
+join_main_observed() {
+  JOIN_STARTED="$(date +%s)"
+  join_observed_hostname
+
+  step "Application"
+  join_find_mailcow
+
+  owp_apt_pause_updates
+  step "Agent user and server scripts"
+  # The role first: a run that breaks off later is repeated as observed.
+  join_write_role
+  run_script setup-agent "${SOURCE_ROOT}/server/provision/setup-agent" --public-key-file "$JOIN_KEY_FILE"
+  find_ssh_port
+  write_release_key
+  write_unsigned_permission
+
+  step "Automatic security updates"
+  join_auto_updates
+
+  step "Connect to the panel"
+  join_register
+  join_wait_for_agent
+  owp_apt_resume_updates
+
+  step "Done"
+  printf '\n%s%s✓ the panel %s now watches %s%s\n\n' "$C_GREEN" "$C_BOLD" "$JOIN_DOMAIN" "$HOSTNAME_NEW" "$C_RESET"
+  printf '  %sOWPanel changed no service, firewall or Docker setting on this server.%s\n\n' "$C_DIM" "$C_RESET"
+}
+
 join_main() {
   # shellcheck disable=SC2034  # read by step() in install
   STEPS=6
   trap join_cleanup EXIT
   join_check_arguments
   banner
-  printf '\n%sThis server joins the panel %s as a website server.%s\n' "$C_DIM" "$JOIN_DOMAIN" "$C_RESET"
+  printf '\n%sThis server joins the panel %s.%s\n' "$C_DIM" "$JOIN_DOMAIN" "$C_RESET"
 
   step "Panel"
   join_read_token
   join_info
+  join_check_role
   join_network
+
+  if [[ "$JOIN_MODE" == observed ]]; then
+    join_main_observed
+    return 0
+  fi
   join_hostname
 
   owp_apt_pause_updates

@@ -113,7 +113,7 @@ Grundlage ist Entscheidung E-024.
 
 ## Multi-Server
 
-Grundlage sind E-161 bis E-168, umgesetzt in Meilenstein 5 (Versionen 0.5 bis 0.8).
+Grundlage sind E-161 bis E-168, umgesetzt in Meilenstein 5 (Versionen 0.5 bis 0.8), und E-189 mit E-215.
 
 1. Weitere Server hängen im privaten Hetzner-Netz des Panel-Servers. Das Panel steuert sie nur über die private Adresse. Hetzner trennt Netze verschiedener Projekte, verschlüsselt sie aber nicht; deshalb laufen über das Netz nur SSH und HTTPS vom Gateway, nie etwas im Klartext. Das Gateway prüft das Zertifikat jedes Website-Servers gegen das beim Einbinden gemeldete (E-186), so wie das Panel den SSH-Host-Schlüssel prüft. Das Backend eines Servers lauscht auf Port 8443 nur auf seiner privaten Adresse, auf einem einzelnen Server nur auf `127.0.0.1`, und nimmt nur TLS 1.3 an. Sein Schlüssel verlässt den Server nie; das Panel erfährt das Zertifikat über `server-status` auf dem geprüften SSH-Weg (E-195).
 2. Auf Website-Servern ist öffentlich nur Port 22 für SSH und SFTP offen. HTTP und alles andere nehmen sie nur aus dem privaten Subnetz an (`/etc/owpanel/role`, E-196); ein ungültiger Eintrag dort lässt die Firewall unverändert. Die Regeln für SSH und die automatische Rücknahme der Firewall gelten unverändert.
@@ -123,6 +123,7 @@ Grundlage sind E-161 bis E-168, umgesetzt in Meilenstein 5 (Versionen 0.5 bis 0.
 6. „Server entfernen“ nimmt dem Panel den Zugang: `server-detach` löscht auf dem Server die sudo-Regeln und den Schlüssel des Panels, auf Wunsch vorher alle Sicherungen samt Zugangsdaten zur Storage Box; das Gateway entfernt Upstream und gepinntes Zertifikat. Das Entfernen verlangt den Namen des Servers als Bestätigung und ist gesperrt, solange Webseiten, Datenbanken, Umzüge oder offene Aufgaben am Server hängen (E-213).
 7. Für die eigene IPv6 je Website setzt das Gateway `net.ipv6.ip_nonlocal_bind = 1`, nur solange die eigenen Adressen eingeschaltet sind; sonst antwortet QUIC nicht von diesen Adressen (E-212). Auf Website-Servern gilt weiter `net.ipv4.ip_nonlocal_bind` für ihr Backend (E-196).
 8. Der tägliche Abgleich (E-214) liest nur und löscht nichts; was das Panel nicht kennt, meldet es dem Administrator. Namen aus der Antwort des Servers nimmt es nur im erwarteten Format an.
+9. Beobachtete Server (E-189, E-215): Das Panel richtet dort nur den Agenten und die automatischen Sicherheitsupdates ein und ändert weder Firewall (nftables, iptables) noch sshd, Dienste oder Docker. `owp_init` lässt bei `ROLE=observed` nur die lesenden Skripte, Updates, Neustart, `server-scripts-update`, `server-detach`, `panel-test` und `mailcow-update-check` laufen; das Panel prüft dieselbe Liste vor jeder Aufgabe. `mailcow-update-check` ruft `update.sh` nicht auf, liest das Mailcow-Verzeichnis nur aus `/etc/owpanel/role` und nutzt `git` ohne Hooks. Ein Server behält seine Art; ein Wechsel geht nur über Entfernen und neues Einbinden.
 
 ## Docker-Apps (geplant)
 

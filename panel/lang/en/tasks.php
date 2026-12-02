@@ -267,6 +267,12 @@ return [
         'invalid_path' => 'Invalid path.',
         'invalid_database' => 'Invalid database name.',
         'panel_not_found' => 'The panel is not installed on this server.',
+        // Observed servers (E-215)
+        'observed_server' => 'The panel only watches this server; no script that sets something up runs there.',
+        'not_mailcow' => 'No Mailcow is known on this server.',
+        'mailcow_missing' => 'The Mailcow directory is missing or is no git checkout with mailcow.conf.',
+        'mailcow_branch' => 'Mailcow is on no branch.',
+        'mailcow_unreachable' => 'GitHub did not tell the newest Mailcow state.',
         // server-scripts-update (E-167)
         'scripts_outdated' => 'The server scripts had another version than the panel for 30 minutes. Check the scripts version under Server → State and start the task again afterwards.',
         'test_build' => 'A test build has no release archive.',

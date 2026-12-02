@@ -41,7 +41,9 @@ sha256sum get-owpanel</code></pre>
                         </li>
                     </ol>
                     @if ($rejoin)
-                        <p>{{ __('servers.rejoin.after') }}</p>
+                        <p>{{ __($observed ? 'servers.rejoin.after_observed' : 'servers.rejoin.after') }}</p>
+                    @elseif ($observed)
+                        <p>{{ __('servers.join.observed_after') }}</p>
                     @endif
                     <div class="alert alert-warning mb-0">
                         {{ __('servers.join.once', ['minutes' => \App\Models\ServerJoinToken::MINUTES]) }}
@@ -57,12 +59,24 @@ sha256sum get-owpanel</code></pre>
             <form method="POST" action="{{ route('servers.join.store') }}" novalidate>
                 @csrf
                 <x-card :title="__('servers.join.form_title')">
-                    <p class="text-secondary">{{ __('servers.join.text') }}</p>
                     @unless ($ready)
                         <div class="alert alert-danger">
                             {{ $panel?->private_ipv4 === null ? __('servers.join.no_private') : __('servers.join.no_archive') }}
                         </div>
                     @endunless
+                    <p class="text-secondary">{{ __('servers.join.text') }}</p>
+                    {{-- Website server or only watched (E-215). --}}
+                    <div class="form-label">{{ __('servers.join.mode') }}</div>
+                    <div class="mb-3">
+                        @foreach (\App\Models\Server::MODES as $mode)
+                            <label class="form-check">
+                                <input type="radio" class="form-check-input" name="mode" value="{{ $mode }}" @checked(old('mode', \App\Models\Server::MODE_MANAGED) === $mode) @disabled(! $ready)>
+                                <span class="form-check-label">{{ __('servers.join.modes.'.$mode) }}</span>
+                                <span class="form-check-description">{{ __('servers.join.modes.'.$mode.'_hint') }}</span>
+                            </label>
+                        @endforeach
+                        @error('mode')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    </div>
                     <label class="form-label" for="name">{{ __('servers.join.name') }}</label>
                     <input type="text" id="name" name="name" value="{{ old('name') }}" maxlength="63" placeholder="web2" autocomplete="off" spellcheck="false"
                         @class(['form-control', 'font-monospace', 'is-invalid' => $errors->has('name')]) @disabled(! $ready)>
@@ -74,7 +88,7 @@ sha256sum get-owpanel</code></pre>
                             <input type="hidden" name="backup" value="0">
                             <input type="checkbox" class="form-check-input" name="backup" value="1" @checked(old('backup', '1') === '1') @disabled(! $ready)>
                             <span class="form-check-label">{{ __('servers.join.backup', ['box' => $panel->backup_box_name, 'path' => $panel->backup_path]) }}</span>
-                            <span class="form-check-description">{{ __('servers.join.backup_hint') }}</span>
+                            <span class="form-check-description">{{ __('servers.join.backup_hint') }} {{ __('servers.join.backup_observed') }}</span>
                         </label>
                     @else
                         <div class="form-hint mt-3">{{ __('servers.join.no_backup') }}</div>

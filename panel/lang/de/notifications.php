@@ -201,6 +201,14 @@ return [
             'raised' => ':task auf :server fehlgeschlagen',
             'raised_body' => ':site :error',
         ],
+        'mailcow_update' => [
+            'label' => 'Mailcow-Update verfügbar',
+            'hint' => 'Beobachtete Server: einmal je neuem Stand auf GitHub',
+            'raised' => 'Mailcow-Update für :server',
+            'raised_body' => 'GitHub hat einen neueren Stand als :installed. Das Update machst du von Hand, am besten nach einem Snapshot; Anleitung unter Server → Updates.',
+            'resolved' => 'Mailcow auf :server ist aktuell',
+            'resolved_body' => 'Installiert ist :installed.',
+        ],
         'server_leftovers' => [
             'label' => 'Unbekannte Reste auf einem Server',
             'hint' => 'Täglicher Abgleich: Verzeichnisse, Benutzer, Konfigurationen oder Datenbanken, die das Panel nicht kennt',

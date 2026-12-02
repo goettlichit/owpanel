@@ -1149,6 +1149,9 @@ main() {
     return 0
   fi
 
+  # A server the panel only watches never gets a panel (E-215).
+  ! owp_observed || owp_die "observed_server" "a panel watches this server; it cannot become a panel server itself"
+
   banner
   load_state
   pause_updates

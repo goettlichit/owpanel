@@ -103,6 +103,7 @@ final class AlertChecker
         );
 
         $this->checkUpdates($server, $online);
+        $this->checkMailcow($server);
         $this->checkPanelCertificate($server);
         $this->checkServices($server, $online);
         $this->checkScriptsVersion($server, $online);
@@ -178,6 +179,26 @@ final class AlertChecker
         } else {
             $this->seen[] = "auto_updates_off:{$id}";
         }
+    }
+
+    /**
+     * Mailcow on an observed server (E-189, E-215): once per new state on
+     * GitHub, like a new panel version. Each state has its own key, so a
+     * newer one notifies again and an installed one ends without a message.
+     * A failed check keeps the last state, and with it the alert.
+     */
+    private function checkMailcow(Server $server): void
+    {
+        $state = $server->hasMailcow() ? $server->app_updates : null;
+        if (! is_array($state) || ($state['update'] ?? false) !== true || ! is_string($state['latest'] ?? null)) {
+            return;
+        }
+        $this->apply(
+            NotificationEvent::MailcowUpdate, 'mailcow_update:'.$server->getKey().':'.substr($state['latest'], 0, 12),
+            true,
+            ['server' => $server->name, 'installed' => (string) ($state['tag'] ?? $state['commit'] ?? '')],
+            route('servers.updates', $server),
+        );
     }
 
     /**

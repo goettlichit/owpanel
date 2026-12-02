@@ -227,7 +227,7 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [x] Reihenfolge nach 0.7.0, in 0.8.0: Server neu einbinden (E-210), Wiederherstellung mit mehreren Servern (E-211), HTTP/3 über die eigene IPv6 (E-212), Server entfernen (E-213); getestet mit testvm/testvm-web
 - [x] Täglicher Abgleich auf unbekannte Reste je Server (E-214), in 0.8.1
 - [x] Zusammenhängende Anleitung „Mehrere Server“ (de/en) auf der Webseite
-- [ ] Als Nächstes: Server nur beobachten (E-189)
+- [x] Server nur beobachten (E-189, E-215), Branch `feature/server-observed`; Test auf einer Wegwerf-VM an testvm, danach die Mailcow-VM an gw01
 - [x] Eine IPv6 je Website aus Präfix und festem Teil, ein- und ausschaltbar unter System → Gateway, AAAA in Hetzner-Zonen automatisch (E-162, E-206)
 - [x] Übersicht: Server-Kachel nach Rolle gegliedert wie die Server-Liste
 - [x] Seite „Zertifikat“ mit Ausstellungsdatum, Aussteller, Schlüssel, Namen und Verlängerung (E-207)
@@ -237,7 +237,7 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [x] Fehlerlog des Gateways je Webseite als eigener Reiter unter Logs, nur für Administratoren (E-168, E-208)
 - [x] „Server nicht erreichbar“ mit Zahl der betroffenen Webseiten (E-168); beim Panel-Server alle, weil er das Gateway ist
 - [x] Sperrlisten des Gateways auf Wunsch für alle Server (E-209)
-- [ ] Server nur beobachten (E-189), etwa eine Mailcow-VM: einbinden wie oben, aber ohne Provisionierung; Zustand, Debian-Updates anzeigen und installieren, Neustart, Benachrichtigungen; bei Mailcow lesend `update.sh --check`
+- [x] Server nur beobachten (E-189, E-215), etwa eine Mailcow-VM: einbinden wie oben, aber ohne Provisionierung; Zustand, Debian-Updates anzeigen und installieren, Neustart, Snapshots, Benachrichtigungen; bei Mailcow eine eigene lesende Prüfung wie `update.sh --check`
 - [ ] Wiederherstellung des Panels mit privatem Netz in `docs/WIEDERHERSTELLUNG.md`
 - [ ] Anleitung auf Deutsch und Englisch
 

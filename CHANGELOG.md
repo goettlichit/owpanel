@@ -6,6 +6,14 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- Servers the panel only watches, for example a Mailcow VM: "Add server" offers "Only watch". Joining sets up only the panel's access and the automatic security updates; no services, firewall, fail2ban or Docker settings are touched. The panel shows state, load, Debian updates (with install and restart), snapshots, tasks and the system and sign-in logs, and sends the usual notifications. "Reconnect server" and "Remove server" work for them too.
+- For Mailcow on such a server, the panel checks read only every six hours whether GitHub has a newer state, shows it under Server → Updates with the steps for the update by hand and a snapshot button, and notifies once per new state. It does not run `update.sh`.
+
+### Changed
+- The update list warns when Docker packages are among the updates, because installing them restarts Docker and its containers.
+- The private address of a server ignores Docker's bridge networks.
+
 ## [0.8.1] - 2026-12-02
 
 Update from 0.8.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.

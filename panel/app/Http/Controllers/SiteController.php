@@ -64,7 +64,7 @@ class SiteController extends Controller
     {
         Gate::authorize('create', Site::class);
 
-        $servers = Server::orderBy('name')->get();
+        $servers = Server::managed()->orderBy('name')->get();
         $customers = Customer::with('package')->orderBy('number')->get();
         $preselected = request()->query('customer');
         // Suggestion by reserve and the space the customer may still fill (E-201).
@@ -87,7 +87,7 @@ class SiteController extends Controller
     {
         Gate::authorize('create', Site::class);
 
-        $servers = Server::orderBy('name')->get();
+        $servers = Server::managed()->orderBy('name')->get();
         if ($servers->isEmpty()) {
             return back()->with('error', __('sites.no_server'));
         }
@@ -279,7 +279,7 @@ class SiteController extends Controller
             // For the state banner; all tasks are under "Logs & tasks" (E-086).
             'lastTask' => $site->lastRunTask(),
             'busy' => $site->isBusy(),
-            'showServer' => Server::count() > 1,
+            'showServer' => Server::managed()->count() > 1,
         ]);
     }
 
