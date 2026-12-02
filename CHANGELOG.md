@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-02
+
+Update from 0.8.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
+
 ### Added
 - A daily comparison finds website directories, users, configurations and databases on a server that belong to no website in the panel, for example after an interrupted move or deletion, and reports them on the server page and as a notification.
 

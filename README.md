@@ -88,7 +88,7 @@ Das Startskript `get-owpanel` lädt das neueste Release von GitHub, prüft Prüf
 ```sh
 curl -fsSL -o get-owpanel https://raw.githubusercontent.com/goettlichit/owpanel/main/get-owpanel
 echo "9abd42ad9d07352c63aa3924fab197c228cfd3e252ec318b4ef4b9a2951bfb5a  get-owpanel" | sha256sum -c
-bash get-owpanel                 # neuestes Release, mit --version 0.8.0 ein bestimmtes
+bash get-owpanel                 # neuestes Release, mit --version 0.8.1 ein bestimmtes
 ```
 
 Bei einer ersten Installation fragt der Installer, ob er ein neues Panel einrichten oder ein verlorenes aus seiner Sicherung auf der Storage Box wiederherstellen soll; siehe [docs/WIEDERHERSTELLUNG.md](docs/WIEDERHERSTELLUNG.md).
