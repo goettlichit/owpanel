@@ -114,11 +114,12 @@ class MaintenanceTest extends TestCase
         $server->forceFill(['booted_at' => null])->save();
         $this->travel(10)->minutes();
         $this->artisan('owpanel:check-servers');
-        $this->assertSame(['server-status', 'server-updates', 'site-certificates', 'server-status'], $runner->scripts());
+        $this->assertSame(['server-status', 'server-updates', 'site-certificates', 'server-inventory', 'server-status'], $runner->scripts());
 
+        // Without an answer the daily comparison waits for the next hour.
         $this->travel(61)->minutes();
         $this->artisan('owpanel:check-servers');
-        $this->assertCount(7, $runner->calls);
+        $this->assertCount(9, $runner->calls);
     }
 
     /**
