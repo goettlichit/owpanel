@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $used_at
  * @property string|null $server_id
  * @property bool $replace_key
+ * @property string $mode
  * @property string|null $user_id
  */
 class ServerJoinToken extends Model
@@ -44,14 +45,16 @@ class ServerJoinToken extends Model
      *
      * @return array{0: self, 1: string}
      */
-    public static function issue(string $name, ?User $user, bool $backup = false): array
+    public static function issue(string $name, ?User $user, bool $backup = false, string $mode = Server::MODE_MANAGED): array
     {
         $code = Str::random(48);
         $token = new self;
         $token->forceFill([
             'token_hash' => hash('sha256', $code),
             'name' => $name,
-            'backup' => $backup,
+            'mode' => in_array($mode, Server::MODES, true) ? $mode : Server::MODE_MANAGED,
+            // An observed server gets no backups (E-215).
+            'backup' => $backup && $mode === Server::MODE_MANAGED,
             'expires_at' => now()->addMinutes(self::MINUTES),
             'user_id' => $user?->getKey(),
         ])->save();
@@ -63,16 +66,24 @@ class ServerJoinToken extends Model
      * A code to join an existing server again after a total loss (E-210):
      * the machine is new, so the code may replace the pinned host key, but
      * only for this server. The backup target stays and gets the key of the
-     * new machine.
+     * new machine. The server keeps its mode (E-215).
      *
      * @return array{0: self, 1: string}
      */
     public static function issueReplacement(Server $server, ?User $user): array
     {
-        [$token, $code] = self::issue($server->name, $user, $server->backupConfigured());
+        [$token, $code] = self::issue($server->name, $user, $server->backupConfigured(), (string) $server->mode);
         $token->forceFill(['server_id' => $server->getKey(), 'replace_key' => true])->save();
 
         return [$token, $code];
+    }
+
+    /**
+     * Whether the code joins a server the panel only watches (E-215).
+     */
+    public function observed(): bool
+    {
+        return $this->mode === Server::MODE_OBSERVED;
     }
 
     /**

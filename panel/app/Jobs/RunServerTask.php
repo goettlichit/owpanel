@@ -82,6 +82,14 @@ class RunServerTask implements ShouldQueue
         $task = ServerTask::with('server')->findOrFail($this->taskId);
         $output = new TaskOutput($task);
 
+        // On a server the panel only watches, nothing that sets something
+        // up runs (E-215); the server itself refuses it as well.
+        if (! $task->server->allows($task->script)) {
+            $this->finish($task, TaskStatus::Failed, error: 'observed_server');
+
+            return;
+        }
+
         // Scripts of another version may not know what the panel asks for:
         // only updating, reading, backups and maintenance run until the
         // panel has brought them up to date (E-167). The stored version may
@@ -222,8 +230,9 @@ class RunServerTask implements ShouldQueue
             && is_string($result['version'] ?? null) && preg_match('/^[0-9A-Za-z.-]{1,64}$/', $result['version'])) {
             $task->server->forceFill(['scripts_version' => $result['version']])->save();
         }
-        // After refreshing or installing, the update state is read again (E-154).
-        if ($task->script === ServerScript::ServerUpgrade) {
+        // After refreshing or installing, the update state is read again
+        // (E-154), after the Mailcow update its state too (E-216).
+        if ($task->script === ServerScript::ServerUpgrade || $task->script === ServerScript::MailcowUpdate) {
             $task->server->forceFill(['updates_checked_at' => null])->save();
         }
         Events::taskFinished($task);

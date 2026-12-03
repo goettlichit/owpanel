@@ -34,6 +34,8 @@ class JoinController extends Controller
         return $this->lines([
             'version' => PanelRelease::installed(),
             'name' => $token->name,
+            // "observed" sets up no web services (E-215, E-216).
+            'mode' => $token->observed() ? 'observed' : 'web',
             'timezone' => (string) config('owpanel.timezone'),
             'ssh_key' => $key,
             'sha256' => hash_file('sha256', ScriptsArchive::path()),
@@ -61,7 +63,9 @@ class JoinController extends Controller
     /**
      * The server says who it is. The panel pins its host key, uses up the
      * code and confirms the firewall over the private address at once; a
-     * server the panel cannot reach rolls its firewall back by itself.
+     * server the panel cannot reach rolls its firewall back by itself. An
+     * observed server (E-215, E-216) has a firewall too, but no backend
+     * and no backups.
      */
     public function register(Request $request): Response
     {
@@ -77,7 +81,7 @@ class JoinController extends Controller
             'public_ipv6' => ['nullable', 'ipv6'],
             'ssh_port' => ['required', 'integer', 'between:1,65535'],
             'host_key' => ['required', 'string', 'max:200', fn (string $attribute, mixed $value, \Closure $fail) => HostKey::isValid((string) $value) ? null : $fail('invalid')],
-            'backend_cert' => ['required', 'string', 'max:8192', 'regex:/\A-----BEGIN CERTIFICATE-----\n([A-Za-z0-9+\/=]{1,76}\n){1,60}-----END CERTIFICATE-----\n?\z/'],
+            'backend_cert' => [$token->observed() ? 'prohibited' : 'required', 'string', 'max:8192', 'regex:/\A-----BEGIN CERTIFICATE-----\n([A-Za-z0-9+\/=]{1,76}\n){1,60}-----END CERTIFICATE-----\n?\z/'],
         ]);
         abort_if($validator->fails(), 422, 'invalid');
         $data = $validator->validated();
@@ -92,6 +96,8 @@ class JoinController extends Controller
         $replaces = $token->replace_key && $again !== null && $token->server_id === $again->getKey();
         abort_if($token->replace_key && ! $replaces, 409, 'other');
         abort_if($again !== null && ($again->hostsPanel() || (! $replaces && ! hash_equals((string) $again->host_key, $hostKey))), 409, 'other');
+        // A server keeps its kind (E-215).
+        abort_if($again !== null && $again->mode !== $token->mode, 409, 'other');
         $taken = Server::where(fn ($query) => $query->where('host', $data['private_ipv4'])->orWhere('private_ipv4', $data['private_ipv4']))
             ->when($again !== null, fn ($query) => $query->whereKeyNot($again->getKey()))->exists();
         abort_if($taken, 409, 'known');
@@ -105,6 +111,7 @@ class JoinController extends Controller
             $previousKey = $again?->host_key_fingerprint;
             $server->forceFill([
                 'name' => $token->name,
+                'mode' => $token->mode,
                 'host' => $data['private_ipv4'],
                 'port' => (int) $data['ssh_port'],
                 'host_key' => $hostKey,
@@ -112,10 +119,10 @@ class JoinController extends Controller
                 'public_ipv4' => $data['public_ipv4'] ?? null,
                 'public_ipv6' => $data['public_ipv6'] ?? null,
                 'private_ipv4' => $data['private_ipv4'],
-                'backend_cert' => rtrim($data['backend_cert'], "\n")."\n",
+                'backend_cert' => isset($data['backend_cert']) ? rtrim($data['backend_cert'], "\n")."\n" : null,
             ])->save();
             $token->forceFill(['server_id' => $server->getKey()])->save();
-            Audit::record('server.joined', $server, ['name' => $server->name, 'private_ipv4' => $server->private_ipv4, 'hostname' => $server->hostname, 'again' => $again !== null, 'backup' => $token->backup], $token->user);
+            Audit::record('server.joined', $server, ['name' => $server->name, 'private_ipv4' => $server->private_ipv4, 'hostname' => $server->hostname, 'again' => $again !== null, 'backup' => $token->backup, 'mode' => $server->mode], $token->user);
             if ($replaces && $previousKey !== $server->host_key_fingerprint) {
                 Audit::record('server.host_key_replaced', $server, ['previous' => $previousKey, 'new' => $server->host_key_fingerprint], $token->user);
             }

@@ -32,3 +32,46 @@ setup() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"firewall_not_confirmed"* ]]
 }
+
+@test "an observed server is joined only where OWPanel is not yet (E-215)" {
+  export OWP_ROLE_FILE="${BATS_TEST_TMPDIR}/role"
+  [[ ! -d "$OWP_ROOT" ]] || skip "OWPanel is installed on this machine"
+  JOIN_MODE=observed
+  run join_check_role
+  [ "$status" -eq 0 ]
+  printf 'ROLE=observed\n' >"$OWP_ROLE_FILE"
+  run join_check_role
+  [ "$status" -eq 0 ]
+  printf 'ROLE=web\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
+  run join_check_role
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"role_mismatch"* ]]
+}
+
+@test "an observed server does not become a website server by a new code" {
+  export OWP_ROLE_FILE="${BATS_TEST_TMPDIR}/role"
+  JOIN_MODE=web
+  printf 'ROLE=observed\n' >"$OWP_ROLE_FILE"
+  run join_check_role
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"role_mismatch"* ]]
+  printf 'ROLE=web\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
+  run join_check_role
+  [ "$status" -eq 0 ]
+}
+
+@test "a Mailcow directory needs mailcow.conf and a git checkout" {
+  dir="${BATS_TEST_TMPDIR}/mailcow-dockerized"
+  mkdir -p "$dir"
+  run join_is_mailcow "$dir"
+  [ "$status" -ne 0 ]
+  : >"${dir}/mailcow.conf"
+  mkdir "${dir}/.git"
+  run join_is_mailcow "$dir"
+  [ "$status" -eq 0 ]
+  run join_is_mailcow "${BATS_TEST_TMPDIR}/../$(basename "$BATS_TEST_TMPDIR")/mailcow-dockerized"
+  [ "$status" -ne 0 ]
+  ln -s "$dir" "${BATS_TEST_TMPDIR}/link"
+  run join_is_mailcow "${BATS_TEST_TMPDIR}/link"
+  [ "$status" -ne 0 ]
+}

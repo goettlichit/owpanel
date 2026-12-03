@@ -36,6 +36,7 @@ enum NotificationEvent: string
     case TaskFailed = 'task_failed';
     case MoveFinished = 'move_finished';
     case ServerLeftovers = 'server_leftovers';
+    case MailcowUpdate = 'mailcow_update';
 
     /**
      * Groups on the settings page.
@@ -47,7 +48,7 @@ enum NotificationEvent: string
         return [
             'backup' => [self::BackupFailed, self::SnapshotFailed, self::StorageBoxFull, self::BackupSucceeded, self::SnapshotSucceeded, self::RestoreFinished],
             'availability' => [self::ServerOffline, self::ServiceDown, self::HeartbeatFailed, self::ServerRestarted],
-            'maintenance' => [self::RebootRequired, self::DiskFull, self::StorageFull, self::CertificateExpiring, self::UpdatesAvailable, self::AutoUpdatesOff, self::UpdatesInstalled, self::PanelUpdateAvailable, self::PanelUpdated, self::PanelUpdateFailed, self::ScriptsOutdated, self::ServerLeftovers],
+            'maintenance' => [self::RebootRequired, self::DiskFull, self::StorageFull, self::CertificateExpiring, self::UpdatesAvailable, self::AutoUpdatesOff, self::UpdatesInstalled, self::PanelUpdateAvailable, self::PanelUpdated, self::PanelUpdateFailed, self::ScriptsOutdated, self::ServerLeftovers, self::MailcowUpdate],
             'security' => [self::NewDeviceLogin, self::LoginLockout, self::BlocklistFailed],
             'tasks' => [self::TaskFailed, self::MoveFinished],
         ];

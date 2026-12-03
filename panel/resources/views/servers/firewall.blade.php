@@ -53,7 +53,7 @@
                                  where the gateway is (E-196, E-197). --}}
                             @php($fixed = $server->hostsPanel()
                                 ? [[$server->port, 'tcp', 'ssh', null], ['80', 'tcp', 'http', null], ['443', 'tcp', 'https', null], ['443', 'udp', 'http3', null]]
-                                : [[$server->port, 'tcp', 'ssh', null], [__('firewall.fixed.all_ports'), 'any', 'private', __('firewall.fixed.private_network')]])
+                                : [[$server->port, 'tcp', 'ssh', null], [__('firewall.fixed.all_ports'), 'any', $server->observed() ? 'private_observed' : 'private', __('firewall.fixed.private_network')]])
                             @foreach ($fixed as [$port, $protocol, $purpose, $source])
                                 <tr class="text-secondary">
                                     <td><code>{{ $port }}</code></td>
@@ -63,6 +63,26 @@
                                     <td class="text-end"><span class="badge bg-secondary-lt" title="{{ __('firewall.fixed.hint') }}"><x-icon name="lock" class="me-1" />{{ __('firewall.fixed.label') }}</span></td>
                                 </tr>
                             @endforeach
+                            {{-- Ports that Docker publishes reach their containers past these
+                                 rules; the blocklists hold for them too (E-216). --}}
+                            @if ($server->observed())
+                                <tr class="text-secondary">
+                                    <td>{{ __('firewall.fixed.docker_bridges') }}</td>
+                                    <td>{{ __('firewall.fixed.any_protocol') }}</td>
+                                    <td>{{ __('firewall.fixed.containers') }}</td>
+                                    <td>{{ __('firewall.fixed.docker') }}</td>
+                                    <td class="text-end"><span class="badge bg-secondary-lt" title="{{ __('firewall.fixed.hint') }}"><x-icon name="lock" class="me-1" />{{ __('firewall.fixed.label') }}</span></td>
+                                </tr>
+                                @foreach ($server->published_ports ?? [] as [$protocol, $port])
+                                    <tr class="text-secondary">
+                                        <td><code>{{ $port }}</code></td>
+                                        <td>{{ $protocolLabel($protocol) }}</td>
+                                        <td>{{ __('firewall.rules.anyone') }}</td>
+                                        <td>{{ __('firewall.fixed.published') }}</td>
+                                        <td class="text-end"><span class="badge bg-azure-lt" title="{{ __('firewall.fixed.published_hint') }}"><x-icon name="brand-docker" class="me-1" />{{ __('firewall.fixed.docker_label') }}</span></td>
+                                    </tr>
+                                @endforeach
+                            @endif
                             @foreach ($rules as $rule)
                                 <tr>
                                     <td><code>{{ $rule->ports }}</code></td>

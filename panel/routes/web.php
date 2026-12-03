@@ -25,6 +25,7 @@ use App\Http\Controllers\ServerController;
 use App\Http\Controllers\ServerDnsController;
 use App\Http\Controllers\ServerFirewallController;
 use App\Http\Controllers\ServerJoinController;
+use App\Http\Controllers\ServerMailcowController;
 use App\Http\Controllers\ServerRemovalController;
 use App\Http\Controllers\ServerSnapshotController;
 use App\Http\Controllers\ServerSshController;
@@ -387,6 +388,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/servers/{server}/updates/install', [ServerController::class, 'installUpdates'])
             ->middleware('throttle:5,1')
             ->name('servers.updates.install');
+        // The Mailcow update and the answers to its questions (E-216).
+        Route::post('/servers/{server}/updates/mailcow', [ServerMailcowController::class, 'update'])
+            ->middleware('throttle:5,1')
+            ->name('servers.updates.mailcow');
+        Route::post('/tasks/{task}/answer', [ServerMailcowController::class, 'answer'])
+            ->middleware('throttle:30,1')
+            ->name('tasks.answer');
         Route::post('/servers/{server}/updates/panel', [ServerController::class, 'updatePanel'])
             ->middleware('throttle:5,1')
             ->name('servers.updates.panel');

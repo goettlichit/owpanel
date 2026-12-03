@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Servers\HostKey;
 use App\Servers\ScriptCall;
@@ -47,18 +48,30 @@ class Server extends Model
      */
     /**
      * Groups of the server list in their order, by whether OWPanel manages
-     * the server (E-200). Application servers (Docker) and servers that are
-     * only observed (E-189) come later; their groups are ready.
+     * the server (E-200). Application servers (Docker) come later; their
+     * group is ready. Observed servers (E-215) have their own.
      */
     public const GROUPS = [
         'managed' => ['gateway', 'website', 'application'],
         'unmanaged' => ['observed'],
     ];
 
+    /**
+     * The panel manages the server (gateway or website server), or only
+     * watches it (E-189, E-215): state, Debian updates, restart, snapshots
+     * and the server scripts, nothing that sets up services on it.
+     */
+    public const MODE_MANAGED = 'managed';
+
+    public const MODE_OBSERVED = 'observed';
+
+    public const MODES = [self::MODE_MANAGED, self::MODE_OBSERVED];
+
     /** Hours between scheduled backups that can be chosen (E-103). */
     public const BACKUP_INTERVALS = [24, 12, 6, 3, 1];
 
     protected $attributes = [
+        'mode' => self::MODE_MANAGED,
         'backup_path' => 'owpanel',
         'backup_external' => false,
         'backup_time' => '02:30',
@@ -90,6 +103,11 @@ class Server extends Model
             'blocklists_shared' => 'boolean',
             'leftovers' => 'array',
             'leftovers_checked_at' => 'datetime',
+            // Update state of an application on an observed server (E-215).
+            'app_updates' => 'array',
+            'app_updates_checked_at' => 'datetime',
+            // Ports that Docker publishes past the firewall (E-216).
+            'published_ports' => 'array',
             'certificate_renewal_next' => 'datetime',
             'panel_certificate_expires_at' => 'datetime',
             'hetzner_server_id' => 'integer',
@@ -149,11 +167,55 @@ class Server extends Model
 
     /**
      * The group in the server list (E-200): the panel server is the gateway,
-     * every other server a website server for now.
+     * an observed server is observed (E-215), every other server a website
+     * server for now.
      */
     public function group(): string
     {
-        return $this->hostsPanel() ? 'gateway' : 'website';
+        return match (true) {
+            $this->hostsPanel() => 'gateway',
+            $this->observed() => 'observed',
+            default => 'website',
+        };
+    }
+
+    /**
+     * Whether the panel only watches this server (E-215, E-216). Such a
+     * server gets the host firewall, fail2ban and blocklists, but no
+     * websites, databases, backups or gateway.
+     */
+    public function observed(): bool
+    {
+        return $this->mode === self::MODE_OBSERVED;
+    }
+
+    /**
+     * Only the servers the panel manages (E-215), e.g. as a place for
+     * websites.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeManaged(Builder $query): void
+    {
+        $query->where('mode', self::MODE_MANAGED);
+    }
+
+    /**
+     * Whether a script may run on this server: on an observed server only
+     * those of ServerScript::runsWhenObserved (E-215).
+     */
+    public function allows(ServerScript $script): bool
+    {
+        return ! $this->observed() || $script->runsWhenObserved();
+    }
+
+    /**
+     * Mailcow is known on this observed server (E-189): the installer
+     * found it, and mailcow-update-check has answered once.
+     */
+    public function hasMailcow(): bool
+    {
+        return $this->observed() && is_array($this->app_updates) && ($this->app_updates['app'] ?? null) === 'mailcow';
     }
 
     /**

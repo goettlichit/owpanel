@@ -26,6 +26,13 @@ return [
         'all_ports' => 'all',
         'any_protocol' => 'TCP and UDP',
         'private_network' => 'private network',
+        'private_observed' => 'Control by the panel',
+        'docker_bridges' => 'Docker bridges',
+        'containers' => 'containers on this server',
+        'docker' => 'Containers reach the server, e.g. through their own published ports',
+        'published' => 'Published by Docker',
+        'docker_label' => 'Docker',
+        'published_hint' => 'Docker forwards this port to a container past the rules of this firewall; it stays open as long as the container publishes it. The blocklists hold here too, fail2ban only for SSH.',
     ],
     'rules' => [
         'title' => 'Open ports',

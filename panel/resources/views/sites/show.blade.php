@@ -7,7 +7,7 @@
         @if ($site->status === \App\Enums\SiteStatus::Active)
             <x-slot:actions>
                 @can('move', $site)
-                    @if (! $site->isMoving() && \App\Models\Server::count() > 1)
+                    @if (! $site->isMoving() && \App\Models\Server::managed()->count() > 1)
                         <a href="{{ route('sites.move', $site) }}" class="btn btn-outline-secondary">
                             <x-icon name="truck-delivery" class="me-1" />{{ __('sites.move.button') }}
                         </a>

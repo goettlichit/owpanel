@@ -159,6 +159,17 @@ Umgesetzt mit E-196 nach E-166 und E-167.
 7. Hat der Panel-Server eine Sicherung und war das Häkchen gesetzt, übernimmt der Server deren Ziel und Zeitplan, und `backup-setup` legt nach der Firewall-Bestätigung seinen eigenen Subaccount an (E-168, E-199).
 8. Teilt das Gateway seine Sperrlisten, lädt der neue Server sie nach der Firewall-Bestätigung (E-209).
 
+## Ablauf: Server nur beobachten
+
+Umgesetzt mit E-215 nach E-189, erweitert mit E-216. Für Server mit eigener Anwendung, etwa eine Mailcow-VM.
+
+1. Unter Server → „Server hinzufügen“ wählt der Administrator „Nur beobachten“. Der Code trägt die Art (`server_join_tokens.mode = observed`), `/join/info` meldet `mode=observed`.
+2. Der Installer (`join_main_observed` in `server/lib/join.sh`) sucht Mailcow (`/opt/mailcow-dockerized` oder erfragt), schreibt `/etc/owpanel/role` (`ROLE=observed`, `APP=mailcow`, `MAILCOW_DIR`), richtet `setup-agent` ein, installiert bei Mailcow tmux und ruft `server-provision` auf, das bei `ROLE=observed` nur `updates`, `fail2ban` (nur SSH) und `firewall` einrichtet. Kein Systemupgrade, Hostname und Zeitzone bleiben.
+3. `/join/register` ohne Backend-Zertifikat. Das Panel legt den Server mit `servers.mode = observed` an, bestätigt die Firewall und gibt die Sperrlisten des Gateways weiter, wenn es sie teilt.
+4. Danach: Statusprüfung jede Minute (mit den von Docker veröffentlichten Ports), Wartungsprüfung stündlich mit `server-updates`, alle 6 Stunden `mailcow-update-check` (`servers.app_updates`), Neustart, Updates, Snapshots, Firewall, fail2ban, Sperrlisten, SSH, DNS des Hostnamens, `server-scripts-update`. Sicherungen, täglicher Abgleich, Webseiten und Umzüge gibt es für ihn nicht.
+5. „Mailcow aktualisieren“ startet `mailcow-update --run` als Aufgabe: `update.sh` läuft in tmux mit eigenem Terminal und schreibt nach `/run/owpanel/mailcow/update.log`; die Aufgabe gibt die Ausgabe weiter, bis `update.sh` endet. Antworten schickt das Panel über den Query-Worker mit `mailcow-update --answer`.
+6. Auf dem Server lässt `owp_init` bei `ROLE=observed` nur die Skripte aus `OWP_OBSERVED_SCRIPTS` laufen; das Panel prüft dieselbe Liste (`ServerScript::runsWhenObserved`) in `RunServerTask`.
+
 ## Ablauf: Website umziehen
 
 Umgesetzt mit E-202 bis E-204 (Meilenstein 5.1). Die Schritte laufen als Aufgaben in einem gemeinsamen Stapel (`move:<…>`), `App\Sites\SiteMove` folgt ihnen.
@@ -170,11 +181,11 @@ Umgesetzt mit E-202 bis E-204 (Meilenstein 5.1). Die Schritte laufen als Aufgabe
 
 ## Ablauf: Server neu einbinden
 
-Umgesetzt mit E-210. Nach einem Totalverlust setzt der Administrator eine neue Maschine im selben privaten Netz auf und erzeugt unter Server → Verbindung → „Server neu einbinden“ einen Einmal-Code mit `server_join_tokens.replace_key`. Mit ihm darf sich die Maschine unter dem Namen des Servers mit einem anderen Host-Schlüssel melden; der Server behält ID, Websites, Datenbanken und Sicherungsziel. Die Websites baut danach der Neuaufbau aus den Sicherungen auf (E-106); er schreibt auch das Gateway, und `gateway-site` lädt NGINX neu, wenn sich das gepinnte Backend-Zertifikat geändert hat.
+Umgesetzt mit E-210, für beobachtete Server mit E-215 (der Code behält die Art). Nach einem Totalverlust setzt der Administrator eine neue Maschine im selben privaten Netz auf und erzeugt unter Server → Verbindung → „Server neu einbinden“ einen Einmal-Code mit `server_join_tokens.replace_key`. Mit ihm darf sich die Maschine unter dem Namen des Servers mit einem anderen Host-Schlüssel melden; der Server behält ID, Websites, Datenbanken und Sicherungsziel. Die Websites baut danach der Neuaufbau aus den Sicherungen auf (E-106); er schreibt auch das Gateway, und `gateway-site` lädt NGINX neu, wenn sich das gepinnte Backend-Zertifikat geändert hat.
 
 ## Ablauf: Server entfernen
 
-Umgesetzt mit E-213 (`App\Servers\ServerRemoval`). Nur für Website-Server ohne Websites, Datenbanken, Umzüge und offene Aufgaben. Aufgaben im Stapel `remove:<Server-ID>`:
+Umgesetzt mit E-213 (`App\Servers\ServerRemoval`). Nur für Website-Server ohne Websites, Datenbanken, Umzüge und offene Aufgaben, und für beobachtete Server (E-215); dort entfallen Sicherungen und Schritt 2. Aufgaben im Stapel `remove:<Server-ID>`:
 
 1. `server-detach [--backups]` auf dem Server: löscht auf Wunsch alle Sicherungen im eigenen Repository und die Zugangsdaten, dann sudo-Regeln und Schlüssel des Panels. Entfällt, wenn der Administrator einen nicht erreichbaren Server ausdrücklich trotzdem entfernt.
 2. `gateway-site --backend-id <ID> --remove-backend` auf dem Panel-Server: Upstream und gepinntes Zertifikat.

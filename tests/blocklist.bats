@@ -44,7 +44,12 @@ valid() {
   grep -q '192.0.2.0/24$' "$RULES"
   grep -q 'priority filter - 10; policy accept;' "$RULES"
   # Exceptions come before the drop and never accept anything else.
-  [ "$(grep -n '@allow4 accept' "$RULES" | cut -d: -f1)" -lt "$(grep -n 'saddr @block4 update' "$RULES" | cut -d: -f1)" ]
+  for chain in input forward; do
+    [ "$(grep -n "${chain} ip saddr @allow4 accept" "$RULES" | cut -d: -f1)" -lt "$(grep -n "${chain} ip saddr @block4 update" "$RULES" | cut -d: -f1)" ]
+  done
+  # Ports that Docker publishes pass the forward hook (E-216).
+  grep -q 'chain forward { type filter hook forward priority filter - 10; policy accept; }' "$RULES"
+  grep -q '^flush chain inet owpanel_block forward$' "$RULES"
   ! grep -q 'policy drop' "$RULES"
   if [ "$(id -u)" -eq 0 ] && command -v nft >/dev/null; then
     nft -c -f "$RULES"

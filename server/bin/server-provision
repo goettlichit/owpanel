@@ -13,6 +13,10 @@ source /opt/owpanel/lib/firewall.sh
 # repositories must run first, it adds the sources for nginx and PHP. The
 # firewall runs last, so its confirmation window starts at the very end.
 readonly MODULES=(repositories time journal updates cron sftp backup quota nginx php mariadb certbot fail2ban firewall)
+# A server the panel only watches gets the automatic security updates and
+# the host firewall with fail2ban for SSH, nothing that serves websites
+# (E-216); its application brings its own services.
+readonly MODULES_OBSERVED=(updates fail2ban firewall)
 # shellcheck disable=SC2034  # used by the provisioning modules
 readonly TEMPLATES="${OWP_ROOT}/templates"
 # Set by the firewall module when the panel has to run firewall-confirm.
@@ -29,7 +33,9 @@ main() {
 
   # Package lists are refreshed when the sources change or a package is
   # missing, so a run on a finished server needs no apt update at all.
-  for module in "${MODULES[@]}"; do
+  local -a modules=("${MODULES[@]}")
+  ! owp_observed || modules=("${MODULES_OBSERVED[@]}")
+  for module in "${modules[@]}"; do
     owp_log "== ${module} =="
     # shellcheck source=/dev/null
     source "${OWP_ROOT}/provision/modules/${module}.sh"

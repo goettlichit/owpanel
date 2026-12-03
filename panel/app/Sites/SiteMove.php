@@ -100,6 +100,8 @@ final class SiteMove
 
         return match (true) {
             $target === null || $source === null || $source->is($target) => 'same_server',
+            // The panel only watches it (E-215).
+            $target->observed() => 'observed',
             Server::panelHost() === null => 'no_gateway',
             $source->onlineState() !== 'online' || $target->onlineState() !== 'online' => 'offline',
             ! BackupCopy::possible($source, $target) => 'backups',

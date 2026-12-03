@@ -18,6 +18,8 @@ use Throwable;
  * "Remove server" (E-213): takes a website server without websites out of
  * the panel. If it answers, server-detach deletes its backups on request
  * and removes the key of the panel; then the gateway forgets its backend.
+ * An observed server (E-215) has neither backups nor a backend: only
+ * server-detach runs, or nothing for one that does not answer.
  * Last, the panel deletes the subaccount on request and the server with
  * its tasks, metrics, rules and lists. A failed step leaves the server in
  * the panel with the reason, and the removal can start again.
@@ -62,6 +64,13 @@ final class ServerRemoval
 
         $detach = $offline ? null : ServerTask::start($server, ScriptCall::serverDetach($backups), $user, batch: $batch);
         $panel = Server::panelHost();
+        if ($server->observed()) {
+            if ($detach === null) {
+                self::finish($server, $user);
+            }
+
+            return;
+        }
         if ($panel === null) {
             self::finish($server, $user);
 
@@ -90,7 +99,7 @@ final class ServerRemoval
 
             return;
         }
-        if ($task->script === ServerScript::GatewaySite) {
+        if ($task->script === ServerScript::GatewaySite || ($server->observed() && $task->script === ServerScript::ServerDetach)) {
             self::finish($server, $task->user);
         }
     }

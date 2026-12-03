@@ -70,6 +70,8 @@ class StatusCheck
             'backend_cert' => $data['backend_cert'] ?? $server->backend_cert,
             // Null when the server is in no private network (E-196).
             'private_ipv4' => $data['private_ipv4'],
+            // An older server-status says nothing: keep what was known (E-216).
+            'published_ports' => $data['published_ports'] ?? $server->published_ports,
             'checked_at' => $now,
             'last_seen_at' => $now,
             'check_error' => null,
@@ -187,6 +189,7 @@ class StatusCheck
             'php_versions' => $this->phpVersions($json['php_versions'] ?? null),
             'backend_cert' => $this->backendCert($json['backend_cert'] ?? null),
             'private_ipv4' => $this->privateIpv4($json['private_ipv4'] ?? null),
+            'published_ports' => $this->publishedPorts($json['published_ports'] ?? null),
         ];
 
         foreach (['uptime', 'cpu_cores', 'cpu', 'load', 'memory', 'swap', 'disk', 'network', 'interfaces'] as $required) {
@@ -198,6 +201,28 @@ class StatusCheck
         $data['cpu_cores'] = min($data['cpu_cores'], 65535);
 
         return $data;
+    }
+
+    /**
+     * Ports that Docker publishes, as [protocol, "25" or "8000-8001"], at
+     * most 100; null for an older server-status (E-216).
+     *
+     * @return list<array{0: string, 1: string}>|null
+     */
+    private function publishedPorts(mixed $value): ?array
+    {
+        if (! is_array($value) || ! array_is_list($value)) {
+            return null;
+        }
+        $ports = [];
+        foreach (array_slice($value, 0, 100) as $entry) {
+            if (is_array($entry) && count($entry) === 2 && in_array($entry[0] ?? null, ['tcp', 'udp'], true)
+                && is_string($entry[1] ?? null) && preg_match('/^[0-9]{1,5}(-[0-9]{1,5})?$/', $entry[1]) === 1) {
+                $ports[] = [$entry[0], $entry[1]];
+            }
+        }
+
+        return $ports;
     }
 
     /**

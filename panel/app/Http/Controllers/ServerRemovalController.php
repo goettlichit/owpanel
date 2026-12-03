@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
- * "Remove server" (E-213) on the page of a website server.
+ * "Remove server" (E-213) on the page of a website server or an observed
+ * server (E-215).
  */
 class ServerRemovalController extends Controller
 {
@@ -35,6 +36,11 @@ class ServerRemovalController extends Controller
         }
 
         ServerRemoval::start($server, $request->user(), $request->boolean('backups'), $offline);
+
+        // Without a step on a server it is gone at once.
+        if (! Server::whereKey($server->getKey())->exists()) {
+            return redirect()->route('servers.index')->with('status', __('servers.remove.done', ['name' => $server->name]));
+        }
 
         return redirect()->route('servers.show', $server)->with('status', __('servers.remove.started'));
     }

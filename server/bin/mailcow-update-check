@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Reports whether an update of Mailcow is available on an observed server
+# (E-189, E-215). Read only: the same test as Mailcow's "update.sh --check"
+# (is the newest commit of the branch on GitHub part of the local history?),
+# but without update.sh, which fetches and checks out its own scripts and
+# runs a hook before it checks; that happens with the update itself
+# (mailcow-update, E-216). The installer writes the Mailcow directory
+# to /etc/owpanel/role; the panel passes nothing.
+#
+#   mailcow-update-check
+#
+# Output: {"ok":true,"script":"mailcow-update-check","dir":"/opt/mailcow-dockerized","branch":"master",
+#          "installed":{"commit":"<12 hex>","date":"2026-11-04","tag":"2026-11"},
+#          "latest":"<40 hex>","update":true}
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/mailcow.sh
+source /opt/owpanel/lib/mailcow.sh
+
+# Mailcow's own update check asks this repository (update.sh, --check).
+OWP_MAILCOW_REMOTE="${OWP_MAILCOW_REMOTE:-https://github.com/mailcow/mailcow-dockerized}"
+readonly OWP_MAILCOW_TIMEOUT=30
+
+usage() {
+  owp_die "invalid_arguments" "usage: mailcow-update-check"
+}
+
+main() {
+  local branch commit date tag latest update=false
+  owp_init "mailcow-update-check"
+  [[ $# -eq 0 ]] || usage
+  owp_require_root
+  owp_check_os
+  command -v git >/dev/null 2>&1 || owp_die "mailcow_missing" "git is missing"
+  mailcow_dir
+
+  branch="$(mailcow_git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+  [[ "$branch" =~ ^[A-Za-z0-9._-]{1,64}$ && "$branch" != HEAD ]] \
+    || owp_die "mailcow_branch" "Mailcow is not on a branch"
+  commit="$(mailcow_git rev-parse --short=12 HEAD 2>/dev/null || true)"
+  [[ "$commit" =~ ^[0-9a-f]{12}$ ]] || owp_die "mailcow_missing" "Mailcow has no readable commit"
+  date="$(mailcow_git log -1 --format=%cs HEAD 2>/dev/null || true)"
+  [[ "$date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || date=""
+  tag="$(mailcow_git describe --tags --abbrev=0 HEAD 2>/dev/null || true)"
+  [[ "$tag" =~ ^[0-9]{4}-[0-9]{2}[a-z]?$ ]] || tag=""
+
+  # Outside the checkout, so its configuration plays no part.
+  cd /
+  latest="$(timeout "$OWP_MAILCOW_TIMEOUT" git -c core.hooksPath=/dev/null ls-remote --exit-code --refs --quiet \
+    "$OWP_MAILCOW_REMOTE" "refs/heads/${branch}" 2>/dev/null | cut -f1 | head -n 1 || true)"
+  [[ "$latest" =~ ^[0-9a-f]{40}$ ]] || owp_die "mailcow_unreachable" "GitHub did not tell the newest Mailcow commit"
+
+  # Current if the newest commit is part of the local history, like
+  # update.sh --check; an unknown commit means an update.
+  if ! mailcow_git cat-file -e "${latest}^{commit}" 2>/dev/null \
+    || ! mailcow_git merge-base --is-ancestor "$latest" HEAD 2>/dev/null; then
+    update=true
+  fi
+  owp_log "Mailcow ${tag:-$commit} on ${branch}: $([[ "$update" == true ]] && echo "update available" || echo "up to date")"
+
+  owp_result_ok "$(printf '"dir":"%s","branch":"%s","installed":{"commit":"%s","date":%s,"tag":%s},"latest":"%s","update":%s' \
+    "$MAILCOW_DIR" "$branch" "$commit" "$([[ -n "$date" ]] && printf '"%s"' "$date" || echo null)" \
+    "$([[ -n "$tag" ]] && printf '"%s"' "$tag" || echo null)" "$latest" "$update")"
+}
+
+main "$@"

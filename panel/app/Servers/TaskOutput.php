@@ -2,6 +2,7 @@
 
 namespace App\Servers;
 
+use App\Enums\ServerScript;
 use App\Models\ServerTask;
 
 /**
@@ -34,7 +35,9 @@ class TaskOutput
             $this->buffer .= $chunk;
         }
 
-        if (microtime(true) - $this->lastFlush >= self::FLUSH_INTERVAL) {
+        // update.sh waits for an answer after its question, so nothing may
+        // stay in the buffer until the next piece (E-216).
+        if ($this->task->script === ServerScript::MailcowUpdate || microtime(true) - $this->lastFlush >= self::FLUSH_INTERVAL) {
             $this->flush();
         }
     }
@@ -44,6 +47,26 @@ class TaskOutput
         $this->lastFlush = microtime(true);
         // A chunk may end inside a multibyte character; the database only
         // accepts valid UTF-8. The raw buffer stays intact for the next flush.
-        $this->task->forceFill(['output' => mb_scrub($this->buffer, 'UTF-8')])->save();
+        $output = mb_scrub($this->buffer, 'UTF-8');
+        // update.sh of Mailcow writes to a terminal (E-216): its colours and
+        // progress lines are made readable.
+        if ($this->task->script === ServerScript::MailcowUpdate) {
+            $output = self::plain($output);
+        }
+        $this->task->forceFill(['output' => $output])->save();
+    }
+
+    /**
+     * Terminal output as plain text: no escape sequences, Windows line ends
+     * become Unix ones, and of a line rewritten with \r only its last state
+     * stays.
+     */
+    public static function plain(string $output): string
+    {
+        $output = (string) preg_replace('/\e\[[0-9;?]*[ -\/]*[@-~]|\e\][^\a\e]*(\a|\e\\\\)|\e[@-Z\\\\-_]/', '', $output);
+        $output = str_replace("\r\n", "\n", $output);
+
+        // Greedy up to the last \r of each line.
+        return (string) preg_replace('/^[^\n]*\r/m', '', $output);
     }
 }

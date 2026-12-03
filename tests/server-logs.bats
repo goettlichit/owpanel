@@ -57,3 +57,25 @@ json() {
   run bash "$SCRIPT" --log auth --file /etc/shadow
   [[ "${lines[-1]}" == *'"error":"invalid_arguments"'* ]]
 }
+
+@test "without PHP the lines are encoded with jq the same way (E-216)" {
+  command -v jq >/dev/null || skip "jq is not installed"
+  long="$(head -c 5000 /dev/zero | tr '\0' a)"
+  {
+    printf 'ascii "quoted" / slash\r\n'
+    printf 'umlaut ä and bad byte \xff here\n'
+    printf '%s\n' "$long"
+    printf 'last line without end'
+  } >"$OWP_FAIL2BAN_LOG"
+  run bash "$SCRIPT" --log fail2ban
+  [ "$status" -eq 0 ]
+  with_php="${lines[-1]}"
+  export OWP_PHP_BIN="${BATS_TEST_TMPDIR}/no-php"
+  run bash "$SCRIPT" --log fail2ban
+  [ "$status" -eq 0 ]
+  [ "${lines[-1]}" = "$with_php" ]
+
+  export OWP_JQ="${BATS_TEST_TMPDIR}/no-jq"
+  run bash "$SCRIPT" --log fail2ban
+  [ "${lines[-1]}" = '{"ok":false,"script":"server-logs","error":"php_not_installed"}' ]
+}

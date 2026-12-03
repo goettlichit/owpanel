@@ -30,6 +30,25 @@ OWP_APT_PAUSED=0
 # "<user>:<KiB>" while site-restore has lifted a quota (lib/quota.sh).
 OWP_QUOTA_RESTORE=""
 
+# Role of the server (E-196, E-215): missing or "panel" for the panel
+# server, "web" for a website server behind the gateway, "observed" for a
+# server the panel only watches. Written by the installer, read as data.
+OWP_ROLE_FILE="${OWP_ROLE_FILE:-/etc/owpanel/role}"
+# The only scripts that run on an observed server (E-215, E-216): reading
+# its state, updates and logs, installing updates, restarting, the host
+# firewall with fail2ban and blocklists, the SSH settings, updating the
+# scripts, the Mailcow update, taking it out of OWPanel, and the installer
+# and agent setup themselves. Websites, databases, backups and the gateway
+# are refused, so not even a fault in the panel sets them up there.
+# The panel keeps the same list (App\Enums\ServerScript::runsWhenObserved).
+readonly OWP_OBSERVED_SCRIPTS=(
+  install setup-agent firewall-rollback
+  server-status server-updates server-upgrade server-reboot server-logs
+  server-provision firewall-rules firewall-confirm server-fail2ban server-blocklist server-ssh
+  server-scripts-update server-detach panel-test
+  mailcow-update-check mailcow-update
+)
+
 # Sets a known environment and guarantees a JSON result as last output line.
 owp_init() {
   OWP_SCRIPT_NAME="$1"
@@ -37,6 +56,28 @@ owp_init() {
   export LC_ALL="C.UTF-8"
   umask 022
   trap owp_on_exit EXIT
+  owp_refuse_on_observed "$1"
+}
+
+# Reads KEY of the role file; empty if missing.
+owp_role_value() {
+  [[ -f "$OWP_ROLE_FILE" ]] || return 0
+  sed -n "s/^${1}=//p" "$OWP_ROLE_FILE" | tail -n 1
+}
+
+# Whether the panel only watches this server (E-215).
+owp_observed() {
+  [[ "$(owp_role_value ROLE)" == observed ]]
+}
+
+# Stops every script that is not meant for an observed server.
+owp_refuse_on_observed() {
+  local name
+  owp_observed || return 0
+  for name in "${OWP_OBSERVED_SCRIPTS[@]}"; do
+    [[ "$name" != "$1" ]] || return 0
+  done
+  owp_die "observed_server" "the panel only watches this server; ${1} does not run here"
 }
 
 owp_on_exit() {

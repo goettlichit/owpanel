@@ -77,7 +77,7 @@ final class Blocklists
 
     /**
      * The servers that take the lists of the gateway when it shares them
-     * (E-209): every other server the panel manages.
+     * (E-209): every other server, observed ones included (E-216).
      *
      * @return Collection<int, Server>
      */

@@ -240,3 +240,39 @@ NET
   run bash "$SCRIPT"
   [ "$(json 'd["php_versions"]')" = "['8.5']" ]
 }
+
+@test "server-status takes the private address of a network card, not of a Docker bridge" {
+  # docker0 comes first and is private too, but it is no network card.
+  cat >"${BATS_TEST_TMPDIR}/bin/ip" <<'STUB'
+#!/bin/bash
+printf '3: docker0    inet 172.17.0.1/16 brd 172.17.255.255 scope global docker0\n'
+printf '2: eth0    inet 203.0.113.10/32 scope global eth0\n'
+printf '4: eth1    inet 10.0.0.3/32 brd 10.0.0.3 scope global dynamic eth1\n'
+STUB
+  chmod +x "${BATS_TEST_TMPDIR}/bin/ip"
+  export OWP_IP="${BATS_TEST_TMPDIR}/bin/ip"
+  run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(json 'd["private_ipv4"]')" = "10.0.0.3" ]
+}
+
+@test "server-status lists the ports Docker publishes, not those on the loopback" {
+  cat >"${BATS_TEST_TMPDIR}/bin/docker" <<'STUB'
+#!/bin/bash
+printf '0.0.0.0:25->25/tcp, [::]:25->25/tcp, 0.0.0.0:443->443/tcp\n'
+printf '127.0.0.1:19991->8080/tcp\n'
+printf '\n'
+printf '0.0.0.0:8000-8001->8000-8001/udp\n'
+STUB
+  chmod +x "${BATS_TEST_TMPDIR}/bin/docker"
+  export OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker"
+  run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(json 'd["published_ports"]')" = "[['tcp', '25'], ['tcp', '443'], ['udp', '8000-8001']]" ]
+}
+
+@test "server-status lists no published ports without Docker" {
+  export OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/no-docker"
+  run bash "$SCRIPT"
+  [ "$(json 'd["published_ports"]')" = "[]" ]
+}

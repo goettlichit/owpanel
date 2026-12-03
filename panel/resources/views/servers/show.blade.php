@@ -141,6 +141,9 @@
                     <dt class="col-sm-5">{{ __('servers.connection.name') }}</dt>
                     <dd class="col-sm-7">{{ $server->name }}</dd>
 
+                    <dt class="col-sm-5">{{ __('servers.connection.kind') }}</dt>
+                    <dd class="col-sm-7">{{ __('servers.groups.'.$server->group()) }}</dd>
+
                     <dt class="col-sm-5">{{ __('servers.connection.ipv4') }}</dt>
                     <dd class="col-sm-7">{{ $server->public_ipv4 ?? '–' }}</dd>
 
@@ -198,7 +201,7 @@
             </div>
         @endcan
 
-        {{-- A website server without websites leaves the panel (E-213). --}}
+        {{-- A website server without websites leaves the panel (E-213), an observed server too (E-215). --}}
         @if (! $server->hostsPanel())
             @can('create', \App\Models\Server::class)
                 @php($removalRefusal = \App\Servers\ServerRemoval::refusal($server))
@@ -206,7 +209,7 @@
                     <form method="POST" action="{{ route('servers.remove', $server) }}" novalidate>
                         @csrf
                         <x-card :title="__('servers.remove.title')" tone="danger">
-                            <p class="text-secondary">{{ __('servers.remove.text') }}</p>
+                            <p class="text-secondary">{{ __($server->observed() ? 'servers.remove.text_observed' : 'servers.remove.text') }}</p>
                             @if ($server->removal_state === \App\Servers\ServerRemoval::RUNNING)
                                 <div class="alert alert-info mb-0">{{ __('servers.remove.running') }}</div>
                             @else
@@ -229,7 +232,7 @@
                                             <input type="hidden" name="offline" value="0">
                                             <input type="checkbox" @class(['form-check-input', 'is-invalid' => $errors->has('offline')]) name="offline" value="1">
                                             <span class="form-check-label">{{ __('servers.remove.offline') }}</span>
-                                            <span class="form-check-description">{{ __('servers.remove.offline_hint') }}</span>
+                                            <span class="form-check-description">{{ __($server->observed() ? 'servers.remove.offline_hint_observed' : 'servers.remove.offline_hint') }}</span>
                                             @error('offline')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                         </label>
                                     @endif

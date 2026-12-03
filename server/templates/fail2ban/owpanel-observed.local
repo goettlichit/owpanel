@@ -1,0 +1,14 @@
+# Managed by OWPanel. Do not edit, changes are overwritten.
+# A server the panel only watches (E-216): SSH only. Debian 13 logs SSH to
+# the journal, there is no /var/log/auth.log by default.
+[DEFAULT]
+backend = systemd
+# Bans go into Fail2ban's own nftables table (E-044).
+banaction = nftables-multiport
+banaction_allports = nftables-allports
+
+[sshd]
+enabled = true
+maxretry = 5
+findtime = 10m
+bantime = 1h

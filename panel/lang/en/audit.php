@@ -99,6 +99,8 @@ return [
             'panel_auto_update_changed' => 'Automatic panel updates changed',
             'ssh_password_login' => 'SSH password login changed',
             'updates_installed' => 'Updates installed',
+            'mailcow_update' => 'Mailcow update started',
+            'mailcow_answer' => 'Answer sent to the Mailcow update',
             'dns_record_set' => 'DNS record of the host name set',
             'dns_ptr_set' => 'Reverse DNS set',
             'backup_target_changed' => 'Backup target changed',

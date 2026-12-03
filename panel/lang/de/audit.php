@@ -99,6 +99,8 @@ return [
             'panel_auto_update_changed' => 'Automatische Updates des Panels geändert',
             'ssh_password_login' => 'SSH-Passwort-Anmeldung geändert',
             'updates_installed' => 'Updates installiert',
+            'mailcow_update' => 'Mailcow-Update gestartet',
+            'mailcow_answer' => 'Antwort an das Mailcow-Update gesendet',
             'dns_record_set' => 'DNS-Eintrag des Hostnamens gesetzt',
             'dns_ptr_set' => 'Reverse DNS gesetzt',
             'backup_target_changed' => 'Backup-Ziel geändert',
