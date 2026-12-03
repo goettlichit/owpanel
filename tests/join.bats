@@ -75,3 +75,10 @@ setup() {
   run join_is_mailcow "${BATS_TEST_TMPDIR}/link"
   [ "$status" -ne 0 ]
 }
+
+@test "a Mailcow server without Mailcow stops the installer (E-217)" {
+  [[ ! -e /opt/mailcow-dockerized/mailcow.conf ]] || skip "Mailcow is installed on this machine"
+  OWP_JOIN_UNATTENDED=1 run join_find_mailcow
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"mailcow_missing"* ]]
+}

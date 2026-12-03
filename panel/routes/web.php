@@ -333,6 +333,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/servers/{server}', [ServerController::class, 'show'])->name('servers.show');
         Route::get('/servers/{server}/load', [ServerController::class, 'load'])->name('servers.load');
         Route::get('/servers/{server}/updates', [ServerController::class, 'updates'])->name('servers.updates');
+        Route::get('/servers/{server}/mailcow', [ServerMailcowController::class, 'show'])->name('servers.mailcow');
         Route::get('/servers/{server}/tasks', [ServerController::class, 'tasks'])->name('servers.tasks');
         // Backups of the websites of a server (E-096).
         Route::get('/servers/{server}/backups', [ServerBackupController::class, 'index'])->name('servers.backups');

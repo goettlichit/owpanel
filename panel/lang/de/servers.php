@@ -10,12 +10,12 @@ return [
         'modes' => [
             'managed' => 'Webseiten-Server',
             'managed_hint' => 'Bekommt NGINX, PHP, MariaDB, Firewall und fail2ban, ist öffentlich nur per SSH erreichbar, und seine Webseiten laufen über das Gateway dieses Panels.',
-            'observed' => 'Nur beobachten',
-            'observed_hint' => 'Für einen Server mit eigener Anwendung, etwa Mailcow: Das Panel richtet seinen Zugang, die automatischen Sicherheitsupdates, fail2ban für SSH und die Firewall des Servers ein und zeigt Zustand, Auslastung, Updates, Neustart, Snapshots, SSH, Aufgaben und Logs. Keine Webseiten, keine Datenbanken und vorerst keine Sicherungen; Docker und die Anwendung bleiben unberührt, ihre veröffentlichten Ports auch.',
+            'observed' => 'Mailcow-Server',
+            'observed_hint' => 'Für einen Server mit Mailcow: Das Panel richtet seinen Zugang, die automatischen Sicherheitsupdates, fail2ban für SSH und die Firewall des Servers ein, zeigt Zustand, Auslastung, Updates, Neustart, Snapshots, Firewall, SSH, DNS, Aufgaben und Logs und meldet und startet Mailcow-Updates. Keine Webseiten und keine Datenbanken; Docker und Mailcow bleiben unberührt, ihre veröffentlichten Ports auch.',
         ],
         'name_taken' => 'Diesen Namen trägt schon ein Server einer anderen Art oder der Panel-Server. Ein Server wechselt seine Art nicht; entferne ihn zuerst.',
         'backup_observed' => 'Gilt nur für Webseiten-Server.',
-        'observed_after' => 'Das Einbinden richtet Zugang, Sicherheitsupdates, fail2ban für SSH und die Firewall ein; Docker-Einstellungen und Container bleiben unverändert. Liegt Mailcow unter /opt/mailcow-dockerized, findet der Installer es selbst; sonst fragt er nach dem Verzeichnis.',
+        'observed_after' => 'Das Einbinden richtet Zugang, Sicherheitsupdates, fail2ban für SSH und die Firewall ein; Docker-Einstellungen und Container bleiben unverändert. Liegt Mailcow unter /opt/mailcow-dockerized, findet der Installer es selbst; sonst fragt er nach dem Verzeichnis. Ohne Mailcow bricht er ab.',
         'name' => 'Name',
         'name_hint' => 'Kleinbuchstaben, Ziffern und Bindestriche, z. B. web2. Der Hostname wird beim Einbinden abgefragt. Der Name eines vorhandenen Servers bindet ihn neu ein, etwa nach einem abgebrochenen Lauf; das geht nur auf derselben Maschine.',
         'submit' => 'Code erzeugen',
@@ -39,7 +39,7 @@ return [
         'command_title' => 'So bindest du :name neu ein',
         'warning' => 'Dieser Code erlaubt einer neuen Maschine, :name mit einem neuen Host-Schlüssel zu übernehmen. Nutze ihn nur auf dem neu aufgesetzten Server; die alte Maschine erreicht das Panel danach nicht mehr.',
         'after' => 'Danach findest du unter Server → Backups die fehlenden Webseiten und baust sie mit „Aus Sicherungen neu aufbauen“ wieder auf. Den Zugang zur Storage Box richtet das Panel schon beim Einbinden wieder ein, Firewall-Regeln und fail2ban-Ausnahmen setzt der Neuaufbau.',
-        'after_observed' => 'Danach beobachtet das Panel die neue Maschine wie die alte. Das Einbinden richtet auf ihr dasselbe ein wie beim ersten Mal.',
+        'after_observed' => 'Danach betreut das Panel die neue Maschine als Mailcow-Server wie die alte. Das Einbinden richtet auf ihr dasselbe ein wie beim ersten Mal.',
         'moving' => 'Eine Webseite zieht gerade auf oder von diesem Server um. Warte, bis der Umzug abgeschlossen ist.',
     ],
     'leftovers' => [
@@ -60,7 +60,7 @@ return [
     'remove' => [
         'title' => 'Server entfernen',
         'text' => 'Löst diesen Server vom Panel: Das Panel entfernt seinen Schlüssel und seine sudo-Regeln vom Server, das Gateway vergisst ihn, und alle Aufgaben, Messwerte, Regeln und Sperrlisten des Servers verschwinden aus dem Panel. Der Server selbst läuft weiter, Hetzner-Snapshots bleiben in der Hetzner Console. Webseiten und Datenbanken müssen vorher umgezogen oder gelöscht sein.',
-        'text_observed' => 'Löst diesen Server vom Panel: Das Panel entfernt seinen Schlüssel und seine sudo-Regeln vom Server, und alle Aufgaben, Messwerte und Snapshot-Einstellungen des Servers verschwinden aus dem Panel. Der Server und seine Anwendung laufen unverändert weiter, Hetzner-Snapshots bleiben in der Hetzner Console. Skripte unter /opt/owpanel, Firewall, fail2ban und automatische Sicherheitsupdates bleiben auf dem Server.',
+        'text_observed' => 'Löst diesen Mailcow-Server vom Panel: Das Panel entfernt seinen Schlüssel und seine sudo-Regeln vom Server, und alle Aufgaben, Messwerte und Snapshot-Einstellungen des Servers verschwinden aus dem Panel. Server und Mailcow laufen unverändert weiter, Hetzner-Snapshots bleiben in der Hetzner Console. Skripte unter /opt/owpanel, Firewall, fail2ban und automatische Sicherheitsupdates bleiben auf dem Server.',
         'offline_hint_observed' => 'Dann bleiben Schlüssel und sudo-Regeln des Panels auf dem Server; entferne sie dort von Hand (/etc/sudoers.d/owpanel-agent, /var/lib/owpanel-agent/.ssh/authorized_keys).',
         'done' => ':name ist aus dem Panel entfernt.',
         'backups' => 'Auch alle Sicherungen löschen und den Subaccount :account auf der Storage Box entfernen',
@@ -88,7 +88,7 @@ return [
         'gateway' => 'Gateway',
         'website' => 'Webseiten-Server',
         'application' => 'Anwendungs-Server',
-        'observed' => 'Beobachtet',
+        'observed' => 'Mailcow',
         'count' => ':count Server|:count Server',
         'offline' => ':count offline|:count offline',
     ],
@@ -115,7 +115,15 @@ return [
         'backup_off' => 'aus',
     ],
 
+    // Server -> Mailcow (E-217)
+    'mailcow' => [
+        'title' => 'Mailcow',
+        'state_title' => 'Stand',
+        'debian_title' => 'Debian',
+        'debian' => 'Updates von Debian, auch der Docker-Pakete, stehen unter :link.',
+    ],
     'menu' => [
+        'mailcow' => 'Mailcow',
         'ssh' => 'SSH',
         'dns' => 'DNS',
         'state' => 'Zustand',

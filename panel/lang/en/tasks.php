@@ -269,8 +269,8 @@ return [
         'invalid_path' => 'Invalid path.',
         'invalid_database' => 'Invalid database name.',
         'panel_not_found' => 'The panel is not installed on this server.',
-        // Observed servers (E-215)
-        'observed_server' => 'The panel only watches this server; no script that sets something up runs there.',
+        // Mailcow servers (E-215, E-217)
+        'observed_server' => 'On a Mailcow server no scripts for websites, databases, OWPanel backups or the gateway run.',
         'not_mailcow' => 'No Mailcow is known on this server.',
         'mailcow_missing' => 'The Mailcow directory is missing or is no git checkout with mailcow.conf.',
         'mailcow_branch' => 'Mailcow is on no branch.',

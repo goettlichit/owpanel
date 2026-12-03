@@ -52,7 +52,7 @@ return [
             'busy' => 'A task is running for this website. Try again afterwards.',
             'databases' => 'A database of the website is not ready.',
             'same_server' => 'The website is on this server already.',
-            'observed' => 'The panel only watches this server; websites do not move there.',
+            'observed' => 'A Mailcow server holds no websites; none moves there.',
             'no_gateway' => 'The panel server is not in the server list.',
             'offline' => 'Both servers must be online.',
             'backups' => 'Both servers need a connected backup, and the panel needs the Hetzner API token.',

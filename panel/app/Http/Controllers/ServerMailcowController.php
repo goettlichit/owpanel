@@ -12,14 +12,23 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\View\View;
 
 /**
- * The Mailcow update from the panel (E-216): starts update.sh on an
- * observed server as a task whose output the task page follows, and sends
- * answers to its questions.
+ * Server -> Mailcow (E-217): the state of Mailcow, the update from the panel
+ * (E-216), which starts update.sh as a task whose output the task page
+ * follows, and the answers to its questions.
  */
 class ServerMailcowController extends Controller
 {
+    public function show(Server $server): View
+    {
+        Gate::authorize('view', $server);
+        abort_unless($server->observed(), 404);
+
+        return view('servers.mailcow', ['server' => $server]);
+    }
+
     public function update(Request $request, Server $server): RedirectResponse
     {
         Gate::authorize('upgrade', $server);

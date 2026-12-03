@@ -174,19 +174,6 @@
             </div>
         @endif
 
-        @if ($server->observed() && ($server->hasMailcow() || $server->app_updates_error !== null))
-            {{-- Mailcow on an observed server (E-189, E-215): read only; the update itself stays by hand. --}}
-            @php($mailcow = $server->app_updates ?? [])
-            @php($mailcowUpdate = (bool) ($mailcow['update'] ?? false))
-            <div class="col-12">
-                <x-card :title="__('servers.updates.mailcow.title')" :accent="$mailcowUpdate ? 'orange' : 'blue'">
-                    @if ($mailcow !== [])
-                        <x-slot:actions>
-                            @if ($mailcowUpdate)
-                                <span class="badge bg-orange-lt">{{ __('servers.updates.mailcow.available') }}</span>
-                            @else
-                                <span class="badge bg-green-lt"><x-icon name="circle-check" class="me-1" />{{ __('servers.updates.mailcow.current') }}</span>
-                            @endif
                         </x-slot:actions>
                     @endif
                     <dl class="row">

@@ -10,12 +10,12 @@ return [
         'modes' => [
             'managed' => 'Website server',
             'managed_hint' => 'Gets NGINX, PHP, MariaDB, firewall and fail2ban, is reachable from the public by SSH only, and its websites run through the gateway of this panel.',
-            'observed' => 'Only watch',
-            'observed_hint' => 'For a server with an application of its own, such as Mailcow: the panel sets up its access, the automatic security updates, fail2ban for SSH and the server firewall, and shows state, load, updates, restart, snapshots, SSH, tasks and logs. No websites, no databases and no backups for now; Docker and the application stay untouched, their published ports too.',
+            'observed' => 'Mailcow server',
+            'observed_hint' => 'For a server with Mailcow: the panel sets up its access, the automatic security updates, fail2ban for SSH and the server firewall, shows state, load, updates, restart, snapshots, firewall, SSH, DNS, tasks and logs, and reports and starts Mailcow updates. No websites and no databases; Docker and Mailcow stay untouched, their published ports too.',
         ],
         'name_taken' => 'A server of another kind or the panel server already has this name. A server does not change its kind; remove it first.',
         'backup_observed' => 'Applies to website servers only.',
-        'observed_after' => 'Joining sets up access, security updates, fail2ban for SSH and the firewall; Docker settings and containers stay unchanged. If Mailcow is in /opt/mailcow-dockerized, the installer finds it; otherwise it asks for the directory.',
+        'observed_after' => 'Joining sets up access, security updates, fail2ban for SSH and the firewall; Docker settings and containers stay unchanged. If Mailcow is in /opt/mailcow-dockerized, the installer finds it; otherwise it asks for the directory. Without Mailcow it stops.',
         'name' => 'Name',
         'name_hint' => 'Lowercase letters, digits and hyphens, e.g. web2. The host name is asked for while it joins. The name of an existing server joins it again, e.g. after an aborted run; this works only on the same machine.',
         'submit' => 'Create code',
@@ -39,7 +39,7 @@ return [
         'command_title' => 'How to reconnect :name',
         'warning' => 'This code lets a new machine take over :name with a new host key. Use it only on the newly installed server; the old machine no longer reaches the panel afterwards.',
         'after' => 'Then Server → Backups lists the missing websites, and "Rebuild from backups" brings them back. The panel sets up the access to the Storage Box again while the server joins; the rebuild restores firewall rules and fail2ban exceptions.',
-        'after_observed' => 'Then the panel watches the new machine like the old one. Joining sets up on it the same as the first time.',
+        'after_observed' => 'Then the panel looks after the new machine as a Mailcow server like the old one. Joining sets up on it the same as the first time.',
         'moving' => 'A website is moving to or from this server. Wait until the move is finished.',
     ],
     'leftovers' => [
@@ -60,7 +60,7 @@ return [
     'remove' => [
         'title' => 'Remove server',
         'text' => 'Takes this server out of the panel: the panel removes its key and its sudo rules from the server, the gateway forgets it, and all tasks, metrics, rules and blocklists of the server leave the panel. The server itself keeps running; Hetzner snapshots stay in the Hetzner Console. Websites and databases must be moved or deleted first.',
-        'text_observed' => 'Takes this server out of the panel: the panel removes its key and its sudo rules from the server, and all tasks, metrics and snapshot settings of the server leave the panel. The server and its application keep running unchanged, Hetzner snapshots stay in the Hetzner Console. Scripts in /opt/owpanel, firewall, fail2ban and the automatic security updates stay on the server.',
+        'text_observed' => 'Takes this Mailcow server out of the panel: the panel removes its key and its sudo rules from the server, and all tasks, metrics and snapshot settings of the server leave the panel. Server and Mailcow keep running unchanged, Hetzner snapshots stay in the Hetzner Console. Scripts in /opt/owpanel, firewall, fail2ban and the automatic security updates stay on the server.',
         'offline_hint_observed' => 'Then the key and the sudo rules of the panel stay on the server; remove them there by hand (/etc/sudoers.d/owpanel-agent, /var/lib/owpanel-agent/.ssh/authorized_keys).',
         'done' => ':name has been removed from the panel.',
         'backups' => 'Also delete all backups and remove the subaccount :account on the Storage Box',
@@ -88,7 +88,7 @@ return [
         'gateway' => 'Gateway',
         'website' => 'Website servers',
         'application' => 'Application servers',
-        'observed' => 'Observed',
+        'observed' => 'Mailcow',
         'count' => ':count server|:count servers',
         'offline' => ':count offline|:count offline',
     ],
@@ -115,7 +115,15 @@ return [
         'backup_off' => 'off',
     ],
 
+    // Server -> Mailcow (E-217)
+    'mailcow' => [
+        'title' => 'Mailcow',
+        'state_title' => 'State',
+        'debian_title' => 'Debian',
+        'debian' => 'Updates of Debian, the Docker packages included, are under :link.',
+    ],
     'menu' => [
+        'mailcow' => 'Mailcow',
         'ssh' => 'SSH',
         'dns' => 'DNS',
         'state' => 'State',
