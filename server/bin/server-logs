@@ -19,6 +19,7 @@ OWP_NGINX_LOGS="${OWP_NGINX_LOGS:-/var/log/nginx}"
 OWP_FAIL2BAN_LOG="${OWP_FAIL2BAN_LOG:-/var/log/fail2ban.log}"
 OWP_JOURNALCTL="${OWP_JOURNALCTL:-journalctl}"
 OWP_PHP_BIN="${OWP_PHP_BIN:-/usr/bin/php${OWP_PHP_VERSION}}"
+OWP_JQ="${OWP_JQ:-jq}"
 
 usage() {
   owp_die "invalid_arguments" "usage: server-logs --log auth|fail2ban|nginx|system [--lines <1-1000>]"
@@ -50,7 +51,7 @@ read_log() {
 }
 
 main() {
-  local log="" count=200 php
+  local log="" count=200
   owp_init "server-logs"
 
   while [[ $# -gt 0 ]]; do
@@ -68,11 +69,25 @@ main() {
     usage
   fi
 
-  # Only reads; sudo runs it as root, so it can read the journal and logs.
-  php="$OWP_PHP_BIN"
-  command -v "$php" >/dev/null || owp_die "php_not_installed" "PHP ${OWP_PHP_VERSION} is missing"
+  # Checked here: owp_die inside the command substitution below would only
+  # end the subshell.
+  command -v "$OWP_PHP_BIN" >/dev/null 2>&1 || command -v "$OWP_JQ" >/dev/null 2>&1 \
+    || owp_die "php_not_installed" "neither PHP ${OWP_PHP_VERSION} nor jq is installed"
 
-  owp_result_ok "$(printf '"log":"%s","lines":%s' "$log" "$(read_log "$log" "$count" | "$php" -n "${OWP_ROOT}/lib/json-lines.php")")"
+  # Only reads; sudo runs it as root, so it can read the journal and logs.
+  owp_result_ok "$(printf '"log":"%s","lines":%s' "$log" "$(read_log "$log" "$count" | json_lines)")"
+}
+
+# The lines as a JSON list: with PHP like site-logs (lib/json-lines.php),
+# on a server without PHP, such as an observed one (E-216), with jq the same
+# way: lines cut after 4096 bytes, bytes that are not UTF-8 replaced.
+json_lines() {
+  if command -v "$OWP_PHP_BIN" >/dev/null 2>&1; then
+    "$OWP_PHP_BIN" -n "${OWP_ROOT}/lib/json-lines.php"
+  else
+    LC_ALL=C awk '{ sub(/\r$/, ""); if (length($0) > 4096) $0 = substr($0, 1, 4096) " …"; print }' \
+      | "$OWP_JQ" -Rnc '[inputs]'
+  fi
 }
 
 main "$@"
