@@ -190,7 +190,9 @@ class ServerObservedTest extends TestCase
             ->assertSee(__('firewall.fixed.docker_bridges'))->assertSee(__('firewall.fixed.published'))->assertSee('<code>25</code>', false);
         $this->actingAs($admin)->get("/servers/{$server->id}/updates")->assertOk();
         $this->actingAs($admin)->get("/servers/{$server->id}/snapshots")->assertOk();
-        $this->actingAs($admin)->get("/servers/{$server->id}/logs?log=nginx")->assertOk()->assertSee(__('logs.kinds.fail2ban'))->assertDontSee(__('logs.kinds.nginx'));
+        // No tab for nginx; asking for it shows the first log instead.
+        $this->actingAs($admin)->get("/servers/{$server->id}/logs?log=nginx")->assertOk()
+            ->assertSee('log=fail2ban', false)->assertDontSee('log=nginx&amp;', false);
         $this->actingAs($admin)->get('/servers')->assertOk()->assertSee(__('servers.groups.unmanaged'))->assertSee(__('servers.groups.observed'));
     }
 
