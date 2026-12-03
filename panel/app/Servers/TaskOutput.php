@@ -35,7 +35,9 @@ class TaskOutput
             $this->buffer .= $chunk;
         }
 
-        if (microtime(true) - $this->lastFlush >= self::FLUSH_INTERVAL) {
+        // update.sh waits for an answer after its question, so nothing may
+        // stay in the buffer until the next piece (E-216).
+        if ($this->task->script === ServerScript::MailcowUpdate || microtime(true) - $this->lastFlush >= self::FLUSH_INTERVAL) {
             $this->flush();
         }
     }

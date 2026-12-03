@@ -374,6 +374,23 @@ class ServerObservedTest extends TestCase
         $this->assertCount(1, $runner->calls);
     }
 
+    public function test_the_question_of_update_sh_shows_at_once(): void
+    {
+        $server = $this->observed();
+        $update = ServerTask::factory()->running()->create(['server_id' => $server->id, 'script' => ServerScript::MailcowUpdate]);
+        $other = ServerTask::factory()->running()->create(['server_id' => $server->id, 'script' => ServerScript::ServerUpgrade]);
+
+        // Two pieces within half a second: the second one is the question.
+        foreach ([$update, $other] as $task) {
+            $output = new TaskOutput($task);
+            $output->append("update.sh started\n");
+            $output->append('Are you sure? [y/N] ');
+        }
+
+        $this->assertSame("update.sh started\nAre you sure? [y/N] ", $update->fresh()->output);
+        $this->assertSame("update.sh started\n", $other->fresh()->output);
+    }
+
     public function test_the_terminal_output_of_update_sh_becomes_plain_text(): void
     {
         $this->assertSame("OK line\nPulling 100%\nAre you sure? [y/N] ", TaskOutput::plain("\e[32mOK\e[0m line\r\nPulling 10%\rPulling 50%\rPulling 100%\nAre you sure? [y/N] "));
