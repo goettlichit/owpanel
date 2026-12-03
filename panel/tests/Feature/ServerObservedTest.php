@@ -174,14 +174,14 @@ class ServerObservedTest extends TestCase
         $this->actingAs($this->admin())->get('/servers/join')->assertSee(__('servers.rejoin.after_observed'));
     }
 
-    public function test_an_observed_server_has_firewall_and_ssh_but_no_dns_or_backups_pages(): void
+    public function test_an_observed_server_has_firewall_ssh_and_dns_but_no_backups_page(): void
     {
         $server = $this->observed(['published_ports' => [['tcp', '25'], ['tcp', '443']]]);
         $admin = $this->admin();
 
-        foreach (['dns', 'backups'] as $page) {
-            $this->actingAs($admin)->get("/servers/{$server->id}/{$page}")->assertForbidden();
-        }
+        // Host name and reverse DNS matter for a mail server too.
+        $this->assertTrue($admin->can('manageDns', $server));
+        $this->actingAs($admin)->get("/servers/{$server->id}/backups")->assertForbidden();
         $page = $this->actingAs($admin)->get("/servers/{$server->id}")->assertOk()
             ->assertSee(__('servers.groups.observed'))->assertSee(__('servers.remove.text_observed'));
         $page->assertSee(route('servers.firewall', $server));

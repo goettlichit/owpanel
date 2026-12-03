@@ -8,7 +8,7 @@ use App\Models\User;
 /**
  * Servers are for administrators only. Customers never see servers
  * (docs/SICHERHEIT.md, "Kundenbereich", rule 4). On a server the panel
- * only watches (E-215, E-216) there is no DNS and no backup for now.
+ * only watches (E-215, E-216) there is no backup of OWPanel for now.
  */
 class ServerPolicy
 {
@@ -86,7 +86,7 @@ class ServerPolicy
      */
     public function manageDns(User $user, Server $server): bool
     {
-        return $user->isAdmin() && ! $server->observed();
+        return $user->isAdmin();
     }
 
     public function manageSnapshots(User $user, Server $server): bool
