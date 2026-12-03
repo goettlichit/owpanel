@@ -26,6 +26,9 @@ final readonly class ScriptCall
     /** Snapshot name for the newest backup of a website (E-106). */
     public const LATEST = 'latest';
 
+    /** An answer to update.sh (E-216). */
+    public const MAILCOW_ANSWER = '/^[\x20-\x7E]{0,200}$/';
+
     /**
      * @param  list<string>  $arguments
      * @param  string|null  $stdin  Secret input such as a database password. It
@@ -239,6 +242,29 @@ final readonly class ScriptCall
     public static function mailcowUpdateCheck(): self
     {
         return new self(ServerScript::MailcowUpdateCheck, []);
+    }
+
+    /**
+     * Runs Mailcow's update.sh on an observed server, or follows the one
+     * that is running (E-216).
+     */
+    public static function mailcowUpdate(): self
+    {
+        return new self(ServerScript::MailcowUpdate, ['--run']);
+    }
+
+    /**
+     * One answer to a question of the running update.sh (E-216): at most
+     * 200 printable ASCII characters, empty for Enter. It goes to standard
+     * input, so nothing in it is read as an option.
+     */
+    public static function mailcowAnswer(string $answer): self
+    {
+        if (preg_match(self::MAILCOW_ANSWER, $answer) !== 1) {
+            throw new InvalidArgumentException('Invalid answer.');
+        }
+
+        return new self(ServerScript::MailcowUpdate, ['--answer'], $answer."\n");
     }
 
     public static function panelArchiveFetch(): self

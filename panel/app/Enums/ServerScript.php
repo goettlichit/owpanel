@@ -56,6 +56,7 @@ enum ServerScript: string
     case ServerDetach = 'server-detach';
     case ServerInventory = 'server-inventory';
     case MailcowUpdateCheck = 'mailcow-update-check';
+    case MailcowUpdate = 'mailcow-update';
 
     public const DIRECTORY = '/opt/owpanel/bin';
 
@@ -84,9 +85,10 @@ enum ServerScript: string
 
     /**
      * Whether the script may run on a server the panel only watches
-     * (E-215): reading state, updates and logs, installing updates,
-     * restarting, updating the scripts, the test, taking the server out of
-     * OWPanel and the Mailcow check. The same list as OWP_OBSERVED_SCRIPTS
+     * (E-215, E-216): reading state, updates and logs, installing updates,
+     * restarting, the host firewall with fail2ban and blocklists, the SSH
+     * settings, updating the scripts, the test, taking the server out of
+     * OWPanel and the Mailcow check and update. The same list as OWP_OBSERVED_SCRIPTS
      * in server/lib/common.sh, which refuses all others on the server; a
      * test compares both.
      */
@@ -94,7 +96,8 @@ enum ServerScript: string
     {
         return in_array($this, [
             self::ServerStatus, self::ServerUpdates, self::ServerUpgrade, self::ServerReboot, self::ServerLogs,
-            self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::MailcowUpdateCheck,
+            self::ServerProvision, self::FirewallRules, self::FirewallConfirm, self::ServerFail2ban, self::ServerBlocklist, self::ServerSsh,
+            self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::MailcowUpdateCheck, self::MailcowUpdate,
         ], true);
     }
 
@@ -133,6 +136,9 @@ enum ServerScript: string
             self::ServerUpdates, self::SiteCertificates, self::ServerInventory => 120,
             // Asks GitHub once with a timeout of 30 seconds (E-215).
             self::MailcowUpdateCheck => 60,
+            // update.sh pulls all images; it keeps running in tmux on the
+            // server if it takes longer (E-216).
+            self::MailcowUpdate => 3600,
             // Returns at once, the reboot follows 15 seconds later.
             self::ServerReboot, self::ServerSsh => 60,
             // apt-get dist-upgrade, plus up to 10 minutes waiting for the apt lock (E-154).

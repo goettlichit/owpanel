@@ -106,6 +106,8 @@ class Server extends Model
             // Update state of an application on an observed server (E-215).
             'app_updates' => 'array',
             'app_updates_checked_at' => 'datetime',
+            // Ports that Docker publishes past the firewall (E-216).
+            'published_ports' => 'array',
             'certificate_renewal_next' => 'datetime',
             'panel_certificate_expires_at' => 'datetime',
             'hetzner_server_id' => 'integer',
@@ -178,8 +180,9 @@ class Server extends Model
     }
 
     /**
-     * Whether the panel only watches this server (E-215). Such a server gets
-     * no websites, databases, backups, firewall, blocklists or gateway.
+     * Whether the panel only watches this server (E-215, E-216). Such a
+     * server gets the host firewall, fail2ban and blocklists, but no
+     * websites, databases, backups or gateway.
      */
     public function observed(): bool
     {
@@ -523,8 +526,7 @@ class Server extends Model
      */
     public function blocklistSource(): ?self
     {
-        // An observed server keeps the firewall of its own (E-215).
-        if ($this->hostsPanel() || $this->observed()) {
+        if ($this->hostsPanel()) {
             return null;
         }
         $panel = self::panelHost();

@@ -7,12 +7,14 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ## [Unreleased]
 
 ### Added
-- Servers the panel only watches, for example a Mailcow VM: "Add server" offers "Only watch". Joining sets up only the panel's access and the automatic security updates; no services, firewall, fail2ban or Docker settings are touched. The panel shows state, load, Debian updates (with install and restart), snapshots, tasks and the system and sign-in logs, and sends the usual notifications. "Reconnect server" and "Remove server" work for them too.
-- For Mailcow on such a server, the panel checks read only every six hours whether GitHub has a newer state, shows it under Server → Updates with the steps for the update by hand and a snapshot button, and notifies once per new state. It does not run `update.sh`.
+- Servers the panel only watches, for example a Mailcow VM: "Add server" offers "Only watch". Joining sets up the panel's access, the automatic security updates, fail2ban for SSH and the host firewall; Docker, its containers and published ports stay untouched. The panel shows state, load, Debian updates (with install and restart), snapshots, firewall with fail2ban and blocklists, SSH, tasks and logs, and sends the usual notifications. "Reconnect server" and "Remove server" work for them too.
+- For Mailcow on such a server, the panel checks read only every six hours whether GitHub has a newer state and notifies once per new state. "Update Mailcow" under Server → Updates runs `update.sh` on the server, shows its output live and lets you answer its questions; the update keeps running on the server when the page or connection closes.
+- The firewall page of a Docker host lists the ports Docker publishes past the firewall.
 
 ### Changed
 - The update list warns when Docker packages are among the updates, because installing them restarts Docker and its containers.
 - The private address of a server ignores Docker's bridge networks.
+- Blocklists also apply to traffic that a server forwards, such as to Docker containers.
 
 ## [0.8.1] - 2026-12-02
 

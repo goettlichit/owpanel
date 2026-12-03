@@ -15,10 +15,11 @@
 # host key and confirms the firewall over SSH; without that the firewall
 # goes back after 60 seconds.
 #
-# A code for a server the panel only watches (E-189, E-215) sets up the
-# agent and the automatic security updates, nothing else: no services, no
-# firewall, no system upgrade, no host name or time zone change. Docker and
-# an application like Mailcow keep their own rules and services.
+# A code for a server the panel only watches (E-189, E-215, E-216) sets up
+# the agent, the automatic security updates and the host firewall with
+# fail2ban for SSH, nothing else: no web services, no system upgrade, no
+# host name or time zone change. Docker and an application like Mailcow
+# keep their own services and rules; the firewall lets Docker's bridges in.
 
 readonly JOIN_ROLE_FILE="/etc/owpanel/role"
 readonly JOIN_FW_PENDING="/run/owpanel/firewall/pending.nft"
@@ -188,22 +189,8 @@ join_find_mailcow() {
   fi
 }
 
-# Automatic security updates like on every OWPanel server (E-047): only
-# unattended-upgrades and its two settings files. Docker's repository is not
-# among the allowed sources, and the server never restarts by itself.
-join_auto_updates() {
-  (
-    # shellcheck disable=SC2034  # read by the module
-    TEMPLATES="${OWP_ROOT}/templates"
-    # shellcheck source=server/provision/modules/updates.sh
-    source "${OWP_ROOT}/provision/modules/updates.sh"
-    provision_updates
-  ) || owp_die "updates_config_invalid" "the automatic updates could not be set up"
-  ok "automatic security updates every day, no automatic restart"
-}
-
-# Registers at the panel; it pins the host key and confirms the firewall,
-# or on an observed server reads its updates over SSH.
+# Registers at the panel; it pins the host key and confirms the firewall.
+# An observed server has no backend certificate.
 join_register() {
   local answer
   local -a backend=()
@@ -239,23 +226,6 @@ join_wait_for_firewall() {
   ok "firewall confirmed by the panel"
 }
 
-# On an observed server the panel proves SSH and sudo with a first read of
-# the updates; the installer waits for its sign-in in the journal.
-join_wait_for_agent() {
-  local waited=0
-  owp_log "waiting for the panel to sign in over SSH"
-  while ((waited < 90)); do
-    if journalctl --since "@${JOIN_STARTED}" --no-pager -o cat -t sshd -t sshd-session 2>/dev/null \
-      | grep -q "^Accepted publickey for ${OWP_AGENT_USER} "; then
-      ok "the panel signs in over ${JOIN_PRIVATE_IP}"
-      return 0
-    fi
-    sleep 3
-    waited=$((waited + 3))
-  done
-  owp_die "agent_not_reached" "the panel did not sign in within 90 seconds. Check that sshd lets ${OWP_AGENT_USER} in (AllowUsers, AllowGroups) and that SSH is open for the private network; then look under Server -> Tasks in the panel"
-}
-
 # An observed server keeps its host name (E-215); the panel needs it as a
 # full name like mail.example.de.
 join_observed_hostname() {
@@ -266,10 +236,10 @@ join_observed_hostname() {
   ok "host name ${HOSTNAME_NEW}, unchanged"
 }
 
-# The observed path (E-215): agent, role file, automatic security updates.
-# Six steps like the website server path, "Panel" included.
+# The observed path (E-215, E-216): agent, role file, automatic security
+# updates, fail2ban for SSH and the host firewall, which the panel confirms
+# like on a website server. Six steps like that path, "Panel" included.
 join_main_observed() {
-  JOIN_STARTED="$(date +%s)"
   join_observed_hostname
 
   step "Application"
@@ -284,17 +254,20 @@ join_main_observed() {
   write_release_key
   write_unsigned_permission
 
-  step "Automatic security updates"
-  join_auto_updates
+  step "Security updates, fail2ban and firewall"
+  # The Mailcow update runs in tmux, so it can ask and survives a lost
+  # connection (E-216).
+  [[ -z "$JOIN_MAILCOW_DIR" ]] || owp_apt_install tmux
+  run_script server-provision /opt/owpanel/bin/server-provision
 
   step "Connect to the panel"
   join_register
-  join_wait_for_agent
+  join_wait_for_firewall
   owp_apt_resume_updates
 
   step "Done"
   printf '\n%s%s✓ the panel %s now watches %s%s\n\n' "$C_GREEN" "$C_BOLD" "$JOIN_DOMAIN" "$HOSTNAME_NEW" "$C_RESET"
-  printf '  %sOWPanel changed no service, firewall or Docker setting on this server.%s\n\n' "$C_DIM" "$C_RESET"
+  printf '  %sOWPanel set up its access, security updates, fail2ban for SSH and the host firewall; Docker and its ports stay as they are.%s\n\n' "$C_DIM" "$C_RESET"
 }
 
 join_main() {

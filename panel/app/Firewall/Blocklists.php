@@ -77,14 +77,13 @@ final class Blocklists
 
     /**
      * The servers that take the lists of the gateway when it shares them
-     * (E-209): every other server the panel manages. Observed servers keep
-     * their own firewall (E-215).
+     * (E-209): every other server, observed ones included (E-216).
      *
      * @return Collection<int, Server>
      */
     public static function receivers(Server $gateway): Collection
     {
-        return Server::query()->managed()->whereKeyNot($gateway->getKey())->orderBy('name')->get()
+        return Server::query()->whereKeyNot($gateway->getKey())->orderBy('name')->get()
             ->reject(fn (Server $server) => $server->hostsPanel())->values();
     }
 

@@ -255,3 +255,24 @@ STUB
   [ "$status" -eq 0 ]
   [ "$(json 'd["private_ipv4"]')" = "10.0.0.3" ]
 }
+
+@test "server-status lists the ports Docker publishes, not those on the loopback" {
+  cat >"${BATS_TEST_TMPDIR}/bin/docker" <<'STUB'
+#!/bin/bash
+printf '0.0.0.0:25->25/tcp, [::]:25->25/tcp, 0.0.0.0:443->443/tcp\n'
+printf '127.0.0.1:19991->8080/tcp\n'
+printf '\n'
+printf '0.0.0.0:8000-8001->8000-8001/udp\n'
+STUB
+  chmod +x "${BATS_TEST_TMPDIR}/bin/docker"
+  export OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker"
+  run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(json 'd["published_ports"]')" = "[['tcp', '25'], ['tcp', '443'], ['udp', '8000-8001']]" ]
+}
+
+@test "server-status lists no published ports without Docker" {
+  export OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/no-docker"
+  run bash "$SCRIPT"
+  [ "$(json 'd["published_ports"]')" = "[]" ]
+}

@@ -230,8 +230,9 @@ class RunServerTask implements ShouldQueue
             && is_string($result['version'] ?? null) && preg_match('/^[0-9A-Za-z.-]{1,64}$/', $result['version'])) {
             $task->server->forceFill(['scripts_version' => $result['version']])->save();
         }
-        // After refreshing or installing, the update state is read again (E-154).
-        if ($task->script === ServerScript::ServerUpgrade) {
+        // After refreshing or installing, the update state is read again
+        // (E-154), after the Mailcow update its state too (E-216).
+        if ($task->script === ServerScript::ServerUpgrade || $task->script === ServerScript::MailcowUpdate) {
             $task->server->forceFill(['updates_checked_at' => null])->save();
         }
         Events::taskFinished($task);

@@ -34,7 +34,7 @@ class JoinController extends Controller
         return $this->lines([
             'version' => PanelRelease::installed(),
             'name' => $token->name,
-            // "observed" sets up only the agent (E-215).
+            // "observed" sets up no web services (E-215, E-216).
             'mode' => $token->observed() ? 'observed' : 'web',
             'timezone' => (string) config('owpanel.timezone'),
             'ssh_key' => $key,
@@ -64,8 +64,8 @@ class JoinController extends Controller
      * The server says who it is. The panel pins its host key, uses up the
      * code and confirms the firewall over the private address at once; a
      * server the panel cannot reach rolls its firewall back by itself. An
-     * observed server (E-215) has no firewall and no backend: the panel
-     * reads its updates over SSH instead, which the installer waits for.
+     * observed server (E-215, E-216) has a firewall too, but no backend
+     * and no backups.
      */
     public function register(Request $request): Response
     {
@@ -125,13 +125,6 @@ class JoinController extends Controller
             Audit::record('server.joined', $server, ['name' => $server->name, 'private_ipv4' => $server->private_ipv4, 'hostname' => $server->hostname, 'again' => $again !== null, 'backup' => $token->backup, 'mode' => $server->mode], $token->user);
             if ($replaces && $previousKey !== $server->host_key_fingerprint) {
                 Audit::record('server.host_key_replaced', $server, ['previous' => $previousKey, 'new' => $server->host_key_fingerprint], $token->user);
-            }
-            // An observed server: a first read of its updates proves SSH and
-            // sudo; nothing else (E-215).
-            if ($server->observed()) {
-                ServerTask::start($server, ScriptCall::serverUpdates(), $token->user);
-
-                return $server;
             }
             // Within the 60 seconds of the rollback (E-044).
             $confirmed = ServerTask::start($server, ScriptCall::firewallConfirm(), null);

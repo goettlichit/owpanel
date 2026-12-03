@@ -39,8 +39,8 @@ class LogController extends Controller
     {
         Gate::authorize('view', $server);
 
-        // An observed server has no nginx or fail2ban of OWPanel (E-215).
-        $kinds = $server->observed() ? array_intersect_key(self::KINDS['server'], array_flip(['auth', 'system'])) : self::KINDS['server'];
+        // An observed server has no nginx of OWPanel (E-215, E-216).
+        $kinds = $server->observed() ? array_intersect_key(self::KINDS['server'], array_flip(['auth', 'system', 'fail2ban'])) : self::KINDS['server'];
         [$log, $lines] = $this->choice($request, 'server', $kinds);
 
         return view('servers.logs', [

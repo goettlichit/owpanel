@@ -227,7 +227,8 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [x] Reihenfolge nach 0.7.0, in 0.8.0: Server neu einbinden (E-210), Wiederherstellung mit mehreren Servern (E-211), HTTP/3 über die eigene IPv6 (E-212), Server entfernen (E-213); getestet mit testvm/testvm-web
 - [x] Täglicher Abgleich auf unbekannte Reste je Server (E-214), in 0.8.1
 - [x] Zusammenhängende Anleitung „Mehrere Server“ (de/en) auf der Webseite
-- [x] Server nur beobachten (E-189, E-215), Branch `feature/server-observed`; Test auf einer Wegwerf-VM an testvm, danach die Mailcow-VM an gw01
+- [x] Server nur beobachten (E-189, E-215, E-216), Branch `feature/server-observed`; Test auf einer Wegwerf-VM an testvm, danach die Mailcow-VM an gw01
+- [ ] Sicherungen für beobachtete Server (offen, mit dem Entwickler zu klären)
 - [x] Eine IPv6 je Website aus Präfix und festem Teil, ein- und ausschaltbar unter System → Gateway, AAAA in Hetzner-Zonen automatisch (E-162, E-206)
 - [x] Übersicht: Server-Kachel nach Rolle gegliedert wie die Server-Liste
 - [x] Seite „Zertifikat“ mit Ausstellungsdatum, Aussteller, Schlüssel, Namen und Verlängerung (E-207)

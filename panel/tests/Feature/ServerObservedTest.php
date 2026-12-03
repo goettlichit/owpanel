@@ -16,6 +16,8 @@ use App\Notify\Notifier;
 use App\Servers\MaintenanceCheck;
 use App\Servers\ScriptCall;
 use App\Servers\ScriptRunner;
+use App\Servers\StatusCheck;
+use App\Servers\TaskOutput;
 use App\Sites\SiteMove;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -24,7 +26,8 @@ use Tests\Fakes\ScriptedRunner;
 use Tests\TestCase;
 
 /**
- * Servers the panel only watches, such as a Mailcow VM (E-189, E-215).
+ * Servers the panel only watches, such as a Mailcow VM (E-189, E-215,
+ * E-216).
  */
 class ServerObservedTest extends TestCase
 {
@@ -100,10 +103,10 @@ class ServerObservedTest extends TestCase
         return ['dir' => '/opt/mailcow-dockerized', 'branch' => 'master', 'installed' => ['commit' => '0123456789ab', 'date' => '2026-11-04', 'tag' => '2026-11'], 'latest' => $latest, 'update' => $update];
     }
 
-    public function test_a_code_for_an_observed_server_sets_up_only_the_agent(): void
+    public function test_a_code_for_an_observed_server_gets_firewall_and_blocklists_but_no_backups(): void
     {
         Queue::fake();
-        // The gateway shares its blocklists and has backups: neither reaches an observed server.
+        // The gateway shares its blocklists and has backups: only the lists reach an observed server.
         $this->panel->forceFill(['blocklists_shared' => true, 'backup_box_id' => 42, 'backup_box_name' => 'box1', 'backup_host' => 'u1.your-storagebox.de', 'backup_ready' => true])->save();
         $admin = $this->admin();
 
@@ -124,9 +127,9 @@ class ServerObservedTest extends TestCase
         $this->assertSame('observed', $server->group());
         $this->assertNull($server->backend_cert);
         $this->assertNull($server->backup_box_id);
-        $this->assertNull($server->blocklistSource());
-        // A first read of the updates proves SSH and sudo; nothing else.
-        $this->assertSame([ServerScript::ServerUpdates->value], ServerTask::where('server_id', $server->id)->pluck('script')->map(fn ($script) => $script instanceof ServerScript ? $script->value : $script)->all());
+        $this->assertTrue($server->blocklistSource()?->is($this->panel));
+        // The firewall is confirmed like on a website server, then the lists follow.
+        $this->assertSame([ServerScript::FirewallConfirm->value, ServerScript::ServerBlocklist->value], ServerTask::where('server_id', $server->id)->orderBy('created_at')->pluck('script')->map(fn ($script) => $script instanceof ServerScript ? $script->value : $script)->all());
         $this->assertSame('observed', AuditLog::where('action', 'server.joined')->sole()->context['mode'] ?? null);
     }
 
@@ -171,32 +174,34 @@ class ServerObservedTest extends TestCase
         $this->actingAs($this->admin())->get('/servers/join')->assertSee(__('servers.rejoin.after_observed'));
     }
 
-    public function test_an_observed_server_has_no_firewall_ssh_dns_or_backups_pages(): void
+    public function test_an_observed_server_has_firewall_and_ssh_but_no_dns_or_backups_pages(): void
     {
-        $server = $this->observed();
+        $server = $this->observed(['published_ports' => [['tcp', '25'], ['tcp', '443']]]);
         $admin = $this->admin();
 
-        foreach (['firewall', 'ssh', 'dns', 'backups'] as $page) {
+        foreach (['dns', 'backups'] as $page) {
             $this->actingAs($admin)->get("/servers/{$server->id}/{$page}")->assertForbidden();
         }
         $page = $this->actingAs($admin)->get("/servers/{$server->id}")->assertOk()
             ->assertSee(__('servers.groups.observed'))->assertSee(__('servers.remove.text_observed'));
-        $page->assertDontSee(route('servers.firewall', $server));
+        $page->assertSee(route('servers.firewall', $server));
         $page->assertDontSee(route('servers.backups', $server));
+        $this->actingAs($admin)->get("/servers/{$server->id}/firewall")->assertOk()
+            ->assertSee(__('firewall.fixed.docker_bridges'))->assertSee(__('firewall.fixed.published'))->assertSee('<code>25</code>', false);
         $this->actingAs($admin)->get("/servers/{$server->id}/updates")->assertOk();
         $this->actingAs($admin)->get("/servers/{$server->id}/snapshots")->assertOk();
-        $this->actingAs($admin)->get("/servers/{$server->id}/logs?log=nginx")->assertOk()->assertDontSee(__('logs.kinds.fail2ban'));
+        $this->actingAs($admin)->get("/servers/{$server->id}/logs?log=nginx")->assertOk()->assertSee(__('logs.kinds.fail2ban'))->assertDontSee(__('logs.kinds.nginx'));
         $this->actingAs($admin)->get('/servers')->assertOk()->assertSee(__('servers.groups.unmanaged'))->assertSee(__('servers.groups.observed'));
     }
 
-    public function test_an_observed_server_gets_no_blocklists_websites_or_moves(): void
+    public function test_an_observed_server_takes_blocklists_but_no_websites_or_moves(): void
     {
         $server = $this->observed();
         $web = Server::factory()->create(['name' => 'web2', 'checked_at' => now(), 'last_seen_at' => now()]);
         $this->panel->forceFill(['blocklists_shared' => true])->save();
 
-        $this->assertSame([$web->id], Blocklists::receivers($this->panel)->modelKeys());
-        $this->assertNull($server->blocklistSource());
+        $this->assertEqualsCanonicalizing([$server->id, $web->id], Blocklists::receivers($this->panel)->modelKeys());
+        $this->assertTrue($server->blocklistSource()?->is($this->panel));
 
         $admin = $this->admin();
         $this->actingAs($admin)->get('/sites/create')->assertOk()->assertDontSee('value="'.$server->id.'"', false);
@@ -208,12 +213,12 @@ class ServerObservedTest extends TestCase
         $this->assertSame('observed', SiteMove::refusal($site, $server));
     }
 
-    public function test_scripts_that_set_something_up_do_not_run_on_an_observed_server(): void
+    public function test_scripts_for_websites_do_not_run_on_an_observed_server(): void
     {
-        $runner = $this->runner(['firewall-rules' => [], 'server-reboot' => []]);
+        $runner = $this->runner(['site-certificates' => [], 'server-reboot' => []]);
         $server = $this->observed();
 
-        $task = ServerTask::start($server, ScriptCall::firewallRules([]), $this->admin());
+        $task = ServerTask::start($server, ScriptCall::siteCertificates(), $this->admin());
         $this->assertSame(TaskStatus::Failed, $task->fresh()->status);
         $this->assertSame('observed_server', $task->fresh()->error);
         $this->assertSame([], $runner->scripts());
@@ -226,7 +231,7 @@ class ServerObservedTest extends TestCase
     {
         $common = (string) file_get_contents(dirname(base_path()).'/server/lib/common.sh');
         $this->assertSame(1, preg_match('/^readonly OWP_OBSERVED_SCRIPTS=\(\n(.*?)\n\)$/ms', $common, $match));
-        $server = array_values(array_diff(preg_split('/\s+/', trim($match[1])), ['install', 'setup-agent']));
+        $server = array_values(array_diff(preg_split('/\s+/', trim($match[1])), ['install', 'setup-agent', 'firewall-rollback']));
         $panel = array_map(fn (ServerScript $script) => $script->value, array_values(array_filter(ServerScript::cases(), fn (ServerScript $script) => $script->runsWhenObserved())));
         sort($server);
         sort($panel);
@@ -318,5 +323,67 @@ class ServerObservedTest extends TestCase
 
         $this->assertSame([], $runner->scripts());
         $this->assertNull(Server::find($server->id));
+    }
+
+    public function test_the_mailcow_update_runs_as_a_task_that_takes_answers(): void
+    {
+        Queue::fake();
+        $server = $this->observed(['app_updates' => ['app' => 'mailcow', 'dir' => '/opt/mailcow-dockerized', 'branch' => 'master', 'commit' => '0123456789ab', 'date' => null, 'tag' => '2026-11', 'latest' => self::LATEST, 'update' => true]]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get("/servers/{$server->id}/updates")->assertOk()->assertSee(__('servers.updates.mailcow.run'));
+        $response = $this->actingAs($admin)->post("/servers/{$server->id}/updates/mailcow");
+        $task = ServerTask::where('server_id', $server->id)->sole();
+        $response->assertRedirect(route('tasks.show', $task));
+        $this->assertSame(ServerScript::MailcowUpdate, $task->script);
+        $this->assertSame(['--run'], $task->arguments);
+        // A second click follows the running update.
+        $this->actingAs($admin)->post("/servers/{$server->id}/updates/mailcow")->assertRedirect(route('tasks.show', $task));
+        $this->assertSame(1, ServerTask::where('server_id', $server->id)->count());
+
+        $task->forceFill(['status' => TaskStatus::Running, 'started_at' => now()])->save();
+        $this->actingAs($admin)->get("/tasks/{$task->id}")->assertOk()->assertSee(__('servers.updates.mailcow.answer_title'));
+    }
+
+    public function test_an_answer_goes_to_the_running_update(): void
+    {
+        $runner = $this->runner(['mailcow-update' => ['sent' => true]]);
+        $server = $this->observed();
+        $task = ServerTask::factory()->running()->create(['server_id' => $server->id, 'script' => ServerScript::MailcowUpdate]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/answer", ['answer' => 'y'])
+            ->assertRedirect("/tasks/{$task->id}")->assertSessionHas('status', __('servers.updates.mailcow.answer_sent'));
+        $this->assertSame(['mailcow-update'], $runner->scripts());
+        $this->assertSame(['--answer'], $runner->calls[0]->arguments);
+        $this->assertSame("y\n", $runner->calls[0]->stdin);
+
+        // Control characters and long lines are refused; nothing goes out.
+        $this->actingAs($admin)->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/answer", ['answer' => "y\e[A"])->assertSessionHasErrors('answer');
+        $this->actingAs($admin)->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/answer", ['answer' => str_repeat('y', 201)])->assertSessionHasErrors('answer');
+        $this->assertCount(1, $runner->calls);
+
+        // Only to a running Mailcow update.
+        $task->forceFill(['status' => TaskStatus::Succeeded])->save();
+        $this->actingAs($admin)->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/answer", ['answer' => 'y'])
+            ->assertSessionHas('error', __('servers.updates.mailcow.answer_finished'));
+        $other = ServerTask::factory()->running()->create(['server_id' => $server->id, 'script' => ServerScript::ServerUpgrade]);
+        $this->actingAs($admin)->post("/tasks/{$other->id}/answer", ['answer' => 'y'])->assertNotFound();
+        $this->assertCount(1, $runner->calls);
+    }
+
+    public function test_the_terminal_output_of_update_sh_becomes_plain_text(): void
+    {
+        $this->assertSame("OK line\nPulling 100%\nAre you sure? [y/N] ", TaskOutput::plain("\e[32mOK\e[0m line\r\nPulling 10%\rPulling 50%\rPulling 100%\nAre you sure? [y/N] "));
+    }
+
+    public function test_the_firewall_keeps_the_ports_docker_publishes(): void
+    {
+        $runner = $this->runner(['server-status' => ['hostname' => 'mail.example.de', 'os' => 'Debian GNU/Linux 13', 'kernel' => '6.12', 'uptime' => 100, 'cpu_cores' => 2, 'cpu' => 1.5, 'load' => [0.1, 0.1, 0.1], 'memory' => ['total' => 1, 'used' => 1], 'swap' => ['total' => 0, 'used' => 0], 'disk' => ['total' => 1, 'used' => 1], 'network' => ['rx' => 1, 'tx' => 1, 'interfaces' => []], 'reboot_required' => false, 'sites' => [], 'services' => [], 'published_ports' => [['tcp', '25'], ['udp', '8000-8001'], ['icmp', '1'], ['tcp', '25; rm']]]]);
+        $server = $this->observed();
+
+        app(StatusCheck::class)->run($server);
+
+        $this->assertSame([['tcp', '25'], ['udp', '8000-8001']], $server->fresh()->published_ports);
     }
 }

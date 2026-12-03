@@ -21,7 +21,8 @@ readonly OWP_FW_MAX_RULES=100
 # Role of the server (E-196, OWP_ROLE_FILE in common.sh): "panel" (default)
 # takes visitors on 80 and 443; "web" is a website server behind the
 # gateway, open to the public on SSH only and to the private networks in
-# PRIVATE_NETS on every port; "observed" gets no firewall from OWPanel.
+# PRIVATE_NETS on every port; "observed" is treated like "web" (E-216):
+# ports that Docker publishes pass the forward hook, not this input chain.
 
 # Serializes apply, confirm and rollback, which all touch the same state.
 owp_firewall_lock() {
@@ -86,13 +87,12 @@ owp_firewall_rule() {
 }
 
 # The fixed rules of the role: HTTP, HTTPS and HTTP/3 for the panel server,
-# the private networks for a website server (E-196).
+# the private networks for a website server (E-196), and for an observed
+# server also Docker's bridges (E-216).
 owp_firewall_role_rules() {
   local role nets net checked=""
   role="$(owp_role_value ROLE)"
-  # Docker and the application bring their own rules there (E-215).
-  [[ "$role" != observed ]] || owp_die "observed_server" "OWPanel keeps no firewall on an observed server"
-  if [[ "$role" != web ]]; then
+  if [[ "$role" != web && "$role" != observed ]]; then
     printf '        tcp dport { 80, 443 } accept comment "OWPanel HTTP and HTTPS"\n'
     printf '        udp dport 443 accept comment "OWPanel HTTP/3"\n'
     return 0
@@ -104,6 +104,11 @@ owp_firewall_role_rules() {
   done
   [[ -n "$checked" ]] || owp_die "invalid_role" "${OWP_ROLE_FILE} names no private network"
   printf '        ip saddr { %s } accept comment "OWPanel private network"\n' "$checked"
+  # Containers reach the host over Docker's bridges, e.g. a published port
+  # of their own through docker-proxy (E-216).
+  if [[ "$role" == observed ]]; then
+    printf '        iifname { "docker0", "br-*" } accept comment "OWPanel Docker bridges"\n'
+  fi
 }
 
 # Renders the complete rule set: fixed ports from the template plus the own
@@ -252,8 +257,9 @@ owp_blocklist_render() {
       printf "    set block4 { type ipv4_addr; flags interval; auto-merge; }\n    set block6 { type ipv6_addr; flags interval; auto-merge; }\n" > out
       printf "    set hits4 { type ipv4_addr; size %d; flags dynamic,timeout; timeout %ds; }\n", hits_size, hits_timeout > out
       printf "    set hits6 { type ipv6_addr; size %d; flags dynamic,timeout; timeout %ds; }\n", hits_size, hits_timeout > out
-      printf "    chain input { type filter hook input priority filter - 10; policy accept; }\n}\n" > out
-      printf "flush chain %s input\n", table > out
+      printf "    chain input { type filter hook input priority filter - 10; policy accept; }\n" > out
+      printf "    chain forward { type filter hook forward priority filter - 10; policy accept; }\n}\n" > out
+      printf "flush chain %s input\nflush chain %s forward\n", table, table > out
       printf "flush set %s allow4\nflush set %s allow6\nflush set %s block4\nflush set %s block6\n", table, table, table, table > out
       elements("allow4", a4, na4)
       elements("allow6", a6, na6)
@@ -265,6 +271,13 @@ owp_blocklist_render() {
       printf "add rule %s input ip6 saddr @allow6 accept\n", table > out
       printf "add rule %s input ip saddr @block4 update @hits4 { ip saddr counter } counter drop comment \"OWPanel blocklists\"\n", table > out
       printf "add rule %s input ip6 saddr @block6 update @hits6 { ip6 saddr counter } counter drop comment \"OWPanel blocklists\"\n", table > out
+      # Ports that Docker publishes reach their containers through the
+      # forward hook, not input (E-216); the lists hold there as well.
+      printf "add rule %s forward ct state established,related accept\n", table > out
+      printf "add rule %s forward ip saddr @allow4 accept\n", table > out
+      printf "add rule %s forward ip6 saddr @allow6 accept\n", table > out
+      printf "add rule %s forward ip saddr @block4 update @hits4 { ip saddr counter } counter drop comment \"OWPanel blocklists\"\n", table > out
+      printf "add rule %s forward ip6 saddr @block6 update @hits6 { ip6 saddr counter } counter drop comment \"OWPanel blocklists\"\n", table > out
       print (nb4 + nb6) " " (na4 + na6)
     }
   ' "$input")" || rc=$?

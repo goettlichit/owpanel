@@ -75,17 +75,3 @@ setup() {
   run join_is_mailcow "${BATS_TEST_TMPDIR}/link"
   [ "$status" -ne 0 ]
 }
-
-@test "the installer of an observed server waits for the panel's sign-in" {
-  sleep() { :; }
-  JOIN_STARTED=1
-  JOIN_PRIVATE_IP="10.0.0.3"
-  journalctl() { printf 'Accepted publickey for owpanel-agent from 10.0.0.2 port 51234 ssh2: ED25519 SHA256:x\n'; }
-  run join_wait_for_agent
-  [ "$status" -eq 0 ]
-  [[ "$output" == *"the panel signs in"* ]]
-  journalctl() { printf 'Accepted publickey for root from 10.0.0.2 port 51234 ssh2\n'; }
-  run join_wait_for_agent
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"agent_not_reached"* ]]
-}

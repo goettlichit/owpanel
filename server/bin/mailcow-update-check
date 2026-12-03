@@ -3,7 +3,8 @@
 # (E-189, E-215). Read only: the same test as Mailcow's "update.sh --check"
 # (is the newest commit of the branch on GitHub part of the local history?),
 # but without update.sh, which fetches and checks out its own scripts and
-# runs a hook before it checks. The installer writes the Mailcow directory
+# runs a hook before it checks; that happens with the update itself
+# (mailcow-update, E-216). The installer writes the Mailcow directory
 # to /etc/owpanel/role; the panel passes nothing.
 #
 #   mailcow-update-check
@@ -15,6 +16,8 @@ set -euo pipefail
 
 # shellcheck source=server/lib/common.sh
 source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/mailcow.sh
+source /opt/owpanel/lib/mailcow.sh
 
 # Mailcow's own update check asks this repository (update.sh, --check).
 OWP_MAILCOW_REMOTE="${OWP_MAILCOW_REMOTE:-https://github.com/mailcow/mailcow-dockerized}"
@@ -22,24 +25,6 @@ readonly OWP_MAILCOW_TIMEOUT=30
 
 usage() {
   owp_die "invalid_arguments" "usage: mailcow-update-check"
-}
-
-# git in the Mailcow directory without anything from its configuration that
-# could run a program: no hooks, no fsmonitor, no pager.
-mailcow_git() {
-  git -C "$MAILCOW_DIR" -c safe.directory="$MAILCOW_DIR" -c core.hooksPath=/dev/null \
-    -c core.fsmonitor=false --no-pager "$@"
-}
-
-# The directory from the role file: absolute, without "..", a real
-# directory with mailcow.conf and a git checkout.
-mailcow_dir() {
-  [[ "$(owp_role_value APP)" == mailcow ]] || owp_die "not_mailcow" "no Mailcow is known on this server"
-  MAILCOW_DIR="$(owp_role_value MAILCOW_DIR)"
-  [[ "$MAILCOW_DIR" =~ ^/[A-Za-z0-9._/-]{1,200}$ && "$MAILCOW_DIR" != *..* ]] \
-    || owp_die "mailcow_missing" "invalid Mailcow directory in ${OWP_ROLE_FILE}"
-  [[ -d "$MAILCOW_DIR" && ! -L "$MAILCOW_DIR" && -f "${MAILCOW_DIR}/mailcow.conf" && -e "${MAILCOW_DIR}/.git" ]] \
-    || owp_die "mailcow_missing" "${MAILCOW_DIR} holds no Mailcow installation"
 }
 
 main() {

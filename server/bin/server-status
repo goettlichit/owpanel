@@ -38,6 +38,7 @@ OWP_STATUS_VERSION_FILE="${OWP_STATUS_VERSION_FILE:-${OWP_ROOT}/VERSION}"
 OWP_STATUS_BACKEND_CERT="${OWP_STATUS_BACKEND_CERT:-/etc/owpanel/backend/backend.crt}"
 OWP_STATUS_SIGNERS_FILE="${OWP_STATUS_SIGNERS_FILE:-/etc/owpanel/release-signers}"
 OWP_IP="${OWP_IP:-ip}"
+OWP_DOCKER="${OWP_DOCKER:-docker}"
 
 # Helpers print nothing when a value is missing; main() checks every value
 # with number(), because owp_die in a command substitution would only end
@@ -282,6 +283,27 @@ release_keys_json() {
   printf ']'
 }
 
+# Ports that Docker publishes to the outside, as [["tcp","25"],["tcp","8000-8001"],…]
+# (E-216). They reach their containers past the input firewall, so the
+# panel shows them next to the rules. Ports bound to the loopback only are
+# left out; without Docker the list is empty.
+published_ports_json() {
+  local line address ports proto json="" seen=" "
+  command -v "$OWP_DOCKER" >/dev/null 2>&1 || { printf '[]'; return 0; }
+  while IFS= read -r line; do
+    # e.g. "0.0.0.0:25->25/tcp" or "[::]:443->443/tcp" or "127.0.0.1:8080->8080/tcp"
+    [[ "$line" =~ ^(.*):([0-9]{1,5}(-[0-9]{1,5})?)-\>[0-9-]+/(tcp|udp)$ ]] || continue
+    address="${BASH_REMATCH[1]}"
+    ports="${BASH_REMATCH[2]}"
+    proto="${BASH_REMATCH[4]}"
+    [[ "$address" != 127.* && "$address" != "[::1]" && "$address" != "::1" ]] || continue
+    [[ "$seen" != *" ${proto}/${ports} "* ]] || continue
+    seen+="${proto}/${ports} "
+    json+="${json:+,}[\"${proto}\",\"${ports}\"]"
+  done < <(timeout 5 "$OWP_DOCKER" ps --format '{{.Ports}}' 2>/dev/null | tr ',' '\n' | sed 's/^ *//')
+  printf '[%s]' "$json"
+}
+
 main() {
   local cpu="" cores="" load1="" load5="" load15="" uptime="" mem_total="" mem_available="" swap_total="" swap_free=""
   local disk_total="" disk_used="" rx="" tx="" reboot=false
@@ -317,11 +339,11 @@ main() {
   number network "$rx"
   number network "$tx"
 
-  owp_result_ok "$(printf '"hostname":"%s","os":"%s","kernel":"%s","uptime":%s,"cpu_cores":%s,"cpu":%s.%s,"load":[%s,%s,%s],"memory":{"total":%s,"used":%s},"swap":{"total":%s,"used":%s},"disk":{"total":%s,"used":%s},"network":{"rx":%s,"tx":%s,"interfaces":%s},"reboot_required":%s,"sites":%s,"services":%s,"scripts_version":%s,"release_keys":%s,"php_versions":%s,"backend_cert":%s,"private_ipv4":%s' \
+  owp_result_ok "$(printf '"hostname":"%s","os":"%s","kernel":"%s","uptime":%s,"cpu_cores":%s,"cpu":%s.%s,"load":[%s,%s,%s],"memory":{"total":%s,"used":%s},"swap":{"total":%s,"used":%s},"disk":{"total":%s,"used":%s},"network":{"rx":%s,"tx":%s,"interfaces":%s},"reboot_required":%s,"sites":%s,"services":%s,"scripts_version":%s,"release_keys":%s,"php_versions":%s,"backend_cert":%s,"private_ipv4":%s,"published_ports":%s' \
     "$(host_name)" "$(os_name)" "$(kernel_release)" "$uptime" "$cores" \
     "$((cpu / 10))" "$((cpu % 10))" "$load1" "$load5" "$load15" \
     "$mem_total" "$((mem_total - mem_available))" "$swap_total" "$((swap_total - swap_free))" \
-    "$disk_total" "$disk_used" "$rx" "$tx" "$(network_interfaces_json)" "$reboot" "$(site_users_json)" "$(services_json)" "$(scripts_version_json)" "$(release_keys_json)" "$(php_versions_json)" "$(backend_cert_json)" "$(private_ipv4_json)")"
+    "$disk_total" "$disk_used" "$rx" "$tx" "$(network_interfaces_json)" "$reboot" "$(site_users_json)" "$(services_json)" "$(scripts_version_json)" "$(release_keys_json)" "$(php_versions_json)" "$(backend_cert_json)" "$(private_ipv4_json)" "$(published_ports_json)")"
 }
 
 main "$@"

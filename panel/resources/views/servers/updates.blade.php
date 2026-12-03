@@ -211,19 +211,33 @@
                     </dl>
                     @if ($mailcowUpdate)
                         <hr class="my-3">
-                        <p class="mb-2">{{ __('servers.updates.mailcow.by_hand') }}</p>
                         <ol class="mb-0">
                             <li>{{ __('servers.updates.mailcow.step_snapshot') }}</li>
                             <li>{{ __('servers.updates.mailcow.step_update') }}
-                                <pre class="mt-1 mb-0"><code>cd {{ $mailcow['dir'] ?? '/opt/mailcow-dockerized' }} &amp;&amp; ./update.sh</code></pre>
                                 <div class="small text-secondary">{{ __('servers.updates.mailcow.step_update_hint') }}</div>
                             </li>
                             <li>{{ __('servers.updates.mailcow.step_check') }}</li>
                         </ol>
+                        <div class="small text-secondary mt-2">
+                            {{ __('servers.updates.mailcow.by_hand') }}
+                            <code>cd {{ $mailcow['dir'] ?? '/opt/mailcow-dockerized' }} &amp;&amp; ./update.sh</code>
+                        </div>
                     @endif
                     @can('manageSnapshots', $server)
                         <x-slot:footer>
                             <div class="d-flex flex-wrap gap-2 align-items-center">
+                                {{-- update.sh runs as Mailcow ships it, fetching its own newest version first (E-216). --}}
+                                @if ($mailcow !== [])
+                                    @can('upgrade', $server)
+                                        <form method="POST" action="{{ route('servers.updates.mailcow', $server) }}"
+                                            onsubmit="return confirm(@js(__('servers.updates.mailcow.confirm')))">
+                                            @csrf
+                                            <button type="submit" @class(['btn', 'btn-primary' => $mailcowUpdate, 'btn-outline-primary' => ! $mailcowUpdate])>
+                                                <x-icon name="refresh" class="me-1" />{{ __('servers.updates.mailcow.run') }}
+                                            </button>
+                                        </form>
+                                    @endcan
+                                @endif
                                 @if ($server->snapshot_enabled && \App\Hetzner\HetznerCloud::configured())
                                     <form method="POST" action="{{ route('servers.snapshots.store', $server) }}">
                                         @csrf

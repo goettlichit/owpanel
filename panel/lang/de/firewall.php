@@ -26,6 +26,13 @@ return [
         'all_ports' => 'alle',
         'any_protocol' => 'TCP und UDP',
         'private_network' => 'privates Netz',
+        'private_observed' => 'Steuerung durch das Panel',
+        'docker_bridges' => 'Docker-Bridges',
+        'containers' => 'Container auf diesem Server',
+        'docker' => 'Container erreichen den Server, etwa über ihre eigenen veröffentlichten Ports',
+        'published' => 'Von Docker veröffentlicht',
+        'docker_label' => 'Docker',
+        'published_hint' => 'Docker leitet diesen Port an einem Container vorbei an den Regeln dieser Firewall weiter; er bleibt offen, solange der Container ihn veröffentlicht. Die Sperrlisten gelten auch hier, fail2ban nur für SSH.',
     ],
     'rules' => [
         'title' => 'Freigegebene Ports',
