@@ -157,7 +157,10 @@ STUB
   chmod +x "${MAILCOW}/update.sh"
   printf 'ROLE=observed\nAPP=mailcow\nMAILCOW_DIR=%s\n' "$MAILCOW" >"$OWP_ROLE_FILE"
   export OWP_MAILCOW_RUN="${BATS_TEST_TMPDIR}/run"
-  export TMUX_TMPDIR="${BATS_TEST_TMPDIR}"
+  # A Unix socket path has at most 107 characters; the test directory of
+  # bats can be longer.
+  TMUX_TMPDIR="$(mktemp -d /tmp/owp-tmux.XXXXXX)"
+  export TMUX_TMPDIR
   copy mailcow-update
 }
 
@@ -171,11 +174,19 @@ answer() {
   printf '%s\n' "$1" | bash "${BATS_TEST_TMPDIR}/mailcow-update" --answer
 }
 
+teardown() {
+  if [[ -n "${TMUX_TMPDIR:-}" && "$TMUX_TMPDIR" == /tmp/owp-tmux.* ]]; then
+    tmux -L owpanel-mailcow kill-server 2>/dev/null || true
+    rm -rf "$TMUX_TMPDIR"
+  fi
+}
+
 @test "mailcow-update runs update.sh in its own terminal and passes the answer on" {
   command -v tmux >/dev/null 2>&1 || skip "tmux is missing"
   update_stub
-  ( sleep 0.3; answer y >"${BATS_TEST_TMPDIR}/answer.out" ) &
-  run bash "${BATS_TEST_TMPDIR}/mailcow-update" --run
+  ( sleep 0.3; answer y >"${BATS_TEST_TMPDIR}/answer.out" ) 3>&- &
+  # The tmux server must not keep the output channel of bats open.
+  run bash "${BATS_TEST_TMPDIR}/mailcow-update" --run 3>&-
   wait
   [ "$status" -eq 0 ]
   [ "${lines[-1]}" = '{"ok":true,"script":"mailcow-update","exit_code":0}' ]
@@ -187,8 +198,9 @@ answer() {
 @test "mailcow-update reports a failed update.sh" {
   command -v tmux >/dev/null 2>&1 || skip "tmux is missing"
   update_stub
-  ( sleep 0.3; answer n >/dev/null ) &
-  run bash "${BATS_TEST_TMPDIR}/mailcow-update" --run
+  ( sleep 0.3; answer n >/dev/null ) 3>&- &
+  # The tmux server must not keep the output channel of bats open.
+  run bash "${BATS_TEST_TMPDIR}/mailcow-update" --run 3>&-
   wait
   [ "${lines[-1]}" = '{"ok":false,"script":"mailcow-update","error":"mailcow_update_failed"}' ]
 }

@@ -42,7 +42,7 @@ mailcow_running() {
 # code lands in a file of its own. Plain output, no colours or progress bars.
 mailcow_start() {
   local log="${OWP_MAILCOW_RUN}/update.log" rc="${OWP_MAILCOW_RUN}/update.rc" command
-  install -d -o root -g root -m 0700 "$OWP_MAILCOW_RUN"
+  install -d -m 0700 "$OWP_MAILCOW_RUN"
   rm -f "$rc"
   : >"$log"
   chmod 0600 "$log"
