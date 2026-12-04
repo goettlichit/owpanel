@@ -185,6 +185,7 @@ class ServerObservedTest extends TestCase
         $page = $this->actingAs($admin)->get("/servers/{$server->id}")->assertOk()
             ->assertSee(__('servers.groups.observed'))->assertSee(__('servers.remove.text_observed'));
         $page->assertSee(route('servers.firewall', $server));
+        $page->assertSee(route('servers.mailcow', $server));
         $page->assertDontSee(route('servers.backups', $server));
         $this->actingAs($admin)->get("/servers/{$server->id}/firewall")->assertOk()
             ->assertSee(__('firewall.fixed.docker_bridges'))->assertSee(__('firewall.fixed.published'))->assertSee('<code>25</code>', false);
@@ -263,7 +264,9 @@ class ServerObservedTest extends TestCase
         app(MaintenanceCheck::class)->run($server);
         $this->assertSame(['server-updates', 'mailcow-update-check', 'server-updates'], $runner->scripts());
 
-        $this->actingAs($this->admin())->get("/servers/{$server->id}/updates")->assertOk()
+        // Server -> Mailcow shows it; Server -> Updates is Debian only (E-217).
+        $this->actingAs($this->admin())->get("/servers/{$server->id}/updates")->assertOk()->assertDontSee(__('servers.updates.mailcow.available'));
+        $this->actingAs($this->admin())->get("/servers/{$server->id}/mailcow")->assertOk()
             ->assertSee(__('servers.updates.mailcow.available'))->assertSee('cd /opt/mailcow-dockerized &amp;&amp; ./update.sh', false);
     }
 
@@ -333,7 +336,7 @@ class ServerObservedTest extends TestCase
         $server = $this->observed(['app_updates' => ['app' => 'mailcow', 'dir' => '/opt/mailcow-dockerized', 'branch' => 'master', 'commit' => '0123456789ab', 'date' => null, 'tag' => '2026-11', 'latest' => self::LATEST, 'update' => true]]);
         $admin = $this->admin();
 
-        $this->actingAs($admin)->get("/servers/{$server->id}/updates")->assertOk()->assertSee(__('servers.updates.mailcow.run'));
+        $this->actingAs($admin)->get("/servers/{$server->id}/mailcow")->assertOk()->assertSee(__('servers.updates.mailcow.run'));
         $response = $this->actingAs($admin)->post("/servers/{$server->id}/updates/mailcow");
         $task = ServerTask::where('server_id', $server->id)->sole();
         $response->assertRedirect(route('tasks.show', $task));
@@ -404,5 +407,15 @@ class ServerObservedTest extends TestCase
         app(StatusCheck::class)->run($server);
 
         $this->assertSame([['tcp', '25'], ['udp', '8000-8001']], $server->fresh()->published_ports);
+    }
+
+    public function test_the_mailcow_page_is_for_mailcow_servers_only(): void
+    {
+        $web = Server::factory()->create(['name' => 'web2']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get("/servers/{$web->id}/mailcow")->assertNotFound();
+        $this->actingAs($admin)->get("/servers/{$web->id}")->assertOk()->assertDontSee(route('servers.mailcow', $web));
+        $this->actingAs($admin)->get('/servers/join')->assertOk()->assertSee(__('servers.join.modes.observed'))->assertSee('Mailcow');
     }
 }

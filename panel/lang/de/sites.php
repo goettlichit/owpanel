@@ -52,7 +52,7 @@ return [
             'busy' => 'Für diese Webseite läuft gerade eine Aufgabe. Versuche es danach noch einmal.',
             'databases' => 'Eine Datenbank der Webseite ist nicht bereit.',
             'same_server' => 'Die Webseite liegt schon auf diesem Server.',
-            'observed' => 'Das Panel beobachtet diesen Server nur; Webseiten ziehen dorthin nicht um.',
+            'observed' => 'Auf einem Mailcow-Server liegen keine Webseiten; dorthin zieht keine um.',
             'no_gateway' => 'Der Panel-Server ist nicht in der Serverliste.',
             'offline' => 'Beide Server müssen online sein.',
             'backups' => 'Beide Server brauchen eine verbundene Sicherung, und das Panel braucht den Hetzner-API-Token.',

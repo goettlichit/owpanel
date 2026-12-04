@@ -15,7 +15,8 @@
 # host key and confirms the firewall over SSH; without that the firewall
 # goes back after 60 seconds.
 #
-# A code for a server the panel only watches (E-189, E-215, E-216) sets up
+# A code for a Mailcow server, which the panel only watches (E-189, E-215,
+# E-216, E-217), sets up
 # the agent, the automatic security updates and the host firewall with
 # fail2ban for SSH, nothing else: no web services, no system upgrade, no
 # host name or time zone change. Docker and an application like Mailcow
@@ -168,25 +169,22 @@ join_is_mailcow() {
   [[ "$1" =~ ^/[A-Za-z0-9._/-]{1,200}$ && "$1" != *..* && -d "$1" && ! -L "$1" && -f "${1}/mailcow.conf" && -e "${1}/.git" ]]
 }
 
-# Mailcow on an observed server (E-189): found in its usual place, or
-# asked for in a terminal. Without it the panel watches only Debian.
+# Mailcow on a Mailcow server (E-189, E-217): found in its usual place, or
+# asked for in a terminal. Without Mailcow the installer stops; other
+# servers to watch may come later.
 join_find_mailcow() {
   local answer=""
   if join_is_mailcow "$JOIN_MAILCOW_DEFAULT"; then
     JOIN_MAILCOW_DIR="$JOIN_MAILCOW_DEFAULT"
   elif [[ -r /dev/tty && -t 1 && -z "${OWP_JOIN_UNATTENDED:-}" ]]; then
-    read -r -p "Mailcow directory (empty if there is no Mailcow): " answer </dev/tty || true
+    read -r -p "Mailcow directory: " answer </dev/tty || true
     answer="${answer%/}"
-    if [[ -n "$answer" ]]; then
-      join_is_mailcow "$answer" || owp_die "mailcow_missing" "${answer} holds no Mailcow installation (mailcow.conf and .git)"
-      JOIN_MAILCOW_DIR="$answer"
-    fi
-  fi
-  if [[ -n "$JOIN_MAILCOW_DIR" ]]; then
-    ok "Mailcow in ${JOIN_MAILCOW_DIR}: the panel checks it for updates, read only"
+    join_is_mailcow "$answer" || owp_die "mailcow_missing" "${answer:-the directory} holds no Mailcow installation (mailcow.conf and .git)"
+    JOIN_MAILCOW_DIR="$answer"
   else
-    ok "no Mailcow found: the panel watches Debian only"
+    owp_die "mailcow_missing" "no Mailcow in ${JOIN_MAILCOW_DEFAULT}; run the installer in a terminal to name its directory"
   fi
+  ok "Mailcow in ${JOIN_MAILCOW_DIR}"
 }
 
 # Registers at the panel; it pins the host key and confirms the firewall.
@@ -242,7 +240,7 @@ join_observed_hostname() {
 join_main_observed() {
   join_observed_hostname
 
-  step "Application"
+  step "Mailcow"
   join_find_mailcow
 
   owp_apt_pause_updates
@@ -257,7 +255,7 @@ join_main_observed() {
   step "Security updates, fail2ban and firewall"
   # The Mailcow update runs in tmux, so it can ask and survives a lost
   # connection (E-216).
-  [[ -z "$JOIN_MAILCOW_DIR" ]] || owp_apt_install tmux
+  owp_apt_install tmux
   run_script server-provision /opt/owpanel/bin/server-provision
 
   step "Connect to the panel"
@@ -266,7 +264,7 @@ join_main_observed() {
   owp_apt_resume_updates
 
   step "Done"
-  printf '\n%s%s✓ the panel %s now watches %s%s\n\n' "$C_GREEN" "$C_BOLD" "$JOIN_DOMAIN" "$HOSTNAME_NEW" "$C_RESET"
+  printf '\n%s%s✓ %s is a Mailcow server of %s%s\n\n' "$C_GREEN" "$C_BOLD" "$HOSTNAME_NEW" "$JOIN_DOMAIN" "$C_RESET"
   printf '  %sOWPanel set up its access, security updates, fail2ban for SSH and the host firewall; Docker and its ports stay as they are.%s\n\n' "$C_DIM" "$C_RESET"
 }
 

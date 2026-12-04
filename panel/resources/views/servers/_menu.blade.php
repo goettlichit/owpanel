@@ -3,6 +3,10 @@
     <x-nav-link route="servers.show" :params="$server" icon="activity">{{ __('servers.menu.state') }}</x-nav-link>
     <x-nav-link route="servers.load" :params="$server" icon="chart-line">{{ __('servers.menu.load') }}</x-nav-link>
     <x-nav-link route="servers.updates" :params="$server" icon="package">{{ __('servers.menu.updates') }}</x-nav-link>
+    {{-- Mailcow servers (E-217) --}}
+    @if ($server->observed())
+        <x-nav-link route="servers.mailcow" :params="$server" icon="mail">{{ __('servers.menu.mailcow') }}</x-nav-link>
+    @endif
     @can('manageFirewall', $server)
         <x-nav-link route="servers.firewall" :params="$server" icon="wall" active="servers.firewall*">{{ __('servers.menu.firewall') }}</x-nav-link>
     @endcan

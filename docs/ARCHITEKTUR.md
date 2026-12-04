@@ -159,15 +159,15 @@ Umgesetzt mit E-196 nach E-166 und E-167.
 7. Hat der Panel-Server eine Sicherung und war das Häkchen gesetzt, übernimmt der Server deren Ziel und Zeitplan, und `backup-setup` legt nach der Firewall-Bestätigung seinen eigenen Subaccount an (E-168, E-199).
 8. Teilt das Gateway seine Sperrlisten, lädt der neue Server sie nach der Firewall-Bestätigung (E-209).
 
-## Ablauf: Server nur beobachten
+## Ablauf: Mailcow-Server (Server nur beobachten)
 
-Umgesetzt mit E-215 nach E-189, erweitert mit E-216. Für Server mit eigener Anwendung, etwa eine Mailcow-VM.
+Umgesetzt mit E-215 nach E-189, erweitert mit E-216, in der Oberfläche „Mailcow-Server“ seit E-217. Intern heißt die Art weiter `observed`.
 
-1. Unter Server → „Server hinzufügen“ wählt der Administrator „Nur beobachten“. Der Code trägt die Art (`server_join_tokens.mode = observed`), `/join/info` meldet `mode=observed`.
-2. Der Installer (`join_main_observed` in `server/lib/join.sh`) sucht Mailcow (`/opt/mailcow-dockerized` oder erfragt), schreibt `/etc/owpanel/role` (`ROLE=observed`, `APP=mailcow`, `MAILCOW_DIR`), richtet `setup-agent` ein, installiert bei Mailcow tmux und ruft `server-provision` auf, das bei `ROLE=observed` nur `updates`, `fail2ban` (nur SSH) und `firewall` einrichtet. Kein Systemupgrade, Hostname und Zeitzone bleiben.
+1. Unter Server → „Server hinzufügen“ wählt der Administrator „Mailcow-Server“. Der Code trägt die Art (`server_join_tokens.mode = observed`), `/join/info` meldet `mode=observed`.
+2. Der Installer (`join_main_observed` in `server/lib/join.sh`) sucht Mailcow (`/opt/mailcow-dockerized` oder erfragt, ohne Mailcow Abbruch), schreibt `/etc/owpanel/role` (`ROLE=observed`, `APP=mailcow`, `MAILCOW_DIR`), richtet `setup-agent` ein, installiert tmux und ruft `server-provision` auf, das bei `ROLE=observed` nur `updates`, `fail2ban` (nur SSH) und `firewall` einrichtet. Kein Systemupgrade, Hostname und Zeitzone bleiben.
 3. `/join/register` ohne Backend-Zertifikat. Das Panel legt den Server mit `servers.mode = observed` an, bestätigt die Firewall und gibt die Sperrlisten des Gateways weiter, wenn es sie teilt.
 4. Danach: Statusprüfung jede Minute (mit den von Docker veröffentlichten Ports), Wartungsprüfung stündlich mit `server-updates`, alle 6 Stunden `mailcow-update-check` (`servers.app_updates`), Neustart, Updates, Snapshots, Firewall, fail2ban, Sperrlisten, SSH, DNS des Hostnamens, `server-scripts-update`. Sicherungen, täglicher Abgleich, Webseiten und Umzüge gibt es für ihn nicht.
-5. „Mailcow aktualisieren“ startet `mailcow-update --run` als Aufgabe: `update.sh` läuft in tmux mit eigenem Terminal und schreibt nach `/run/owpanel/mailcow/update.log`; die Aufgabe gibt die Ausgabe weiter, bis `update.sh` endet. Antworten schickt das Panel über den Query-Worker mit `mailcow-update --answer`.
+5. Server → Mailcow zeigt den Stand; „Mailcow aktualisieren“ startet `mailcow-update --run` als Aufgabe: `update.sh` läuft in tmux mit eigenem Terminal und schreibt nach `/run/owpanel/mailcow/update.log`; die Aufgabe gibt die Ausgabe weiter, bis `update.sh` endet. Antworten schickt das Panel über den Query-Worker mit `mailcow-update --answer`.
 6. Auf dem Server lässt `owp_init` bei `ROLE=observed` nur die Skripte aus `OWP_OBSERVED_SCRIPTS` laufen; das Panel prüft dieselbe Liste (`ServerScript::runsWhenObserved`) in `RunServerTask`.
 
 ## Ablauf: Website umziehen
