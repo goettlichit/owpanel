@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Takes a website server or an observed server out of OWPanel (E-213,
-# E-215): optionally deletes all backups of a website server in its
-# repository on the Storage Box, then removes the key of the panel and its
+# E-215): optionally deletes all backups of the server in its repository
+# on the Storage Box (for a Mailcow server those of Mailcow, E-218), then removes the key of the panel and its
 # sudo rules, so the panel can no longer reach the server.
 # The panel runs it as the last thing on the server; the SSH connection it
 # runs in stays open until the result is sent. Refused on the panel server
@@ -71,9 +71,8 @@ main() {
   owp_check_os
   owp_lock 600
   case "$(owp_role_value ROLE)" in
-    web) ;;
-    # An observed server has no backups of OWPanel (E-215).
-    observed) [[ "$backups" -eq 0 ]] || owp_die "invalid_arguments" "an observed server has no backups of OWPanel" ;;
+    # A Mailcow server keeps its Mailcow backups in the same repository (E-218).
+    web | observed) ;;
     *) owp_die "not_a_website_server" "only a website server or an observed server can be taken out of OWPanel" ;;
   esac
   ! has_sites || owp_die "server_has_sites" "websites are still on this server"

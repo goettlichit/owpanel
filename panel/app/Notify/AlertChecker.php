@@ -361,7 +361,7 @@ final class AlertChecker
     {
         $latest = $server->tasks()
             ->with('site')
-            ->whereIn('script', [ServerScript::SiteBackup->value, ServerScript::PanelBackup->value])
+            ->whereIn('script', [ServerScript::SiteBackup->value, ServerScript::PanelBackup->value, ServerScript::MailcowBackup->value])
             ->whereIn('status', [TaskStatus::Succeeded->value, TaskStatus::Failed->value])
             ->where('created_at', '>=', now()->subDays(self::BACKUP_DAYS))
             ->orderByDesc('created_at')
@@ -376,7 +376,7 @@ final class AlertChecker
         }
 
         $failed = $latest->filter(fn (ServerTask $task) => $task->status === TaskStatus::Failed)
-            ->map(fn (ServerTask $task) => $task->site?->domain ?? __('notifications.panel'))
+            ->map(fn (ServerTask $task) => $task->site?->domain ?? ($task->script === ServerScript::MailcowBackup ? 'Mailcow' : __('notifications.panel')))
             ->sort()->values()->all();
 
         return $failed === [] ? false : $failed;

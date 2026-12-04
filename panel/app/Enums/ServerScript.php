@@ -57,6 +57,9 @@ enum ServerScript: string
     case ServerInventory = 'server-inventory';
     case MailcowUpdateCheck = 'mailcow-update-check';
     case MailcowUpdate = 'mailcow-update';
+    case MailcowBackup = 'mailcow-backup';
+    case MailcowBackups = 'mailcow-backups';
+    case MailcowRestore = 'mailcow-restore';
 
     public const DIRECTORY = '/opt/owpanel/bin';
 
@@ -79,7 +82,7 @@ enum ServerScript: string
             self::ServerUpgrade, self::ServerReboot, self::FirewallConfirm,
             self::SiteBackup, self::SiteBackups, self::SiteBackupFiles,
             self::PanelBackup, self::PanelBackups, self::PanelBackupFiles,
-            self::MailcowUpdateCheck,
+            self::MailcowUpdateCheck, self::MailcowBackup, self::MailcowBackups,
         ], true);
     }
 
@@ -88,7 +91,8 @@ enum ServerScript: string
      * (E-215, E-216): reading state, updates and logs, installing updates,
      * restarting, the host firewall with fail2ban and blocklists, the SSH
      * settings, updating the scripts, the test, taking the server out of
-     * OWPanel and the Mailcow check and update. The same list as OWP_OBSERVED_SCRIPTS
+     * OWPanel, the backup target and the Mailcow check, update, backup and
+     * restore (E-218). The same list as OWP_OBSERVED_SCRIPTS
      * in server/lib/common.sh, which refuses all others on the server; a
      * test compares both.
      */
@@ -97,7 +101,8 @@ enum ServerScript: string
         return in_array($this, [
             self::ServerStatus, self::ServerUpdates, self::ServerUpgrade, self::ServerReboot, self::ServerLogs,
             self::ServerProvision, self::FirewallRules, self::FirewallConfirm, self::ServerFail2ban, self::ServerBlocklist, self::ServerSsh,
-            self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::MailcowUpdateCheck, self::MailcowUpdate,
+            self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::BackupSetup,
+            self::MailcowUpdateCheck, self::MailcowUpdate, self::MailcowBackup, self::MailcowBackups, self::MailcowRestore,
         ], true);
     }
 
@@ -139,6 +144,9 @@ enum ServerScript: string
             // update.sh pulls all images; it keeps running in tmux on the
             // server if it takes longer (E-216).
             self::MailcowUpdate => 3600,
+            // backup_and_restore.sh packs all mail, restic sends it (E-218).
+            self::MailcowBackup, self::MailcowRestore => 3600,
+            self::MailcowBackups => 120,
             // Returns at once, the reboot follows 15 seconds later.
             self::ServerReboot, self::ServerSsh => 60,
             // apt-get dist-upgrade, plus up to 10 minutes waiting for the apt lock (E-154).

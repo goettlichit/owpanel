@@ -267,6 +267,45 @@ final readonly class ScriptCall
         return new self(ServerScript::MailcowUpdate, ['--answer'], $answer."\n");
     }
 
+    /**
+     * Backs up Mailcow with its own backup_and_restore.sh into the restic
+     * repository of the server (server/bin/mailcow-backup, E-218).
+     *
+     * @param  array{hourly?: int, daily: int, weekly: int, monthly: int}  $keep
+     */
+    public static function mailcowBackup(bool $manual, array $keep): self
+    {
+        foreach ($keep as $value) {
+            if ($value < 0 || $value > 999) {
+                throw new InvalidArgumentException('Invalid retention.');
+            }
+        }
+        $arguments = $manual ? ['--manual'] : [];
+        if (($keep['hourly'] ?? 0) > 0) {
+            array_push($arguments, '--keep-hourly', (string) $keep['hourly']);
+        }
+        array_push($arguments, '--keep-daily', (string) $keep['daily'], '--keep-weekly', (string) $keep['weekly'], '--keep-monthly', (string) $keep['monthly']);
+
+        return new self(ServerScript::MailcowBackup, $arguments);
+    }
+
+    /** Lists the Mailcow backups (server/bin/mailcow-backups, E-218). */
+    public static function mailcowBackups(): self
+    {
+        return new self(ServerScript::MailcowBackups, []);
+    }
+
+    /**
+     * Brings a Mailcow backup back and runs backup_and_restore.sh restore,
+     * which asks; answers go through mailcowAnswer (E-218).
+     */
+    public static function mailcowRestore(string $snapshot): self
+    {
+        self::assertSnapshot($snapshot);
+
+        return new self(ServerScript::MailcowRestore, ['--snapshot', $snapshot]);
+    }
+
     public static function panelArchiveFetch(): self
     {
         return new self(ServerScript::PanelUpdate, ['--fetch-archive']);

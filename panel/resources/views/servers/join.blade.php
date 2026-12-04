@@ -88,7 +88,7 @@ sha256sum get-owpanel</code></pre>
                             <input type="hidden" name="backup" value="0">
                             <input type="checkbox" class="form-check-input" name="backup" value="1" @checked(old('backup', '1') === '1') @disabled(! $ready)>
                             <span class="form-check-label">{{ __('servers.join.backup', ['box' => $panel->backup_box_name, 'path' => $panel->backup_path]) }}</span>
-                            <span class="form-check-description">{{ __('servers.join.backup_hint') }} {{ __('servers.join.backup_observed') }}</span>
+                            <span class="form-check-description">{{ __('servers.join.backup_hint') }}</span>
                         </label>
                     @else
                         <div class="form-hint mt-3">{{ __('servers.join.no_backup') }}</div>

@@ -14,7 +14,6 @@ return [
             'observed_hint' => 'Für einen Server mit Mailcow: Das Panel richtet seinen Zugang, die automatischen Sicherheitsupdates, fail2ban für SSH und die Firewall des Servers ein, zeigt Zustand, Auslastung, Updates, Neustart, Snapshots, Firewall, SSH, DNS, Aufgaben und Logs und meldet und startet Mailcow-Updates. Keine Webseiten und keine Datenbanken; Docker und Mailcow bleiben unberührt, ihre veröffentlichten Ports auch.',
         ],
         'name_taken' => 'Diesen Namen trägt schon ein Server einer anderen Art oder der Panel-Server. Ein Server wechselt seine Art nicht; entferne ihn zuerst.',
-        'backup_observed' => 'Gilt nur für Webseiten-Server.',
         'observed_after' => 'Das Einbinden richtet Zugang, Sicherheitsupdates, fail2ban für SSH und die Firewall ein; Docker-Einstellungen und Container bleiben unverändert. Liegt Mailcow unter /opt/mailcow-dockerized, findet der Installer es selbst; sonst fragt er nach dem Verzeichnis. Ohne Mailcow bricht er ab.',
         'name' => 'Name',
         'name_hint' => 'Kleinbuchstaben, Ziffern und Bindestriche, z. B. web2. Der Hostname wird beim Einbinden abgefragt. Der Name eines vorhandenen Servers bindet ihn neu ein, etwa nach einem abgebrochenen Lauf; das geht nur auf derselben Maschine.',

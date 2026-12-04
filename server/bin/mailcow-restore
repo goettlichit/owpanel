@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Restores Mailcow on a Mailcow server from one of its backups (E-218):
+# restic brings the backup back into a local directory, then Mailcow's own
+# backup_and_restore.sh restore runs in the Mailcow terminal (tmux), where
+# the panel shows its output and types the answers to its questions
+# (mailcow-update --answer). It asks which restore point and which parts to
+# restore, and stops Mailcow for the database. Afterwards the local copy is
+# deleted.
+#
+#   mailcow-restore --snapshot <id>   fetch the backup and start the restore
+#   mailcow-restore --follow          follow the running restore
+#
+# Output: {"ok":true,"script":"mailcow-restore","exit_code":0}
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/backup.sh
+source /opt/owpanel/lib/backup.sh
+# shellcheck source=server/lib/mailcow.sh
+source /opt/owpanel/lib/mailcow.sh
+
+OWP_MAILCOW_BACKUP_ROOT="${OWP_MAILCOW_BACKUP_ROOT:-/var/backups/owpanel-mailcow}"
+
+usage() {
+  owp_die "invalid_arguments" "usage: mailcow-restore --snapshot <id> | --follow"
+}
+
+# Brings the backup back below the restore location, as the one folder
+# mailcow-<date> that backup_and_restore.sh offers as restore point.
+fetch() {
+  local snapshot="$1" location="$2" target found
+  target="${OWP_MAILCOW_BACKUP_ROOT}/fetch"
+  rm -rf -- "$target" "$location"
+  install -d -m 0700 "$target"
+  install -d -m 0755 "$location"
+  OWP_CLEANUP+=("$target")
+  owp_tmpdir
+  owp_log "fetching backup ${snapshot} from the repository"
+  owp_restic restore "$snapshot" --target "$target" >/dev/null 2>"${OWP_TMPDIR}/restic.err" \
+    || owp_die "restore_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+  found="$(find "$target" -type f -name mailcow.conf -path '*/mailcow-*/mailcow.conf' | head -n 1)"
+  [[ -n "$found" ]] || owp_die "restore_failed" "backup ${snapshot} holds no Mailcow backup"
+  mv -- "$(dirname "$found")" "${location}/"
+  rm -rf -- "$target"
+}
+
+main() {
+  local snapshot="" follow=0 location
+  owp_init "mailcow-restore"
+  case "${1:-}" in
+    --snapshot)
+      [[ $# -eq 2 && "$2" =~ ^[0-9a-f]{8,64}$ ]] || usage
+      snapshot="$2"
+      ;;
+    --follow)
+      [[ $# -eq 1 ]] || usage
+      follow=1
+      ;;
+    *) usage ;;
+  esac
+  owp_require_root
+  owp_check_os
+  mailcow_require_session_tools "mailcow_restore_failed"
+  mailcow_dir
+  location="${OWP_MAILCOW_BACKUP_ROOT}/restore"
+
+  if ((follow == 0)); then
+    owp_require_backup
+    ! mailcow_running || owp_die "mailcow_busy" "update.sh or a restore is running"
+    [[ -x "${MAILCOW_DIR}/helper-scripts/backup_and_restore.sh" ]] \
+      || owp_die "mailcow_missing" "${MAILCOW_DIR}/helper-scripts/backup_and_restore.sh is missing"
+    install -d -m 0700 "$OWP_MAILCOW_BACKUP_ROOT"
+    owp_lock 1800
+    fetch "$snapshot" "$location"
+    # The tmux server would keep the lock for the whole restore.
+    exec 9>&-
+    mailcow_session_start restore "${MAILCOW_DIR}/helper-scripts" "./backup_and_restore.sh restore" \
+      "MAILCOW_BACKUP_LOCATION=${location}" "THREADS=$(nproc 2>/dev/null || echo 1)" \
+      || owp_die "mailcow_restore_failed" "could not start backup_and_restore.sh"
+    owp_log "backup_and_restore.sh restore started; answer its questions in the panel"
+  else
+    if ! mailcow_running || [[ "$(mailcow_session_kind)" != restore ]]; then
+      owp_die "mailcow_update_not_running" "no restore is running"
+    fi
+  fi
+
+  mailcow_session_follow "backup_and_restore.sh" "mailcow_restore_failed"
+  rm -rf -- "$location"
+  owp_result_ok "\"exit_code\":0"
+}
+
+main "$@"

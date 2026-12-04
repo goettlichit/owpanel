@@ -47,7 +47,7 @@ class ReadPanelBackups implements ShouldBeEncrypted, ShouldQueue
             return ['error' => 'server_not_found'];
         }
 
-        $call = ScriptCall::panelBackups();
+        $call = $this->call();
         $output = '';
         try {
             $result = $runner->run($server, $call, function (string $chunk) use (&$output): void {
@@ -72,12 +72,20 @@ class ReadPanelBackups implements ShouldBeEncrypted, ShouldQueue
     }
 
     /**
+     * The list script; the Mailcow backups use their own (E-218).
+     */
+    protected function call(): ScriptCall
+    {
+        return ScriptCall::panelBackups();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function await(string $serverId): array
     {
         $id = bin2hex(random_bytes(16));
-        self::dispatch($id, $serverId);
+        static::dispatch($id, $serverId);
 
         return LiveAnswers::wait($id) ?? ['error' => 'query_worker_timeout'];
     }

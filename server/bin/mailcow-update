@@ -8,7 +8,8 @@
 #   mailcow-update --run      starts update.sh, or follows the running one,
 #                             and passes its output on until it ends
 #   mailcow-update --answer   sends one line from standard input to the
-#                             running update.sh (empty for Enter)
+#                             running update.sh, or to the running restore
+#                             (mailcow-restore, E-218); empty for Enter
 #
 # Output: {"ok":true,"script":"mailcow-update","exit_code":0}
 set -euo pipefail
@@ -18,10 +19,6 @@ source /opt/owpanel/lib/common.sh
 # shellcheck source=server/lib/mailcow.sh
 source /opt/owpanel/lib/mailcow.sh
 
-OWP_MAILCOW_RUN="${OWP_MAILCOW_RUN:-/run/owpanel/mailcow}"
-OWP_TMUX="${OWP_TMUX:-tmux}"
-readonly OWP_MAILCOW_SOCKET="owpanel-mailcow"
-readonly OWP_MAILCOW_SESSION="update"
 # One answer is a short line of printable characters, e.g. "y".
 readonly OWP_MAILCOW_ANSWER_MAX=200
 
@@ -29,61 +26,20 @@ usage() {
   owp_die "invalid_arguments" "usage: mailcow-update --run | --answer < line"
 }
 
-mailcow_tmux() {
-  "$OWP_TMUX" -L "$OWP_MAILCOW_SOCKET" "$@"
-}
-
-mailcow_running() {
-  mailcow_tmux has-session -t "$OWP_MAILCOW_SESSION" 2>/dev/null
-}
-
-# Starts update.sh in a detached tmux session. script(1) gives it a
-# terminal of its own and writes everything it shows to the log; the exit
-# code lands in a file of its own. Plain output, no colours or progress bars.
-mailcow_start() {
-  local log="${OWP_MAILCOW_RUN}/update.log" rc="${OWP_MAILCOW_RUN}/update.rc" command
-  install -d -m 0700 "$OWP_MAILCOW_RUN"
-  rm -f "$rc"
-  : >"$log"
-  chmod 0600 "$log"
-  command="script -q -f -e -c ./update.sh $(printf '%q' "$log"); echo \$? > $(printf '%q' "$rc")"
-  mailcow_tmux new-session -d -s "$OWP_MAILCOW_SESSION" -x 160 -y 48 -c "$MAILCOW_DIR" \
-    -e TERM=dumb -e NO_COLOR=1 -e COMPOSE_PROGRESS=plain -e COMPOSE_ANSI=never -e BUILDKIT_PROGRESS=plain \
-    "$command" || owp_die "mailcow_update_failed" "could not start update.sh"
-  owp_log "update.sh started in ${MAILCOW_DIR}"
-}
-
-# Passes the log on from its start until update.sh has ended.
-mailcow_follow() {
-  local log="${OWP_MAILCOW_RUN}/update.log" rc="${OWP_MAILCOW_RUN}/update.rc" pid code
-  pid="$(mailcow_tmux display-message -p -t "$OWP_MAILCOW_SESSION" '#{pane_pid}' 2>/dev/null || true)"
-  if [[ "$pid" =~ ^[0-9]+$ ]]; then
-    tail -c +1 -s 1 -f --pid="$pid" "$log" 2>/dev/null || true
-  else
-    cat "$log" 2>/dev/null || true
-  fi
-  printf '\n'
-  # The exit code follows right after the end of script(1).
-  for _ in 1 2 3 4 5; do
-    [[ -s "$rc" ]] && break
-    sleep 1
-  done
-  code="$(head -c 8 "$rc" 2>/dev/null | tr -dc '0-9')"
-  [[ -n "$code" ]] || owp_die "mailcow_update_failed" "update.sh ended without an exit code"
-  [[ "$code" -eq 0 ]] || owp_die "mailcow_update_failed" "update.sh ended with exit code ${code}"
-  owp_result_ok "\"exit_code\":0"
-}
-
 mailcow_run() {
-  command -v "$OWP_TMUX" >/dev/null 2>&1 || owp_die "tmux_missing" "tmux is missing; install it with apt install tmux"
-  command -v script >/dev/null 2>&1 || owp_die "mailcow_update_failed" "script (util-linux) is missing"
+  mailcow_require_session_tools "mailcow_update_failed"
   mailcow_dir
   if mailcow_running; then
+    # A restore runs in the same terminal (E-218).
+    [[ "$(mailcow_session_kind)" == update ]] || owp_die "mailcow_busy" "a Mailcow restore is running"
     owp_log "update.sh is already running; following it"
   else
-    mailcow_start
+    mailcow_session_start update "$MAILCOW_DIR" ./update.sh \
+      || owp_die "mailcow_update_failed" "could not start update.sh"
+    owp_log "update.sh started in ${MAILCOW_DIR}"
   fi
-  mailcow_follow
+  mailcow_session_follow update.sh "mailcow_update_failed"
+  owp_result_ok "\"exit_code\":0"
 }
 
 mailcow_answer() {
@@ -91,7 +47,7 @@ mailcow_answer() {
   IFS= read -r -n "$((OWP_MAILCOW_ANSWER_MAX + 1))" line || true
   [[ ${#line} -le "$OWP_MAILCOW_ANSWER_MAX" && "$line" =~ ^[[:print:]]*$ ]] \
     || owp_die "invalid_answer" "an answer is one line of at most ${OWP_MAILCOW_ANSWER_MAX} printable characters"
-  mailcow_running || owp_die "mailcow_update_not_running" "update.sh is not running"
+  mailcow_running || owp_die "mailcow_update_not_running" "neither update.sh nor a restore is running"
   # -l sends the text as it is, without tmux reading key names in it.
   if [[ -n "$line" ]]; then
     mailcow_tmux send-keys -t "$OWP_MAILCOW_SESSION" -l -- "$line" \

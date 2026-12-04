@@ -64,8 +64,8 @@ class JoinController extends Controller
      * The server says who it is. The panel pins its host key, uses up the
      * code and confirms the firewall over the private address at once; a
      * server the panel cannot reach rolls its firewall back by itself. An
-     * observed server (E-215, E-216) has a firewall too, but no backend
-     * and no backups.
+     * observed server (E-215, E-216) has a firewall too, but no backend;
+     * its backup is the one of Mailcow (E-218).
      */
     public function register(Request $request): Response
     {

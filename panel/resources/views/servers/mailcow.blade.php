@@ -84,6 +84,10 @@
                             @else
                                 <span class="small text-secondary">{!! __('servers.updates.mailcow.snapshot_off', ['link' => '<a href="'.e(route('servers.snapshots', $server)).'">'.e(__('servers.menu.snapshots')).'</a>']) !!}</span>
                             @endif
+                            {{-- Mailcow's own backup lives on Server -> Backups (E-218). --}}
+                            @can('manageBackups', $server)
+                                <a href="{{ route('servers.backups', $server) }}" class="btn btn-outline-secondary"><x-icon name="database-export" class="me-1" />{{ __('server_backups.mailcow.to_backups') }}</a>
+                            @endcan
                         </div>
                     </x-slot:footer>
                 @endcan

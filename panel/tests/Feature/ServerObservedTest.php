@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Firewall\Blocklists;
+use App\Livewire\MailcowBackupList;
 use App\Models\AuditLog;
 use App\Models\Server;
 use App\Models\ServerJoinToken;
@@ -22,6 +23,7 @@ use App\Sites\SiteMove;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
 use Tests\Fakes\ScriptedRunner;
 use Tests\TestCase;
 
@@ -103,10 +105,10 @@ class ServerObservedTest extends TestCase
         return ['dir' => '/opt/mailcow-dockerized', 'branch' => 'master', 'installed' => ['commit' => '0123456789ab', 'date' => '2026-11-04', 'tag' => '2026-11'], 'latest' => $latest, 'update' => $update];
     }
 
-    public function test_a_code_for_an_observed_server_gets_firewall_and_blocklists_but_no_backups(): void
+    public function test_a_code_for_an_observed_server_gets_firewall_blocklists_and_backups(): void
     {
         Queue::fake();
-        // The gateway shares its blocklists and has backups: only the lists reach an observed server.
+        // The gateway shares its blocklists and has backups: a Mailcow server takes both (E-218).
         $this->panel->forceFill(['blocklists_shared' => true, 'backup_box_id' => 42, 'backup_box_name' => 'box1', 'backup_host' => 'u1.your-storagebox.de', 'backup_ready' => true])->save();
         $admin = $this->admin();
 
@@ -114,7 +116,7 @@ class ServerObservedTest extends TestCase
         $this->actingAs($admin)->post('/servers/join', ['name' => 'mail1', 'mode' => 'observed', 'backup' => '1'])->assertSessionHasNoErrors();
         $token = ServerJoinToken::sole();
         $this->assertTrue($token->observed());
-        $this->assertFalse($token->backup);
+        $this->assertTrue($token->backup);
         $code = session('join_code');
         $this->actingAs($admin)->get('/servers/join')->assertSee(__('servers.join.observed_after'));
 
@@ -126,10 +128,10 @@ class ServerObservedTest extends TestCase
         $this->assertTrue($server->observed());
         $this->assertSame('observed', $server->group());
         $this->assertNull($server->backend_cert);
-        $this->assertNull($server->backup_box_id);
+        $this->assertSame(42, $server->backup_box_id);
         $this->assertTrue($server->blocklistSource()?->is($this->panel));
-        // The firewall is confirmed like on a website server, then the lists follow.
-        $this->assertSame([ServerScript::FirewallConfirm->value, ServerScript::ServerBlocklist->value], ServerTask::where('server_id', $server->id)->orderBy('created_at')->pluck('script')->map(fn ($script) => $script instanceof ServerScript ? $script->value : $script)->all());
+        // The firewall is confirmed like on a website server, then the lists and the backup target follow.
+        $this->assertEqualsCanonicalizing([ServerScript::FirewallConfirm->value, ServerScript::ServerBlocklist->value, ServerScript::BackupSetup->value], ServerTask::where('server_id', $server->id)->pluck('script')->map(fn ($script) => $script instanceof ServerScript ? $script->value : $script)->all());
         $this->assertSame('observed', AuditLog::where('action', 'server.joined')->sole()->context['mode'] ?? null);
     }
 
@@ -174,19 +176,23 @@ class ServerObservedTest extends TestCase
         $this->actingAs($this->admin())->get('/servers/join')->assertSee(__('servers.rejoin.after_observed'));
     }
 
-    public function test_an_observed_server_has_firewall_ssh_and_dns_but_no_backups_page(): void
+    public function test_an_observed_server_has_firewall_ssh_dns_and_backups(): void
     {
         $server = $this->observed(['published_ports' => [['tcp', '25'], ['tcp', '443']]]);
         $admin = $this->admin();
 
         // Host name and reverse DNS matter for a mail server too.
         $this->assertTrue($admin->can('manageDns', $server));
-        $this->actingAs($admin)->get("/servers/{$server->id}/backups")->assertForbidden();
+        // Backups are those of Mailcow, without websites (E-218).
+        $this->actingAs($admin)->get("/servers/{$server->id}/backups")->assertOk()
+            ->assertSee(__('server_backups.mailcow.text'))->assertSee(__('server_backups.mailcow.not_ready'))
+            ->assertDontSee(__('server_backups.sites'));
+        $this->actingAs(User::factory()->create())->get("/servers/{$server->id}/backups")->assertForbidden();
         $page = $this->actingAs($admin)->get("/servers/{$server->id}")->assertOk()
             ->assertSee(__('servers.groups.observed'))->assertSee(__('servers.remove.text_observed'));
         $page->assertSee(route('servers.firewall', $server));
         $page->assertSee(route('servers.mailcow', $server));
-        $page->assertDontSee(route('servers.backups', $server));
+        $page->assertSee(route('servers.backups', $server));
         $this->actingAs($admin)->get("/servers/{$server->id}/firewall")->assertOk()
             ->assertSee(__('firewall.fixed.docker_bridges'))->assertSee(__('firewall.fixed.published'))->assertSee('<code>25</code>', false);
         $this->actingAs($admin)->get("/servers/{$server->id}/updates")->assertOk();
@@ -417,5 +423,123 @@ class ServerObservedTest extends TestCase
         $this->actingAs($admin)->get("/servers/{$web->id}/mailcow")->assertNotFound();
         $this->actingAs($admin)->get("/servers/{$web->id}")->assertOk()->assertDontSee(route('servers.mailcow', $web));
         $this->actingAs($admin)->get('/servers/join')->assertOk()->assertSee(__('servers.join.modes.observed'))->assertSee('Mailcow');
+    }
+
+    /**
+     * A Mailcow server whose backup target is connected (E-218).
+     */
+    private function backedUp(array $attributes = []): Server
+    {
+        return $this->observed($attributes + ['backup_box_id' => 42, 'backup_box_name' => 'box1', 'backup_host' => 'u1.your-storagebox.de', 'backup_ready' => true]);
+    }
+
+    public function test_mailcow_is_backed_up_by_hand_and_listed(): void
+    {
+        $runner = $this->runner(['mailcow-backups' => '{"ok":true,"script":"mailcow-backups","snapshots":[{"id":"85f2cfc3","time":"2026-12-03T02:30:00+01:00","kind":"schedule","size":5368709120},{"id":"a91b9397","time":"2026-12-02T10:43:27+01:00","kind":"manual","size":null}]}']);
+        $server = $this->backedUp();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get("/servers/{$server->id}/backups")->assertOk()
+            ->assertSee('data-ow-task="mailcow-backup"', false)->assertDontSee(__('server_backups.sites'));
+        $this->actingAs($admin)->get("/servers/{$server->id}/mailcow")->assertOk()->assertSee(route('servers.backups', $server));
+
+        $this->actingAs($admin)->post("/servers/{$server->id}/backups/all")->assertRedirect(route('servers.backups', $server))
+            ->assertSessionHas('status', __('server_backups.mailcow.started'));
+        $task = ServerTask::where('server_id', $server->id)->sole();
+        $this->assertSame(ServerScript::MailcowBackup, $task->script);
+        $this->assertSame(['--manual', '--keep-daily', '7', '--keep-weekly', '4', '--keep-monthly', '6'], $task->arguments);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'server.mailcow_backup_started']);
+
+        // One at a time.
+        $task->forceFill(['status' => TaskStatus::Running, 'started_at' => now()])->save();
+        $this->actingAs($admin)->post("/servers/{$server->id}/backups/all")->assertSessionHas('error', __('server_backups.mailcow.busy'));
+        $this->assertSame(1, ServerTask::where('server_id', $server->id)->count());
+
+        Livewire::withoutLazyLoading()->actingAs($admin)->test(MailcowBackupList::class, ['server' => $server])
+            ->assertSee('85f2cfc3')->assertSee('a91b9397')->assertSee(__('backups.kinds.manual'))
+            ->assertSee(route('servers.backups.mailcow.restore', [$server, '85f2cfc3']));
+        $this->assertContains('mailcow-backups', $runner->scripts());
+        Livewire::withoutLazyLoading()->actingAs(User::factory()->create())->test(MailcowBackupList::class, ['server' => $server])->assertForbidden();
+    }
+
+    public function test_a_mailcow_restore_runs_as_a_task_that_takes_answers(): void
+    {
+        Queue::fake();
+        $server = $this->backedUp();
+        $admin = $this->admin();
+
+        // Only with the confirmation, only for Mailcow servers, only for customers' admins.
+        $this->actingAs($admin)->post("/servers/{$server->id}/backups/mailcow/85f2cfc3/restore")->assertSessionHasErrors('confirm');
+        $this->actingAs(User::factory()->create())->post("/servers/{$server->id}/backups/mailcow/85f2cfc3/restore", ['confirm' => '1'])->assertForbidden();
+        $web = Server::factory()->create(['name' => 'web2', 'backup_box_id' => 42, 'backup_host' => 'u1.your-storagebox.de', 'backup_ready' => true]);
+        $this->actingAs($admin)->post("/servers/{$web->id}/backups/mailcow/85f2cfc3/restore", ['confirm' => '1'])->assertNotFound();
+        $this->assertSame(0, ServerTask::count());
+
+        $response = $this->actingAs($admin)->post("/servers/{$server->id}/backups/mailcow/85f2cfc3/restore", ['confirm' => '1']);
+        $task = ServerTask::where('server_id', $server->id)->sole();
+        $response->assertRedirect(route('tasks.show', $task));
+        $this->assertSame(ServerScript::MailcowRestore, $task->script);
+        $this->assertSame(['--snapshot', '85f2cfc3'], $task->arguments);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'server.mailcow_restore_started']);
+
+        // backup_and_restore.sh asks; the answer field is shown and its questions appear at once.
+        $task->forceFill(['status' => TaskStatus::Running, 'started_at' => now()])->save();
+        $this->actingAs($admin)->get("/tasks/{$task->id}")->assertOk()->assertSee(__('servers.updates.mailcow.answer_title'));
+        $output = new TaskOutput($task);
+        $output->append("\e[32mFound backups\e[0m\r\n");
+        $output->append('Select a restore point: ');
+        $this->assertSame("Found backups\nSelect a restore point: ", $task->fresh()->output);
+
+        // Nothing else while it runs: no second restore, no backup, no update.
+        $this->actingAs($admin)->post("/servers/{$server->id}/backups/mailcow/85f2cfc3/restore", ['confirm' => '1'])->assertSessionHas('error', __('server_backups.mailcow.busy'));
+        $this->actingAs($admin)->post("/servers/{$server->id}/backups/all")->assertSessionHas('error', __('server_backups.mailcow.busy'));
+        $this->actingAs($admin)->post("/servers/{$server->id}/updates/mailcow")->assertSessionHas('error', __('server_backups.mailcow.busy'));
+        $this->assertSame(1, ServerTask::where('server_id', $server->id)->count());
+    }
+
+    public function test_an_answer_goes_to_the_running_restore(): void
+    {
+        $runner = $this->runner(['mailcow-update' => ['sent' => true]]);
+        $server = $this->backedUp();
+        $task = ServerTask::factory()->running()->create(['server_id' => $server->id, 'script' => ServerScript::MailcowRestore]);
+
+        $this->actingAs($this->admin())->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/answer", ['answer' => '1'])
+            ->assertRedirect("/tasks/{$task->id}");
+        $this->assertSame(['mailcow-update'], $runner->scripts());
+        $this->assertSame(['--answer'], $runner->calls[0]->arguments);
+        $this->assertSame("1\n", $runner->calls[0]->stdin);
+    }
+
+    public function test_mailcow_is_backed_up_on_schedule_and_failures_notify(): void
+    {
+        $this->runner();
+        config(['owpanel.timezone' => 'Europe/Berlin']);
+        $server = $this->backedUp();
+        $this->observed(['name' => 'mail2']);
+
+        $this->travelTo(now('Europe/Berlin')->setTime(2, 31));
+        $this->artisan('owpanel:backups')->assertSuccessful();
+        $this->artisan('owpanel:backups')->assertSuccessful();
+        $tasks = ServerTask::where('script', ServerScript::MailcowBackup->value)->get();
+        $this->assertCount(1, $tasks);
+        $this->assertSame($server->id, $tasks->first()->server_id);
+        $this->assertSame(['--keep-daily', '7', '--keep-weekly', '4', '--keep-monthly', '6'], $tasks->first()->arguments);
+        $this->assertSame(0, ServerTask::where('script', ServerScript::SiteBackup->value)->count());
+
+        // A failed scheduled backup names Mailcow.
+        $tasks->first()->forceFill(['status' => TaskStatus::Failed, 'finished_at' => now()])->save();
+        $method = new \ReflectionMethod(AlertChecker::class, 'failedBackups');
+        $this->assertSame(['Mailcow'], $method->invoke(app(AlertChecker::class), $server->fresh()));
+    }
+
+    public function test_the_mailcow_script_calls(): void
+    {
+        $this->assertSame(['--keep-hourly', '24', '--keep-daily', '7', '--keep-weekly', '4', '--keep-monthly', '6'],
+            ScriptCall::mailcowBackup(false, ['hourly' => 24, 'daily' => 7, 'weekly' => 4, 'monthly' => 6])->arguments);
+        $this->assertSame([], ScriptCall::mailcowBackups()->arguments);
+        $this->assertTrue(ServerScript::MailcowBackup->runsWhenOutdated());
+        $this->assertFalse(ServerScript::MailcowRestore->runsWhenOutdated());
+        $this->expectException(\InvalidArgumentException::class);
+        ScriptCall::mailcowRestore('85f2cfc3; reboot');
     }
 }

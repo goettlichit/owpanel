@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ServerScript;
+use App\Enums\TaskStatus;
 use App\Jobs\SendMailcowAnswer;
 use App\Models\Server;
 use App\Models\ServerTask;
@@ -41,6 +42,14 @@ class ServerMailcowController extends Controller
             return redirect()->route('tasks.show', $running);
         }
 
+        // Not while a Mailcow backup or restore waits or runs (E-218).
+        $busy = ServerTask::where('server_id', $server->getKey())
+            ->whereIn('script', [ServerScript::MailcowBackup->value, ServerScript::MailcowRestore->value])
+            ->whereIn('status', [TaskStatus::Pending->value, TaskStatus::Running->value])->exists();
+        if ($busy) {
+            return back()->with('error', __('server_backups.mailcow.busy'));
+        }
+
         $task = ServerTask::start($server, ScriptCall::mailcowUpdate(), $request->user());
         Audit::record('server.mailcow_update', $server, ['from' => $server->app_updates['tag'] ?? $server->app_updates['commit'] ?? null], $request->user());
 
@@ -51,7 +60,7 @@ class ServerMailcowController extends Controller
     {
         $server = $task->server;
         Gate::authorize('upgrade', $server);
-        abort_unless($task->script === ServerScript::MailcowUpdate && $server->observed(), 404);
+        abort_unless(in_array($task->script, [ServerScript::MailcowUpdate, ServerScript::MailcowRestore], true) && $server->observed(), 404);
         if ($task->isFinished()) {
             return back()->with('error', __('servers.updates.mailcow.answer_finished'));
         }

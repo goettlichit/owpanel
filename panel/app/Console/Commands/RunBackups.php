@@ -14,8 +14,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
 /**
- * Starts the nightly backups of the websites (E-096) and of the panel
- * itself (E-099). Runs every minute; from each server's backup time on
+ * Starts the nightly backups of the websites (E-096), of the panel
+ * itself (E-099) and of Mailcow on a Mailcow server (E-218). Runs every minute; from each server's backup time on
  * (E-100), each active website of a connected server with backups switched
  * on, and the panel on its own server, gets one scheduled backup per slot:
  * once a day, or every 12, 6, 3 or 1 hours from that time on (E-103). The
@@ -42,6 +42,12 @@ class RunBackups extends Command
                 return;
             }
             $batch = (string) Str::ulid();
+            // A Mailcow server backs up Mailcow, it has no websites (E-218).
+            if ($server->observed()) {
+                $this->backUpMailcow($server, $startOfDay, $batch);
+
+                return;
+            }
             if ($server->hostsPanel()) {
                 $this->backUpPanel($server, $startOfDay, $batch);
             }
@@ -69,6 +75,24 @@ class RunBackups extends Command
         });
 
         return self::SUCCESS;
+    }
+
+    /**
+     * One scheduled Mailcow backup per slot, none while one waits or runs,
+     * and none while a restore or the Mailcow update holds the server.
+     */
+    private function backUpMailcow(Server $server, CarbonInterface $startOfDay, string $batch): void
+    {
+        $tasks = $server->tasks()->whereIn('script', [ServerScript::MailcowBackup->value, ServerScript::MailcowRestore->value, ServerScript::MailcowUpdate->value])
+            ->where(fn ($query) => $query->where('created_at', '>=', $startOfDay)
+                ->orWhereIn('status', [TaskStatus::Pending->value, TaskStatus::Running->value]))
+            ->get();
+        $busy = $tasks->contains(fn (ServerTask $task) => in_array($task->status, [TaskStatus::Pending, TaskStatus::Running], true));
+        $done = $tasks->contains(fn (ServerTask $task) => $task->script === ServerScript::MailcowBackup && ! in_array('--manual', (array) $task->arguments, true));
+        if (! $busy && ! $done) {
+            ServerTask::start($server, ScriptCall::mailcowBackup(false, $server->backupRetention()), null, batch: $batch);
+            $this->line("{$server->name}: Mailcow backup started");
+        }
     }
 
     private function backUpPanel(Server $server, CarbonInterface $startOfDay, string $batch): void

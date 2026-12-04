@@ -7,7 +7,7 @@
         @if ($server->backupActive())
             {{-- Everything at once: all websites and, on its server, the panel. --}}
             <x-slot:actions>
-                <form data-ow-busy="{{ __('tasks.busy.backup_all') }}" data-ow-task="site-backup panel-backup" method="POST" action="{{ route('servers.backups.all', $server) }}">
+                <form data-ow-busy="{{ __($server->observed() ? 'tasks.busy.mailcow_backup' : 'tasks.busy.backup_all') }}" data-ow-task="{{ $server->observed() ? 'mailcow-backup' : 'site-backup panel-backup' }}" method="POST" action="{{ route('servers.backups.all', $server) }}">
                     @csrf
                     <button type="submit" class="btn btn-primary">
                         <x-icon name="database-export" class="me-1" />{{ __('backups.create') }}
@@ -120,10 +120,13 @@
         <div class="col-lg-4">
             <x-card :title="__('server_backups.rules_title')" tone="info">
                 <ul class="mb-0 ps-3">
-                    <li>{{ $server->backup_interval < 24 ? __('server_backups.rules.interval', ['time' => $server->backup_time, 'hours' => $server->backup_interval]) : __('server_backups.rules.daily', ['time' => $server->backup_time]) }}</li>
+                    @php($rules = $server->observed() ? 'server_backups.mailcow.rules' : 'server_backups.rules')
+                    <li>{{ $server->backup_interval < 24 ? __($rules.'.interval', ['time' => $server->backup_time, 'hours' => $server->backup_interval]) : __($rules.'.daily', ['time' => $server->backup_time]) }}</li>
                     <li>{{ __($server->backup_interval < 24 ? 'server_backups.rules.retention_hourly' : 'server_backups.rules.retention', $server->backupRetention()) }}</li>
-                    <li>{{ __('server_backups.rules.now') }}</li>
-                    <li>{{ __('server_backups.rules.where') }}</li>
+                    <li>{{ __($rules.'.now') }}</li>
+                    @unless ($server->observed())
+                        <li>{{ __('server_backups.rules.where') }}</li>
+                    @endunless
                     <li>{{ __('server_backups.rules.own') }}</li>
                     <li>{{ __('settings.backup.safety') }}</li>
                 </ul>
@@ -193,10 +196,30 @@
                 </x-card>
             @endif
 
-            {{-- All websites, alphabetically, without pages. --}}
-            <x-card :title="__('server_backups.sites')" :flush="true">
-                <livewire:server-site-backups :server="$server" />
-            </x-card>
+            @if ($server->observed())
+                {{-- Mailcow's own backup, kept on the Storage Box (E-218). --}}
+                <x-card :title="__('server_backups.mailcow.title')" :flush="true">
+                    <div class="card-body">
+                        <p class="text-secondary mb-2">{{ __('server_backups.mailcow.text') }}</p>
+                        <p class="text-secondary small mb-0">{{ __('server_backups.mailcow.restore_hint') }}</p>
+                        @if ($mailcowTask && ! $mailcowTask->isFinished())
+                            <div class="mt-2"><livewire:task-badge :task="$mailcowTask" :label="__('tasks.scripts.'.$mailcowTask->script->value)" :key="$mailcowTask->id" /></div>
+                        @elseif ($mailcowTask?->status === \App\Enums\TaskStatus::Failed)
+                            <div class="mt-2"><livewire:task-badge :task="$mailcowTask" :label="__('backups.last')" :key="$mailcowTask->id" /></div>
+                        @endif
+                    </div>
+                    @if ($server->backupActive())
+                        <livewire:mailcow-backup-list :server="$server" />
+                    @else
+                        <div class="card-body border-top text-secondary">{{ __('server_backups.mailcow.not_ready') }}</div>
+                    @endif
+                </x-card>
+            @else
+                {{-- All websites, alphabetically, without pages. --}}
+                <x-card :title="__('server_backups.sites')" :flush="true">
+                    <livewire:server-site-backups :server="$server" />
+                </x-card>
+            @endif
         </div>
     </div>
 </x-layouts.app>

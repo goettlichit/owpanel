@@ -17,8 +17,8 @@
         </x-slot:actions>
     </x-page-header>
 
-    {{-- update.sh asks before it stops Mailcow; the answer goes into its terminal (E-216). --}}
-    @if ($task->script === \App\Enums\ServerScript::MailcowUpdate && ! $task->isFinished())
+    {{-- update.sh and the restore ask before they stop Mailcow; the answer goes into their terminal (E-216, E-218). --}}
+    @if (in_array($task->script, [\App\Enums\ServerScript::MailcowUpdate, \App\Enums\ServerScript::MailcowRestore], true) && ! $task->isFinished())
         @can('upgrade', $task->server)
             <x-card :title="__('servers.updates.mailcow.answer_title')" class="mb-3">
                 <p class="text-secondary small">{{ __('servers.updates.mailcow.answer_hint') }}</p>

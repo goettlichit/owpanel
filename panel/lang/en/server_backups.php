@@ -54,4 +54,21 @@ return [
             'data' => 'You need the subaccount and repository password of this server from the emergency data under System → Backup.',
         ],
     ],
+    'mailcow' => [
+        'title' => 'Mailcow',
+        'text' => 'Backed up with Mailcow\'s own backup script (backup_and_restore.sh): configuration, all mailboxes (vmail), database, Redis, Rspamd, Postfix and certificates. The backup is made locally on the server for a short time and then sent to the Storage Box with restic; nothing stays behind locally.',
+        'restore_hint' => 'To restore, the server fetches the backup and starts backup_and_restore.sh restore. You answer the script\'s questions (restore point, scope, confirmation) on the task page. Mailcow is briefly unavailable meanwhile.',
+        'not_ready' => 'Once the backup target of the server is set up, the Mailcow backups are listed here.',
+        'size' => 'Size',
+        'restore' => 'Restore',
+        'restore_confirm' => 'Restore Mailcow from this backup? Mailcow is stopped meanwhile, and the chosen data is overwritten.',
+        'started' => 'The Mailcow backup has started.',
+        'busy' => 'A Mailcow backup, restore or update is already running.',
+        'to_backups' => 'Backups',
+        'rules' => [
+            'daily' => 'Every day from :time the server backs up Mailcow.',
+            'interval' => 'From :time every :hours hours the server backs up Mailcow.',
+            'now' => '“Back up now” at the top backs up Mailcow at once; such backups stay until someone deletes them.',
+        ],
+    ],
 ];

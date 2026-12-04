@@ -24,8 +24,9 @@ use Illuminate\View\View;
 /**
  * Server -> Backups (E-096 to E-100): the backup target of the server, a
  * Storage Box of the Hetzner project, with time and retention; the
- * websites with their nightly and last backup; and on the panel's own
- * server the backup of the panel. Like Server -> Snapshots, everything
+ * websites with their nightly and last backup; on the panel's own server
+ * the backup of the panel; on a Mailcow server the backup of Mailcow
+ * (E-218). Like Server -> Snapshots, everything
  * but the API token is set here.
  */
 class ServerBackupController extends Controller
@@ -45,6 +46,7 @@ class ServerBackupController extends Controller
         }
 
         $sites = $server->sites()->orderBy('domain')->get();
+        $mailcow = $server->observed();
 
         return view('servers.backups', [
             'server' => $server,
@@ -52,7 +54,7 @@ class ServerBackupController extends Controller
             'boxes' => $boxes,
             'boxesError' => $boxesError,
             'sites' => $sites,
-            'missing' => Rebuild::missingSites($server),
+            'missing' => $mailcow ? collect() : Rebuild::missingSites($server),
             // Line of the target card (docs/DESIGN.md): blue none, orange connecting,
             // green connected, red when the latest backup failed.
             'accent' => match (true) {
@@ -63,6 +65,10 @@ class ServerBackupController extends Controller
             },
             'panelTask' => $server->hostsPanel()
                 ? $server->tasks()->where('script', ServerScript::PanelBackup->value)->latest('created_at')->latest('id')->first()
+                : null,
+            // A Mailcow server backs up Mailcow instead of websites (E-218).
+            'mailcowTask' => $mailcow
+                ? $server->tasks()->whereIn('script', [ServerScript::MailcowBackup->value, ServerScript::MailcowRestore->value])->latest('created_at')->latest('id')->first()
                 : null,
         ]);
     }
@@ -75,6 +81,7 @@ class ServerBackupController extends Controller
     public function rebuild(Request $request, Server $server): RedirectResponse
     {
         Gate::authorize('manageBackups', $server);
+        abort_if($server->observed(), 404);
         $request->validate(['confirm' => ['accepted']]);
 
         if (! $server->backupActive()) {
@@ -220,6 +227,9 @@ class ServerBackupController extends Controller
         if (! $server->backupActive()) {
             return back()->with('error', __('backups.toast.not_ready'));
         }
+        if ($server->observed()) {
+            return $this->backUpMailcow($request, $server);
+        }
 
         $started = 0;
         $skipped = 0;
@@ -254,6 +264,55 @@ class ServerBackupController extends Controller
 
         // Stays on the page; the lists show the backups as they run.
         return redirect()->route('servers.backups', $server)->with('status', $message);
+    }
+
+    /**
+     * A manual backup of Mailcow (E-218); one at a time, and not while a
+     * restore or the Mailcow update runs.
+     */
+    private function backUpMailcow(Request $request, Server $server): RedirectResponse
+    {
+        if ($this->mailcowBusy($server)) {
+            return back()->with('error', __('server_backups.mailcow.busy'));
+        }
+        ServerTask::start($server, ScriptCall::mailcowBackup(true, $server->backupRetention()), $request->user());
+        Audit::record('server.mailcow_backup_started', $server, [], $request->user());
+
+        return redirect()->route('servers.backups', $server)->with('status', __('server_backups.mailcow.started'));
+    }
+
+    /**
+     * Restores Mailcow from one of its backups (E-218): restic brings it
+     * back, then backup_and_restore.sh restore asks its questions on the
+     * task page, where the answers are given.
+     */
+    public function restoreMailcow(Request $request, Server $server, string $snapshot): RedirectResponse
+    {
+        Gate::authorize('manageBackups', $server);
+        abort_unless($server->observed(), 404);
+        $request->validate(['confirm' => ['accepted']]);
+
+        if (! $server->backupActive()) {
+            return back()->with('error', __('backups.toast.not_ready'));
+        }
+        if ($this->mailcowBusy($server)) {
+            return back()->with('error', __('server_backups.mailcow.busy'));
+        }
+        $task = ServerTask::start($server, ScriptCall::mailcowRestore($snapshot), $request->user());
+        Audit::record('server.mailcow_restore_started', $server, ['snapshot' => $snapshot], $request->user());
+
+        return redirect()->route('tasks.show', $task);
+    }
+
+    /**
+     * Whether a Mailcow backup, restore or update waits or runs; they share
+     * the Mailcow terminal or the lock on the server.
+     */
+    private function mailcowBusy(Server $server): bool
+    {
+        return $server->tasks()
+            ->whereIn('script', [ServerScript::MailcowBackup->value, ServerScript::MailcowRestore->value, ServerScript::MailcowUpdate->value])
+            ->whereIn('status', [TaskStatus::Pending->value, TaskStatus::Running->value])->exists();
     }
 
     /**

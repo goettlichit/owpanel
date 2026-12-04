@@ -14,7 +14,6 @@ return [
             'observed_hint' => 'For a server with Mailcow: the panel sets up its access, the automatic security updates, fail2ban for SSH and the server firewall, shows state, load, updates, restart, snapshots, firewall, SSH, DNS, tasks and logs, and reports and starts Mailcow updates. No websites and no databases; Docker and Mailcow stay untouched, their published ports too.',
         ],
         'name_taken' => 'A server of another kind or the panel server already has this name. A server does not change its kind; remove it first.',
-        'backup_observed' => 'Applies to website servers only.',
         'observed_after' => 'Joining sets up access, security updates, fail2ban for SSH and the firewall; Docker settings and containers stay unchanged. If Mailcow is in /opt/mailcow-dockerized, the installer finds it; otherwise it asks for the directory. Without Mailcow it stops.',
         'name' => 'Name',
         'name_hint' => 'Lowercase letters, digits and hyphens, e.g. web2. The host name is asked for while it joins. The name of an existing server joins it again, e.g. after an aborted run; this works only on the same machine.',
