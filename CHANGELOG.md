@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-04
+
+Update from 0.8.1 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute. Blocklists get an additional chain for forwarded traffic on every server the next time they are loaded; nothing changes for servers that forward nothing.
+
 ### Added
 - Mailcow servers: "Add server" offers "Mailcow server" next to "Website server". Joining sets up the panel's access, the automatic security updates, fail2ban for SSH and the host firewall; Docker, Mailcow and their published ports stay untouched. The panel shows state, load, Debian updates (with install and restart), snapshots, firewall with fail2ban and blocklists, SSH, DNS of the host name, tasks and logs, and sends the usual notifications. "Reconnect server" and "Remove server" work for them too.
 - Server → Mailcow: the panel checks read only every six hours whether GitHub has a newer state and notifies once per new state. "Update Mailcow" runs `update.sh` on the server, shows its output live and lets you answer its questions; the update keeps running on the server when the page or connection closes.
@@ -15,6 +19,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 - The update list warns when Docker packages are among the updates, because installing them restarts Docker and its containers.
 - The private address of a server ignores Docker's bridge networks.
 - Blocklists also apply to traffic that a server forwards, such as to Docker containers.
+- Log pages of a server work without PHP on the server.
+
+### Security
+- Laravel 13.45 fixes four advisories of 2026-12-03 in the framework (mass assignment guard, temporary signed URLs, validation of empty array keys).
 
 ## [0.8.1] - 2026-12-02
 
