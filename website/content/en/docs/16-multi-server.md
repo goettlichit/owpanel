@@ -1,6 +1,6 @@
 ---
 title: Several servers
-description: From the second server to an outage: adding servers, placing and moving websites, own IPv6, blocklists, restoring and removing.
+description: From the second server to an outage: adding servers, placing and moving websites, own IPv6, blocklists, a mail server with Mailcow, restoring and removing.
 group: Operation
 icon: topology-star-3
 slug: multi-server
@@ -28,6 +28,16 @@ OWPanel grows from one server to several without reinstalling. This page sums up
 - **Errors at the gateway:** if the server of a website does not answer, the gateway shows a neutral "temporarily unavailable" page. The reason is under **Websites → (website) → Logs → Gateway**.
 - **Notifications:** "Server unreachable" names the number of websites affected. If the panel server fails, that is all of them, because it is their gateway.
 - **Leftovers:** once a day the panel compares every server and reports directories, users, configurations or databases that belong to no website.
+
+## A mail server with Mailcow
+
+A server with [Mailcow](https://mailcow.email) in the same private network can be connected under **Server → Add server → Mailcow server**. The panel only looks after it; Mailcow and Docker stay as they are.
+
+- **What gets set up:** the panel's access, Debian's automatic security updates, fail2ban for SSH and the server's firewall. No web server, no PHP, no database. The installer stops if it finds no Mailcow (default `/opt/mailcow-dockerized`, otherwise it asks for the directory).
+- **What you see in the panel:** state, load, Debian updates with restart, snapshots, firewall with fail2ban, "Never block" and blocklists, SSH, DNS of the host name, tasks and logs. In the server list it shows under **Not managed by OWPanel → Mail server (Mailcow)**.
+- **Firewall and Docker:** the ports Docker publishes for Mailcow pass the firewall and stay open; the firewall page lists them for information. The blocklists apply to them too. Mailcow bans mail logins itself.
+- **Mailcow updates:** under **Server → (server) → Mailcow** the panel checks read only every six hours whether there is a newer state and reports it. **Update Mailcow** runs Mailcow's `update.sh`, shows its output live and takes the answers to its questions. Take a snapshot first; the button for it is right there.
+- **Backup:** not through the panel yet; until then use snapshots or Mailcow's own backup.
 
 ## When a server fails
 

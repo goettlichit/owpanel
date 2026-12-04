@@ -227,7 +227,7 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [x] Reihenfolge nach 0.7.0, in 0.8.0: Server neu einbinden (E-210), Wiederherstellung mit mehreren Servern (E-211), HTTP/3 über die eigene IPv6 (E-212), Server entfernen (E-213); getestet mit testvm/testvm-web
 - [x] Täglicher Abgleich auf unbekannte Reste je Server (E-214), in 0.8.1
 - [x] Zusammenhängende Anleitung „Mehrere Server“ (de/en) auf der Webseite
-- [x] Server nur beobachten (E-189, E-215, E-216), #56; in der Oberfläche „Mailcow-Server“ (E-217); danach die Mailcow-VM an gw01
+- [x] Server nur beobachten (E-189, E-215, E-216), #56; in der Oberfläche „Mailcow-Server“ (E-217), #58; in 0.9.0
 - [ ] Mailcow-Sicherung über `backup_and_restore.sh` und restic (Plan `claude/plan-m5-mailcow-backup.md`, wird E-218)
 - [ ] Weitere Debian-Server nur beobachten (vielleicht später)
 - [x] Eine IPv6 je Website aus Präfix und festem Teil, ein- und ausschaltbar unter System → Gateway, AAAA in Hetzner-Zonen automatisch (E-162, E-206)

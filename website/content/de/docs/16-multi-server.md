@@ -1,6 +1,6 @@
 ---
 title: Mehrere Server
-description: Vom zweiten Server bis zum Ausfall: einbinden, Webseiten verteilen und umziehen, eigene IPv6, Sperrlisten, Wiederherstellung und Entfernen.
+description: Vom zweiten Server bis zum Ausfall: einbinden, Webseiten verteilen und umziehen, eigene IPv6, Sperrlisten, ein Mailserver mit Mailcow, Wiederherstellung und Entfernen.
 group: Betrieb
 icon: topology-star-3
 slug: multi-server
@@ -28,6 +28,16 @@ OWPanel wächst ohne Neuinstallation von einem Server auf mehrere. Diese Seite f
 - **Fehler am Gateway:** Antwortet der Server einer Webseite nicht, zeigt das Gateway eine neutrale Seite „vorübergehend nicht erreichbar“. Den Grund siehst du unter **Webseiten → (Webseite) → Logs → Gateway**.
 - **Benachrichtigungen:** „Server nicht erreichbar“ nennt die Zahl der betroffenen Webseiten. Fällt der Panel-Server aus, sind es alle, denn er ist ihr Gateway.
 - **Reste:** Einmal am Tag gleicht das Panel jeden Server ab und meldet Verzeichnisse, Benutzer, Konfigurationen oder Datenbanken, die zu keiner Webseite gehören.
+
+## Ein Mailserver mit Mailcow
+
+Ein Server mit [Mailcow](https://mailcow.email) im selben privaten Netz lässt sich unter **Server → Server hinzufügen → Mailcow-Server** einbinden. Das Panel betreut ihn nur; Mailcow und Docker bleiben, wie sie sind.
+
+- **Was eingerichtet wird:** der Zugang des Panels, die automatischen Sicherheitsupdates von Debian, fail2ban für SSH und die Firewall des Servers. Kein Webserver, kein PHP, keine Datenbank. Der Installer bricht ab, wenn er kein Mailcow findet (Vorgabe `/opt/mailcow-dockerized`, sonst fragt er nach dem Verzeichnis).
+- **Was du im Panel siehst:** Zustand, Auslastung, Updates von Debian mit Neustart, Snapshots, Firewall mit fail2ban, „Nie sperren“ und Sperrlisten, SSH, DNS des Hostnamens, Aufgaben und Logs. In der Server-Liste steht er unter **Nicht von OWPanel verwaltet → Mailserver (Mailcow)**.
+- **Firewall und Docker:** Die Ports, die Docker für Mailcow veröffentlicht, laufen an der Firewall vorbei und bleiben offen; die Firewall-Seite zeigt sie zur Information. Die Sperrlisten gelten auch für sie. Mail-Anmeldungen sperrt Mailcow selbst.
+- **Mailcow-Updates:** Unter **Server → (Server) → Mailcow** prüft das Panel alle sechs Stunden nur lesend, ob es einen neueren Stand gibt, und meldet ihn. **Mailcow aktualisieren** startet Mailcows `update.sh`, zeigt die Ausgabe live und nimmt die Antworten auf seine Rückfragen entgegen. Lege vorher einen Snapshot an; der Knopf dafür steht daneben.
+- **Sicherung:** Noch nicht über das Panel; nutze bis dahin Snapshots oder Mailcows eigene Sicherung.
 
 ## Wenn ein Server ausfällt
 
