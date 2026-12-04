@@ -10,7 +10,7 @@ setup() {
   local script
   for script in mailcow-backup mailcow-backups mailcow-restore mailcow-update; do
     sed -e "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" \
-      -e 's/^  owp_require_root$/  :/' -e 's/^  owp_check_os$/  :/' -e 's/^    *owp_lock [0-9]*$/  :/' \
+      -e 's/^  owp_require_root$/  :/' -e 's/^  owp_check_os$/  :/' -e 's/^ *owp_lock [0-9]*$/  :/' \
       "${ROOT}/server/bin/${script}" >"${BATS_TEST_TMPDIR}/${script}"
   done
   MAILCOW="${BATS_TEST_TMPDIR}/mailcow-dockerized"
