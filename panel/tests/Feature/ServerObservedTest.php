@@ -21,6 +21,7 @@ use App\Servers\StatusCheck;
 use App\Servers\TaskOutput;
 use App\Sites\SiteMove;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
@@ -471,6 +472,8 @@ class ServerObservedTest extends TestCase
     public function test_a_mailcow_restore_runs_as_a_task_that_takes_answers(): void
     {
         Queue::fake();
+        // More clicks than the rate limit of these buttons allows in a minute.
+        $this->withoutMiddleware(ThrottleRequests::class);
         $server = $this->backedUp();
         $admin = $this->admin();
 
