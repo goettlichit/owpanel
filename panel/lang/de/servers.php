@@ -88,7 +88,7 @@ return [
         'gateway' => 'Gateway',
         'website' => 'Webseiten-Server',
         'application' => 'Anwendungs-Server',
-        'observed' => 'Mailcow',
+        'observed' => 'Mailserver (Mailcow)',
         'count' => ':count Server|:count Server',
         'offline' => ':count offline|:count offline',
     ],
