@@ -94,7 +94,7 @@ json() {
 @test "mailcow-backup puts Mailcow's backup into the repository and keeps nothing locally" {
   repository
   run bash "${BATS_TEST_TMPDIR}/mailcow-backup" --manual
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 0 ] || { printf '%s\n' "$output"; false; }
   [ "$(json 'd["ok"], d["kind"], len(d["snapshot"])')" = "True manual 8" ]
   [ "$(json 'd["bytes"] > 0')" = "True" ]
   [[ "$output" == *"Thread(s) for this run"* ]]
@@ -123,7 +123,7 @@ json() {
   command -v tmux >/dev/null 2>&1 || skip "tmux is missing"
   repository
   run bash "${BATS_TEST_TMPDIR}/mailcow-backup"
-  [ "$status" -eq 0 ]
+  [ "$status" -eq 0 ] || { printf '%s\n' "$output"; false; }
   snapshot="$(json 'd["snapshot"]')"
 
   (

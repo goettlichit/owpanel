@@ -430,12 +430,18 @@ class ServerObservedTest extends TestCase
      */
     private function backedUp(array $attributes = []): Server
     {
-        return $this->observed($attributes + ['backup_box_id' => 42, 'backup_box_name' => 'box1', 'backup_host' => 'u1.your-storagebox.de', 'backup_ready' => true]);
+        return $this->observed($attributes + [
+            'backup_box_id' => 42, 'backup_box_name' => 'box1', 'backup_host' => 'u1.your-storagebox.de', 'backup_ready' => true,
+            'app_updates' => ['app' => 'mailcow', 'dir' => '/opt/mailcow-dockerized', 'branch' => 'master', 'commit' => '0123456789ab', 'date' => null, 'tag' => '2026-11', 'latest' => self::LATEST, 'update' => true],
+        ]);
     }
 
     public function test_mailcow_is_backed_up_by_hand_and_listed(): void
     {
-        $runner = $this->runner(['mailcow-backups' => '{"ok":true,"script":"mailcow-backups","snapshots":[{"id":"85f2cfc3","time":"2026-12-03T02:30:00+01:00","kind":"schedule","size":5368709120},{"id":"a91b9397","time":"2026-12-02T10:43:27+01:00","kind":"manual","size":null}]}']);
+        $runner = $this->runner(['mailcow-backups' => ['snapshots' => [
+            ['id' => '85f2cfc3', 'time' => '2026-12-03T02:30:00+01:00', 'kind' => 'schedule', 'size' => 5368709120],
+            ['id' => 'a91b9397', 'time' => '2026-12-02T10:43:27+01:00', 'kind' => 'manual', 'size' => null],
+        ]]]);
         $server = $this->backedUp();
         $admin = $this->admin();
 
