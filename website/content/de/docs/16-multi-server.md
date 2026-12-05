@@ -37,7 +37,7 @@ Ein Server mit [Mailcow](https://mailcow.email) im selben privaten Netz lässt s
 - **Was du im Panel siehst:** Zustand, Auslastung, Updates von Debian mit Neustart, Snapshots, Firewall mit fail2ban, „Nie sperren“ und Sperrlisten, SSH, DNS des Hostnamens, Aufgaben und Logs. In der Server-Liste steht er unter **Nicht von OWPanel verwaltet → Mailserver (Mailcow)**.
 - **Firewall und Docker:** Die Ports, die Docker für Mailcow veröffentlicht, laufen an der Firewall vorbei und bleiben offen; die Firewall-Seite zeigt sie zur Information. Die Sperrlisten gelten auch für sie. Mail-Anmeldungen sperrt Mailcow selbst.
 - **Mailcow-Updates:** Unter **Server → (Server) → Mailcow** prüft das Panel alle sechs Stunden nur lesend, ob es einen neueren Stand gibt, und meldet ihn. **Mailcow aktualisieren** startet Mailcows `update.sh`, zeigt die Ausgabe live und nimmt die Antworten auf seine Rückfragen entgegen. Lege vorher einen Snapshot an; der Knopf dafür steht daneben.
-- **Sicherung:** Noch nicht über das Panel; nutze bis dahin Snapshots oder Mailcows eigene Sicherung.
+- **Sicherung:** mit Mailcows eigener Sicherung auf die Storage Box, Wiederherstellen im Panel; siehe [Backups](docs:backups#ein-mailserver-mit-mailcow).
 
 ## Wenn ein Server ausfällt
 

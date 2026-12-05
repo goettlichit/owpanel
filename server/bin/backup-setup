@@ -108,8 +108,13 @@ main() {
   [[ -z "$password" || ( ${#password} -le 256 && ! "$password" =~ [[:cntrl:]] ) ]] || owp_die "invalid_input" "invalid account password"
 
   owp_require_root
-  command -v "$OWP_RESTIC_BIN" >/dev/null 2>&1 || owp_die "restic_not_installed" "restic is missing; run the base setup again"
   owp_lock 300
+  # A Mailcow server joined with 0.9.0 got no restic; its base setup cannot
+  # be run again from the panel, so the backup brings it along (E-218).
+  if ! command -v "$OWP_RESTIC_BIN" >/dev/null 2>&1 && owp_observed; then
+    owp_apt_install restic rsync >&2 || owp_die "restic_not_installed" "restic could not be installed"
+  fi
+  command -v "$OWP_RESTIC_BIN" >/dev/null 2>&1 || owp_die "restic_not_installed" "restic is missing; run the base setup again"
 
   install -d -o root -g root -m 0700 "$OWP_BACKUP_DIR" "${OWP_BACKUP_DIR}/cache"
   if [[ ! -f "${OWP_BACKUP_DIR}/id_ed25519" ]]; then

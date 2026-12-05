@@ -32,6 +32,10 @@ class TaskWatcher extends Component
     #[Locked]
     public string $url;
 
+    /** Name of the server of the page, for the message after its removal. */
+    #[Locked]
+    public ?string $serverName = null;
+
     /** @var list<string> Open tasks this page waits for. */
     #[Locked]
     public array $watching = [];
@@ -42,11 +46,27 @@ class TaskWatcher extends Component
         $this->subject = $subject;
         $this->url = request()->fullUrl();
         $this->authorizeScope();
+        if ($type === 'server') {
+            $this->serverName = Server::whereKey($subject)->value('name');
+        }
         $this->watching = $this->open()->pluck('id')->all();
     }
 
     public function check(): void
     {
+        // The last task of "Remove server" (E-213) or of deleting a website
+        // takes the page's server or website with it: go to the list then.
+        if ($this->type === 'server' && auth()->user()?->isAdmin() && ! Server::whereKey($this->subject)->exists()) {
+            session()->flash('status', __('servers.remove.done', ['name' => (string) $this->serverName]));
+            $this->redirectRoute('servers.index');
+
+            return;
+        }
+        if ($this->type === 'site' && auth()->check() && ! Site::whereKey($this->subject)->exists()) {
+            $this->redirectRoute('sites.index');
+
+            return;
+        }
         $this->authorizeScope();
         $open = $this->open()->pluck('id')->all();
         $finished = array_values(array_diff($this->watching, $open));

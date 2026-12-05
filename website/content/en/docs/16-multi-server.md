@@ -37,7 +37,7 @@ A server with [Mailcow](https://mailcow.email) in the same private network can b
 - **What you see in the panel:** state, load, Debian updates with restart, snapshots, firewall with fail2ban, "Never block" and blocklists, SSH, DNS of the host name, tasks and logs. In the server list it shows under **Not managed by OWPanel → Mail server (Mailcow)**.
 - **Firewall and Docker:** the ports Docker publishes for Mailcow pass the firewall and stay open; the firewall page lists them for information. The blocklists apply to them too. Mailcow bans mail logins itself.
 - **Mailcow updates:** under **Server → (server) → Mailcow** the panel checks read only every six hours whether there is a newer state and reports it. **Update Mailcow** runs Mailcow's `update.sh`, shows its output live and takes the answers to its questions. Take a snapshot first; the button for it is right there.
-- **Backup:** not through the panel yet; until then use snapshots or Mailcow's own backup.
+- **Backup:** with Mailcow's own backup to the Storage Box, restore in the panel; see [Backups](docs:backups#a-mail-server-with-mailcow).
 
 ## When a server fails
 

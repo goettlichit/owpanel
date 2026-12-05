@@ -1,6 +1,6 @@
 ---
 title: Backups
-description: Webseiten und Panel mit restic auf eine Hetzner Storage Box sichern.
+description: Webseiten, Panel und Mailcow mit restic auf eine Hetzner Storage Box sichern.
 group: Sicherung
 icon: database-export
 slug: backups
@@ -46,6 +46,20 @@ Bei jeder Webseite schaltest du die **automatische Sicherung** unter **Webseite 
 - **Jetzt sichern** unter **Webseite → Backups** sichert nur diese Webseite.
 
 Sicherungen von Hand bleiben, bis du sie löschst. In den Listen erkennst du die Art an der Farbe: **automatisch** blau, **von Hand** grün, **vor Wiederherstellung** orange.
+
+## Ein Mailserver mit Mailcow
+
+Auf einem [Mailcow-Server](docs:multi-server) sichert das Panel keine Webseiten, sondern Mailcow selbst, mit Mailcows eigenem Skript `backup_and_restore.sh`: Konfiguration, alle Postfächer, Datenbank, Redis, Rspamd, Postfix und Zertifikate.
+
+- **Einrichten** wie oben unter **Server → Backups**, oder gleich beim Einbinden mit dem Häkchen für die Sicherung. Zeitplan und Aufbewahrung gelten genauso; **Jetzt sichern** sichert Mailcow sofort.
+- **Ablauf:** Die Sicherung entsteht kurz unter `/var/backups/owpanel-mailcow` auf dem Server, geht mit restic auf die Storage Box und wird danach lokal gelöscht. Auf dem Server muss dafür etwa so viel Platz frei sein wie die letzte Sicherung groß war, mindestens 1 GiB.
+- **Wiederherstellen:** Die Karte **Mailcow** listet die Stände; **Wiederherstellen** holt einen zurück und startet Mailcows Wiederherstellung. Auf der Seite der Aufgabe läuft die Ausgabe mit, und du beantwortest dort die Fragen des Skripts: Stand (`1`), Umfang (`0` für alles) und die Bestätigungen. Mailcow ist dabei kurz nicht erreichbar. Lege vorher einen Snapshot an.
+
+Sicherung, Wiederherstellung und **Mailcow aktualisieren** laufen nie gleichzeitig.
+
+::: warning
+Ein Stand lässt sich nur auf einem Server mit derselben Architektur ohne Weiteres zurückspielen (ARM auf ARM, x86 auf x86).
+:::
 
 ## Notfalldaten
 
