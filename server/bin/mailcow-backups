@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Lists the restic backups of Mailcow on a Mailcow server (E-218), newest
+# first, like panel-backups, but with jq: a Mailcow server has no PHP.
+# Read-only.
+#
+#   mailcow-backups
+#
+# Output: {"ok":true,"script":"mailcow-backups","snapshots":[{"id":"1a2b3c4d",
+#          "time":"…","size":123,"added":45,"kind":"schedule"},…]}
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/backup.sh
+source /opt/owpanel/lib/backup.sh
+
+OWP_JQ="${OWP_JQ:-jq}"
+
+# The same short list as lib/backup-list.php: id, time, size, added and
+# kind, newest first, at most 200.
+readonly LIST_FILTER='
+  [ .[]? | select(type == "object" and (.id | type == "string") and (.id | test("^[0-9a-f]{64}$")))
+    | {
+        id: .id[0:8],
+        time: (if (.time | type) == "string" then .time else null end),
+        size: (.summary.total_bytes_processed // null),
+        added: (.summary.data_added // null),
+        kind: (if ((.tags // []) | index("restore")) then "restore"
+               elif ((.tags // []) | index("manual")) then "manual"
+               else "schedule" end)
+      } ]
+  | sort_by(.time // "") | reverse | .[0:200]
+'
+
+main() {
+  owp_init "mailcow-backups"
+  [[ $# -eq 0 ]] || owp_die "invalid_arguments" "usage: mailcow-backups"
+  owp_require_root
+  owp_require_backup
+  command -v "$OWP_JQ" >/dev/null 2>&1 || owp_die "jq_missing" "jq is needed to read the snapshot list"
+
+  owp_tmpdir
+  owp_restic snapshots --json --no-lock --tag mailcow >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" \
+    || owp_die "list_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+
+  owp_result_ok "\"snapshots\":$("$OWP_JQ" -c "$LIST_FILTER" <"${OWP_TMPDIR}/snapshots.json")"
+}
+
+main "$@"

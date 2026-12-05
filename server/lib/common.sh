@@ -37,7 +37,7 @@ OWP_ROLE_FILE="${OWP_ROLE_FILE:-/etc/owpanel/role}"
 # The only scripts that run on an observed server (E-215, E-216): reading
 # its state, updates and logs, installing updates, restarting, the host
 # firewall with fail2ban and blocklists, the SSH settings, updating the
-# scripts, the Mailcow update, taking it out of OWPanel, and the installer
+# scripts, the Mailcow update and backup (E-218), taking it out of OWPanel, and the installer
 # and agent setup themselves. Websites, databases, backups and the gateway
 # are refused, so not even a fault in the panel sets them up there.
 # The panel keeps the same list (App\Enums\ServerScript::runsWhenObserved).
@@ -45,8 +45,8 @@ readonly OWP_OBSERVED_SCRIPTS=(
   install setup-agent firewall-rollback
   server-status server-updates server-upgrade server-reboot server-logs
   server-provision firewall-rules firewall-confirm server-fail2ban server-blocklist server-ssh
-  server-scripts-update server-detach panel-test
-  mailcow-update-check mailcow-update
+  server-scripts-update server-detach panel-test backup-setup
+  mailcow-update-check mailcow-update mailcow-backup mailcow-backups mailcow-restore
 )
 
 # Sets a known environment and guarantees a JSON result as last output line.

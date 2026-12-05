@@ -341,6 +341,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/servers/{server}/backups/panel/{snapshot}', [ServerBackupController::class, 'panelSnapshot'])->where('snapshot', '[0-9a-f]{8}')->middleware('throttle:30,1')->name('servers.backups.panel.show');
         Route::post('/servers/{server}/backups/panel', [ServerBackupController::class, 'backupPanel'])->middleware('throttle:10,1')->name('servers.backups.panel');
         Route::post('/servers/{server}/backups/all', [ServerBackupController::class, 'backupAll'])->middleware('throttle:10,1')->name('servers.backups.all');
+        Route::post('/servers/{server}/backups/mailcow/{snapshot}/restore', [ServerBackupController::class, 'restoreMailcow'])->where('snapshot', '[0-9a-f]{8}')->middleware('throttle:5,1')->name('servers.backups.mailcow.restore');
         Route::post('/servers/{server}/backups/rebuild', [ServerBackupController::class, 'rebuild'])->middleware('throttle:10,1')->name('servers.backups.rebuild');
 
         // Hetzner snapshots (E-095).

@@ -37,7 +37,7 @@ class TaskOutput
 
         // update.sh waits for an answer after its question, so nothing may
         // stay in the buffer until the next piece (E-216).
-        if ($this->task->script === ServerScript::MailcowUpdate || microtime(true) - $this->lastFlush >= self::FLUSH_INTERVAL) {
+        if ($this->interactive() || microtime(true) - $this->lastFlush >= self::FLUSH_INTERVAL) {
             $this->flush();
         }
     }
@@ -50,10 +50,19 @@ class TaskOutput
         $output = mb_scrub($this->buffer, 'UTF-8');
         // update.sh of Mailcow writes to a terminal (E-216): its colours and
         // progress lines are made readable.
-        if ($this->task->script === ServerScript::MailcowUpdate) {
+        if ($this->interactive()) {
             $output = self::plain($output);
         }
         $this->task->forceFill(['output' => $output])->save();
+    }
+
+    /**
+     * update.sh and backup_and_restore.sh restore run in a terminal and ask
+     * questions (E-216, E-218).
+     */
+    private function interactive(): bool
+    {
+        return in_array($this->task->script, [ServerScript::MailcowUpdate, ServerScript::MailcowRestore], true);
     }
 
     /**

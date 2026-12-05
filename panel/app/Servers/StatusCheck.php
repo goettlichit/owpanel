@@ -19,6 +19,9 @@ use Throwable;
  */
 class StatusCheck
 {
+    /** Order of the system services on the server page; PHP-FPM follows. */
+    private const SERVICE_ORDER = ['nginx', 'mariadb', 'fail2ban', 'docker', 'nftables'];
+
     /** Release versions as in scripts/build-release and get-owpanel. */
     public const VERSION_PATTERN = '/^(\d{1,4}\.\d{1,4}\.\d{1,4}(-[0-9A-Za-z.]{1,32})?|dev-[0-9a-f]{7,40})$/';
 
@@ -259,11 +262,17 @@ class StatusCheck
         $services = [];
         foreach (array_slice($list, 0, 12) as $entry) {
             $name = $entry['name'] ?? null;
-            if (is_string($name) && preg_match('/^(nginx|mariadb|fail2ban|nftables|php\d\.\d+-fpm)$/', $name) && is_bool($entry['active'] ?? null)) {
+            if (is_string($name) && preg_match('/^(nginx|mariadb|fail2ban|docker|nftables|php\d\.\d+-fpm)$/', $name) && is_bool($entry['active'] ?? null)) {
                 $services[$name] = $entry['active'];
             }
         }
-        ksort($services);
+        // A fixed order, Docker below fail2ban (E-218), then PHP-FPM by version.
+        $rank = function (string $name): string {
+            $index = array_search($name, self::SERVICE_ORDER, true);
+
+            return $index === false ? count(self::SERVICE_ORDER).$name : (string) $index;
+        };
+        uksort($services, fn ($a, $b) => strnatcmp($rank((string) $a), $rank((string) $b)));
 
         return $services;
     }

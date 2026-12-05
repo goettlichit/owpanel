@@ -53,8 +53,8 @@ class ServerJoinToken extends Model
             'token_hash' => hash('sha256', $code),
             'name' => $name,
             'mode' => in_array($mode, Server::MODES, true) ? $mode : Server::MODE_MANAGED,
-            // An observed server gets no backups (E-215).
-            'backup' => $backup && $mode === Server::MODE_MANAGED,
+            // A Mailcow server backs up Mailcow to it (E-218).
+            'backup' => $backup,
             'expires_at' => now()->addMinutes(self::MINUTES),
             'user_id' => $user?->getKey(),
         ])->save();

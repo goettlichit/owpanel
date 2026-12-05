@@ -79,8 +79,8 @@ class ServerJoinController extends Controller
         ]);
         $mode = $validated['mode'] ?? Server::MODE_MANAGED;
         // The backup target of the panel server, if it has one (E-199);
-        // never for an observed server.
-        $backup = $mode === Server::MODE_MANAGED && $request->boolean('backup') && (bool) Server::panelHost()?->backupConfigured();
+        // a Mailcow server backs up Mailcow to it (E-218).
+        $backup = $request->boolean('backup') && (bool) Server::panelHost()?->backupConfigured();
         [$token, $code] = ServerJoinToken::issue($validated['name'], $request->user(), $backup, $mode);
         Audit::record('server.join_started', null, ['name' => $token->name, 'backup' => $backup, 'mode' => $mode], $request->user());
 

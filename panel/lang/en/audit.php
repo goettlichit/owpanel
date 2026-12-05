@@ -101,6 +101,8 @@ return [
             'updates_installed' => 'Updates installed',
             'mailcow_update' => 'Mailcow update started',
             'mailcow_answer' => 'Answer sent to the Mailcow update',
+            'mailcow_backup_started' => 'Mailcow backup started manually',
+            'mailcow_restore_started' => 'Mailcow restore started',
             'dns_record_set' => 'DNS record of the host name set',
             'dns_ptr_set' => 'Reverse DNS set',
             'backup_target_changed' => 'Backup target changed',

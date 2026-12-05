@@ -174,7 +174,15 @@ NET
   export STUB_ACTIVE="nginx.service nftables.service php8.4-fpm.service"
   run bash "$SCRIPT"
   [ "$status" -eq 0 ]
-  [ "$(json '{s["name"]: s["active"] for s in d["services"]}')" = "{'fail2ban': False, 'nftables': True, 'nginx': True, 'php8.3-fpm': False, 'php8.4-fpm': True}" ]
+  [ "$(json '[(s["name"], s["active"]) for s in d["services"]]')" = "[('nginx', True), ('fail2ban', False), ('nftables', True), ('php8.3-fpm', False), ('php8.4-fpm', True)]" ]
+}
+
+@test "server-status reports Docker below fail2ban on a Mailcow server" {
+  export STUB_ENABLED="fail2ban.service docker.service nftables.service"
+  export STUB_ACTIVE="fail2ban.service docker.service nftables.service"
+  run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(json '[s["name"] for s in d["services"]]')" = "['fail2ban', 'docker', 'nftables']" ]
 }
 
 @test "server-status reports no services without enabled units" {

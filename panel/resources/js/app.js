@@ -153,6 +153,28 @@ const scrollToEnd = () => {
 scrollToEnd();
 new MutationObserver(scrollToEnd).observe(document.body, { childList: true, subtree: true });
 
+// The log of a running task (data-ow-follow) stays at its end while new
+// lines come in, unless the reader scrolls up; scrolling back down to the
+// end follows again. The state is a property of the element, which
+// Livewire keeps when it updates the log every second.
+const followLogs = () => {
+    document.querySelectorAll('[data-ow-follow]').forEach((element) => {
+        if (!element.owFollowWatched) {
+            element.owFollowWatched = true;
+            element.owFollow = true;
+            element.addEventListener('scroll', () => {
+                element.owFollow = element.scrollHeight - element.scrollTop - element.clientHeight < 40;
+            }, { passive: true });
+        }
+        if (element.owFollow) {
+            element.scrollTop = element.scrollHeight;
+        }
+    });
+};
+followLogs();
+new MutationObserver(() => window.requestAnimationFrame(followLogs))
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+
 // Forms marked with data-ow-submit-on-change send themselves when a select
 // changes, e.g. the log source; the button stays for keyboards and no JS.
 document.querySelectorAll('form[data-ow-submit-on-change] select').forEach((select) => {

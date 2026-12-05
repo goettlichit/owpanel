@@ -39,7 +39,7 @@ mailcow() {
 
 @test "scripts that set something up refuse to run on an observed server" {
   local script
-  for script in site-create db-create gateway-site backup-setup server-inventory site-certificates server-timezone; do
+  for script in site-create db-create gateway-site site-backup panel-backup server-inventory site-certificates server-timezone; do
     copy "$script"
     run bash "${BATS_TEST_TMPDIR}/${script}" --help
     [ "$status" -ne 0 ]
@@ -78,7 +78,7 @@ mailcow() {
 }
 
 @test "an observed server is provisioned with updates, fail2ban and firewall only" {
-  grep -q '^readonly MODULES_OBSERVED=(updates fail2ban firewall)$' "${ROOT}/server/bin/server-provision"
+  grep -q '^readonly MODULES_OBSERVED=(updates backup fail2ban firewall)$' "${ROOT}/server/bin/server-provision"
   grep -q '^\[sshd\]$' "${ROOT}/server/templates/fail2ban/owpanel-observed.local"
   ! grep -q 'owpanel-hidden' "${ROOT}/server/templates/fail2ban/owpanel-observed.local"
 }
@@ -168,7 +168,7 @@ answer() {
   local i
   # Wait for the question, then answer.
   for i in $(seq 1 50); do
-    grep -q 'y/N' "${OWP_MAILCOW_RUN}/update.log" 2>/dev/null && break
+    grep -q 'y/N' "${OWP_MAILCOW_RUN}/session.log" 2>/dev/null && break
     sleep 0.1
   done
   printf '%s\n' "$1" | bash "${BATS_TEST_TMPDIR}/mailcow-update" --answer

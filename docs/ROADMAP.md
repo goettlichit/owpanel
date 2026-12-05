@@ -228,7 +228,7 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [x] Täglicher Abgleich auf unbekannte Reste je Server (E-214), in 0.8.1
 - [x] Zusammenhängende Anleitung „Mehrere Server“ (de/en) auf der Webseite
 - [x] Server nur beobachten (E-189, E-215, E-216), #56; in der Oberfläche „Mailcow-Server“ (E-217), #58; in 0.9.0
-- [ ] Mailcow-Sicherung über `backup_and_restore.sh` und restic (Plan `claude/plan-m5-mailcow-backup.md`, wird E-218)
+- [x] Mailcow-Sicherung über `backup_and_restore.sh` und restic mit Wiederherstellung im Panel (E-218), #60; Test mit echtem Mailcow auf einer Wegwerf-VM
 - [ ] Weitere Debian-Server nur beobachten (vielleicht später)
 - [x] Eine IPv6 je Website aus Präfix und festem Teil, ein- und ausschaltbar unter System → Gateway, AAAA in Hetzner-Zonen automatisch (E-162, E-206)
 - [x] Übersicht: Server-Kachel nach Rolle gegliedert wie die Server-Liste

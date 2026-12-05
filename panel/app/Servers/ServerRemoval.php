@@ -18,8 +18,9 @@ use Throwable;
  * "Remove server" (E-213): takes a website server without websites out of
  * the panel. If it answers, server-detach deletes its backups on request
  * and removes the key of the panel; then the gateway forgets its backend.
- * An observed server (E-215) has neither backups nor a backend: only
- * server-detach runs, or nothing for one that does not answer.
+ * An observed server (E-215) has no backend: only server-detach runs,
+ * deleting the Mailcow backups on request (E-218), or nothing for one
+ * that does not answer.
  * Last, the panel deletes the subaccount on request and the server with
  * its tasks, metrics, rules and lists. A failed step leaves the server in
  * the panel with the reason, and the removal can start again.

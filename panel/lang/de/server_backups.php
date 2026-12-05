@@ -54,4 +54,21 @@ return [
             'data' => 'Dafür brauchst du Subaccount und Repository-Passwort dieses Servers aus den Notfalldaten unter System → Backup.',
         ],
     ],
+    'mailcow' => [
+        'title' => 'Mailcow',
+        'text' => 'Gesichert wird mit dem Backup-Skript von Mailcow (backup_and_restore.sh): Konfiguration, alle Postfächer (vmail), Datenbank, Redis, Rspamd, Postfix und Zertifikate. Die Sicherung entsteht kurz lokal auf dem Server und geht dann mit restic auf die Storage Box; lokal bleibt nichts liegen.',
+        'restore_hint' => 'Beim Wiederherstellen holt der Server die Sicherung zurück und startet backup_and_restore.sh restore. Die Rückfragen des Skripts (Sicherungsstand, Umfang, Bestätigung) beantwortest du auf der Seite der Aufgabe. Mailcow ist dabei kurz nicht erreichbar.',
+        'not_ready' => 'Sobald das Backup-Ziel des Servers eingerichtet ist, stehen hier die Sicherungen von Mailcow.',
+        'size' => 'Größe',
+        'restore' => 'Wiederherstellen',
+        'restore_confirm' => 'Mailcow aus dieser Sicherung wiederherstellen? Mailcow wird dabei angehalten, und die gewählten Daten werden überschrieben.',
+        'started' => 'Die Sicherung von Mailcow wurde gestartet.',
+        'busy' => 'Gerade läuft schon eine Sicherung, Wiederherstellung oder Aktualisierung von Mailcow.',
+        'to_backups' => 'Sicherungen',
+        'rules' => [
+            'daily' => 'Jeden Tag ab :time Uhr sichert der Server Mailcow.',
+            'interval' => 'Ab :time Uhr alle :hours Stunden sichert der Server Mailcow.',
+            'now' => '„Jetzt sichern“ oben sichert Mailcow sofort von Hand; solche Sicherungen bleiben, bis jemand sie löscht.',
+        ],
+    ],
 ];
