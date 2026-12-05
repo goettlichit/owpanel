@@ -67,8 +67,11 @@ class ServerBackupController extends Controller
                 ? $server->tasks()->where('script', ServerScript::PanelBackup->value)->latest('created_at')->latest('id')->first()
                 : null,
             // A Mailcow server backs up Mailcow instead of websites (E-218).
-            'mailcowTask' => $mailcow
-                ? $server->tasks()->whereIn('script', [ServerScript::MailcowBackup->value, ServerScript::MailcowRestore->value])->latest('created_at')->latest('id')->first()
+            'mailcowBackupTask' => $mailcow
+                ? $server->tasks()->where('script', ServerScript::MailcowBackup->value)->latest('created_at')->latest('id')->first()
+                : null,
+            'mailcowRestoreTask' => $mailcow
+                ? $server->tasks()->where('script', ServerScript::MailcowRestore->value)->latest('created_at')->latest('id')->first()
                 : null,
         ]);
     }

@@ -32,6 +32,7 @@ case "$1" in
     ls "$MAILCOW_BACKUP_LOCATION"
     read -r -p "Select a restore point: " point
     echo "point=${point}"
+    echo "compose=${DOCKER_COMPOSE_VERSION:-}"
     cat "${MAILCOW_BACKUP_LOCATION}"/mailcow-*/backup_vmail.tar.zst
     [[ "$point" == 1 ]]
     ;;
@@ -140,6 +141,32 @@ json() {
   [[ "$output" == *"mailcow-2026-12-04-10-00-00"* ]]
   [[ "$output" == *"point=1"* ]]
   [[ "$output" == *"mail"* ]]
+  # Compose for mailcow.conf without DOCKER_COMPOSE_VERSION (E-218).
+  if docker compose version >/dev/null 2>&1; then
+    [[ "$output" == *"compose=native"* ]]
+  fi
+  [ ! -e "${OWP_MAILCOW_BACKUP_ROOT}/restore" ]
+  [ ! -e "${OWP_MAILCOW_BACKUP_ROOT}/fetch" ]
+}
+
+@test "a failed restore leaves no backup behind on the server" {
+  command -v tmux >/dev/null 2>&1 || skip "tmux is missing"
+  repository
+  run bash "${BATS_TEST_TMPDIR}/mailcow-backup"
+  [ "$status" -eq 0 ] || { printf '%s\n' "$output"; false; }
+  snapshot="$(json 'd["snapshot"]')"
+
+  (
+    for _ in $(seq 1 100); do
+      grep -q 'Select a restore point' "${OWP_MAILCOW_RUN}/session.log" 2>/dev/null && break
+      sleep 0.1
+    done
+    printf '2\n' | bash "${BATS_TEST_TMPDIR}/mailcow-update" --answer >/dev/null
+  ) 3>&- &
+  run bash "${BATS_TEST_TMPDIR}/mailcow-restore" --snapshot "$snapshot" 3>&-
+  wait
+  [ "${lines[-1]}" = '{"ok":false,"script":"mailcow-restore","error":"mailcow_restore_failed"}' ]
+  [[ "$output" == *"point=2"* ]]
   [ ! -e "${OWP_MAILCOW_BACKUP_ROOT}/restore" ]
   [ ! -e "${OWP_MAILCOW_BACKUP_ROOT}/fetch" ]
 }

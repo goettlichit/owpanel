@@ -46,7 +46,7 @@ fetch() {
 }
 
 main() {
-  local snapshot="" follow=0 location
+  local snapshot="" follow=0 location compose
   owp_init "mailcow-restore"
   case "${1:-}" in
     --snapshot)
@@ -75,8 +75,10 @@ main() {
     fetch "$snapshot" "$location"
     # The tmux server would keep the lock for the whole restore.
     exec 9>&-
+    compose="$(mailcow_compose_version)"
     mailcow_session_start restore "${MAILCOW_DIR}/helper-scripts" "./backup_and_restore.sh restore" \
       "MAILCOW_BACKUP_LOCATION=${location}" "THREADS=$(nproc 2>/dev/null || echo 1)" \
+      ${compose:+"DOCKER_COMPOSE_VERSION=${compose}"} \
       || owp_die "mailcow_restore_failed" "could not start backup_and_restore.sh"
     owp_log "backup_and_restore.sh restore started; answer its questions in the panel"
   else
@@ -85,8 +87,8 @@ main() {
     fi
   fi
 
-  mailcow_session_follow "backup_and_restore.sh" "mailcow_restore_failed"
-  rm -rf -- "$location"
+  # The fetched backup holds all mail; it goes once the restore has ended.
+  mailcow_session_follow "backup_and_restore.sh" "mailcow_restore_failed" "$location"
   owp_result_ok "\"exit_code\":0"
 }
 

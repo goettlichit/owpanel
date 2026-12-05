@@ -504,6 +504,11 @@ class ServerObservedTest extends TestCase
         $this->actingAs($admin)->post("/servers/{$server->id}/backups/all")->assertSessionHas('error', __('server_backups.mailcow.busy'));
         $this->actingAs($admin)->post("/servers/{$server->id}/updates/mailcow")->assertSessionHas('error', __('server_backups.mailcow.busy'));
         $this->assertSame(1, ServerTask::where('server_id', $server->id)->count());
+
+        // A failed restore is shown as such, not as a failed backup.
+        $task->forceFill(['status' => TaskStatus::Failed, 'finished_at' => now()])->save();
+        $this->actingAs($admin)->get("/servers/{$server->id}/backups")->assertOk()
+            ->assertSee(__('backups.restore.last'))->assertDontSee(__('backups.last'));
     }
 
     public function test_an_answer_goes_to_the_running_restore(): void

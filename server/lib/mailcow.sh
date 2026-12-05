@@ -51,6 +51,17 @@ mailcow_require_session_tools() {
 # terminal of its own and writes everything it shows to the log; the exit
 # code lands in a file of its own. Plain output, no colours or progress bars.
 # Usage: mailcow_session_start <kind> <directory> <command> [NAME=value ...]
+# How backup_and_restore.sh restore calls Compose. It reads
+# DOCKER_COMPOSE_VERSION from mailcow.conf, which older or hand-made
+# configurations lack; set there, the value from mailcow.conf wins (E-218).
+mailcow_compose_version() {
+  if docker compose version >/dev/null 2>&1; then
+    printf 'native\n'
+  elif command -v docker-compose >/dev/null 2>&1; then
+    printf 'standalone\n'
+  fi
+}
+
 mailcow_session_start() {
   local kind="$1" dir="$2" run="$3" log="${OWP_MAILCOW_RUN}/session.log" rc="${OWP_MAILCOW_RUN}/session.rc" command pair
   local -a env=(-e TERM=dumb -e NO_COLOR=1 -e COMPOSE_PROGRESS=plain -e COMPOSE_ANSI=never -e BUILDKIT_PROGRESS=plain)
@@ -68,10 +79,11 @@ mailcow_session_start() {
 }
 
 # Passes the log on from its start until the command has ended; dies with
-# the given error code unless it ended with 0.
-# Usage: mailcow_session_follow <name for messages> <error code>
+# the given error code unless it ended with 0. A given directory is removed
+# once the command has ended, also when it failed; never while it runs.
+# Usage: mailcow_session_follow <name for messages> <error code> [directory]
 mailcow_session_follow() {
-  local name="$1" error="$2" log="${OWP_MAILCOW_RUN}/session.log" rc="${OWP_MAILCOW_RUN}/session.rc" pid code
+  local name="$1" error="$2" remove="${3:-}" log="${OWP_MAILCOW_RUN}/session.log" rc="${OWP_MAILCOW_RUN}/session.rc" pid code
   pid="$(mailcow_tmux display-message -p -t "$OWP_MAILCOW_SESSION" '#{pane_pid}' 2>/dev/null || true)"
   if [[ "$pid" =~ ^[0-9]+$ ]]; then
     tail -c +1 -s 1 -f --pid="$pid" "$log" 2>/dev/null || true
@@ -85,6 +97,7 @@ mailcow_session_follow() {
     sleep 1
   done
   code="$(head -c 8 "$rc" 2>/dev/null | tr -dc '0-9' || true)"
+  [[ -z "$remove" ]] || rm -rf -- "$remove"
   [[ -n "$code" ]] || owp_die "$error" "${name} ended without an exit code"
   [[ "$code" -eq 0 ]] || owp_die "$error" "${name} ended with exit code ${code}"
 }

@@ -202,11 +202,14 @@
                     <div class="card-body">
                         <p class="text-secondary mb-2">{{ __('server_backups.mailcow.text') }}</p>
                         <p class="text-secondary small mb-0">{{ __('server_backups.mailcow.restore_hint') }}</p>
-                        @if ($mailcowTask && ! $mailcowTask->isFinished())
-                            <div class="mt-2"><livewire:task-badge :task="$mailcowTask" :label="__('tasks.scripts.'.$mailcowTask->script->value)" :key="$mailcowTask->id" /></div>
-                        @elseif ($mailcowTask?->status === \App\Enums\TaskStatus::Failed)
-                            <div class="mt-2"><livewire:task-badge :task="$mailcowTask" :label="__('backups.last')" :key="$mailcowTask->id" /></div>
-                        @endif
+                        {{-- Backup and restore each with their own state (E-218). --}}
+                        @foreach ([[$mailcowBackupTask, 'backups.last'], [$mailcowRestoreTask, 'backups.restore.last']] as [$task, $last])
+                            @if ($task && ! $task->isFinished())
+                                <div class="mt-2"><livewire:task-badge :task="$task" :label="__('tasks.scripts.'.$task->script->value)" :key="$task->id" /></div>
+                            @elseif ($task?->status === \App\Enums\TaskStatus::Failed)
+                                <div class="mt-2"><livewire:task-badge :task="$task" :label="__($last)" :key="$task->id" /></div>
+                            @endif
+                        @endforeach
                     </div>
                     @if ($server->backupActive())
                         <livewire:mailcow-backup-list :server="$server" />
