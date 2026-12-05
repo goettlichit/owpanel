@@ -6,6 +6,7 @@ use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Livewire\TaskWatcher;
 use App\Models\Customer;
+use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\Site;
 use App\Models\User;
@@ -124,5 +125,20 @@ class TaskWatcherTest extends TestCase
         $this->actingAs($admin)->get("/sites/{$site->id}/suspension")->assertOk()
             ->assertSee('data-ow-task="site-unsuspend site-create gateway-site" data-ow-busy="Webseite wird entsperrt …"', false)
             ->assertDontSee('name="note"', false);
+    }
+
+    public function test_a_removed_server_leads_to_the_server_list(): void
+    {
+        // "Remove server" deletes the server with its last task (E-213).
+        $admin = User::factory()->admin()->withTwoFactor()->create();
+        $server = Server::factory()->create(['name' => 'mail1']);
+        $task = ServerTask::factory()->create(['server_id' => $server->id, 'user_id' => $admin->id, 'script' => ServerScript::ServerDetach, 'status' => TaskStatus::Running]);
+
+        $watcher = Livewire::actingAs($admin)->test(TaskWatcher::class, ['type' => 'server', 'subject' => $server->id]);
+        $task->delete();
+        $server->delete();
+
+        $watcher->call('check')->assertRedirect(route('servers.index'));
+        $this->assertSame(__('servers.remove.done', ['name' => 'mail1']), session('status'));
     }
 }
