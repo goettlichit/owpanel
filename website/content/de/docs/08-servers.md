@@ -8,7 +8,7 @@ slug: servers
 
 ## Zustand und Auslastung
 
-Das Panel fragt jeden Server einmal pro Minute ab. Unter **Server → Zustand** siehst du Betriebssystem, Kernel, Laufzeit, die Version der Serverskripte, den Fingerabdruck des Release-Schlüssels (mit grünem Haken, wenn er zum Panel passt), Prozessor, Arbeitsspeicher und Festplatte, unter **Auslastung** den Verlauf. **Dienste** zeigt, ob nginx, PHP-FPM, MariaDB, fail2ban und nftables laufen, soweit sie auf dem Server eingeschaltet sind; steht einer, kommt eine [Benachrichtigung](docs:notifications).
+Das Panel fragt jeden Server einmal pro Minute ab. Unter **Server → Zustand** siehst du Betriebssystem, Kernel, Laufzeit, die Version der Serverskripte, den Fingerabdruck des Release-Schlüssels (mit grünem Haken, wenn er zum Panel passt), Prozessor, Arbeitsspeicher und Festplatte, unter **Auslastung** den Verlauf. **Dienste** zeigt, ob nginx, MariaDB, fail2ban, Docker (auf einem Mailcow-Server), nftables und PHP-FPM laufen, soweit sie auf dem Server eingeschaltet sind; steht einer, kommt eine [Benachrichtigung](docs:notifications).
 
 Die Serverskripte haben immer die Version des Panels. Weicht ein Server ab, etwa weil er beim Update des Panels offline war, spielt das Panel die passenden Skripte selbst ein, nach einem Update beim nächsten Statusabruf, nach einem Fehlschlag höchstens alle 15 Minuten, und prüft dabei ihre Signatur. Bis dahin laufen auf diesem Server nur Sicherungen, Wartung und lesende Aufgaben; andere Aufgaben scheitern mit einem Hinweis. Dauert es länger als eine halbe Stunde, kommt eine Benachrichtigung.
 
@@ -79,6 +79,8 @@ Die Zeitzone des Servers legt der Installer fest. Das Panel zeigt alle Zeiten in
 
 Ab Version 0.5.0 bindet das Panel weitere Server als Webseiten-Server ein, ohne Neuinstallation und ohne Migration. Das Panel bleibt das Eingangstor: Alle Domains zeigen auf das Panel, es kümmert sich um Zertifikate und HTTP/3 und reicht jede Anfrage über das private Netz an den Server der Webseite weiter. Die weiteren Server sind von außen nur für SSH und SFTP erreichbar.
 
+Einen Mailserver mit Mailcow bindest du als **Mailcow-Server** ein; das Panel betreut ihn nur und sichert Mailcow mit dessen eigenem Skript. Wie das geht, steht unter [Mehrere Server](docs:multi-server#ein-mailserver-mit-mailcow).
+
 Hat der Panel-Server eine Sicherung, bekommt der neue Server beim Einbinden dieselbe Storage Box, dasselbe Verzeichnis und denselben Zeitplan, aber einen eigenen Subaccount: Er sieht nur seine eigenen Sicherungen. Das Häkchen dafür ist vorgegeben; ohne Sicherung am Panel-Server oder ohne Häkchen richtest du sie später unter **Server → Backups** des neuen Servers ein. Bis Version 0.5 ging das nur von Hand dort.
 
 Voraussetzungen:
@@ -112,7 +114,7 @@ Einmal am Tag gleicht das Panel jeden Server mit seinen Webseiten und Datenbanke
 
 ### Server entfernen
 
-Ein Webseiten-Server ohne Webseiten und Datenbanken lässt sich unter **Server → (Server) → Server entfernen** aus dem Panel lösen. Gib zur Bestätigung den Namen des Servers ein. Das Panel entfernt dann seinen Schlüssel und seine sudo-Regeln vom Server, das Gateway vergisst ihn, und Aufgaben, Messwerte, Regeln und Sperrlisten verschwinden aus dem Panel. Der Server selbst läuft weiter.
+Ein Webseiten-Server ohne Webseiten und Datenbanken oder ein Mailcow-Server lässt sich unter **Server → (Server) → Server entfernen** aus dem Panel lösen. Gib zur Bestätigung den Namen des Servers ein. Das Panel entfernt dann seinen Schlüssel und seine sudo-Regeln vom Server, das Gateway vergisst ihn, und Aufgaben, Messwerte, Regeln und Sperrlisten verschwinden aus dem Panel. Danach landest du auf der Server-Liste. Der Server selbst läuft weiter, bei einem Mailcow-Server auch Mailcow.
 
 Mit dem Häkchen **Auch alle Sicherungen löschen** löscht der Server vorher alle Sicherungen in seinem Repository, und das Panel entfernt seinen Subaccount auf der Storage Box. Ohne Häkchen bleiben beide erhalten. Ist der Server nicht erreichbar, bestätigst du das zusätzlich; dann bleiben Schlüssel und sudo-Regeln auf dem Server, und die Daten der Sicherungen bleiben im Verzeichnis auf der Storage Box.
 

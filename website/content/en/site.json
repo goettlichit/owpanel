@@ -42,12 +42,12 @@
         "home": "To the start page"
     },
     "home": {
-        "status_badge": "Version 0.8",
+        "status_badge": "Version 0.9",
         "title": "Server panel for Debian: simple, native, bilingual",
         "lead": "OWPanel sets up websites with HTTPS and HTTP/3, databases, backups and notifications natively on your own Debian server. No configuration files, in English and German.",
         "cta_docs": "Read the documentation",
         "cta_install": "Installation",
-        "status_text": "The first public version, tested on servers in the Hetzner Cloud. Things may still change until version 1.0.",
+        "status_text": "Public and in use, tested on servers in the Hetzner Cloud. Things may still change until version 1.0.",
         "preview": {
             "title": "Websites on this server",
             "site": "Website",
@@ -74,7 +74,7 @@
             { "icon": "bell-ringing", "title": "Notifications", "text": "Messages by e-mail and push to phone and desktop: failed backups, servers down, full disks, expiring certificates. With quiet hours." },
             { "icon": "terminal-2", "title": "SFTP, cron jobs and logs", "text": "SFTP access per website with password or key, cron jobs without crontab and all important logs right in the panel." },
             { "icon": "users", "title": "Customers and packages", "text": "Assign websites to customers, packages with limits for websites, databases, cron jobs and backups. In their own customer area customers manage their websites themselves, with Pocket ID if you like. Billing and customer records stay in your own system; an API is planned." },
-            { "icon": "server-2", "title": "One server or many", "text": "You start with one server. More servers join later without reinstalling and without migration: the panel takes every request as the gateway and passes it on to the server of the website." }
+            { "icon": "server-2", "title": "One server or many", "text": "You start with one server. More servers join later without reinstalling and without migration: the panel takes every request as the gateway and passes it on to the server of the website. It also looks after a mail server with Mailcow: updates, firewall and Mailcow's own backup." }
         ],
         "steps_title": "That simple",
         "steps": [
@@ -96,8 +96,8 @@
                 { "state": "done", "title": "Customer area", "text": "Packages, customer access, websites, databases, cron jobs, backups, storage and suspension" },
                 { "state": "done", "title": "Public release", "text": "SSH hardening, security review, blocklists, signed releases, version 0.1" },
                 { "state": "done", "title": "Updates from the panel", "text": "Update the panel with one click or at night, server scripts follow by themselves, every release with a checked signature, version 0.2" },
-                { "state": "next", "title": "Multi-server", "text": "More servers behind the panel as the gateway (since 0.5), backups through own subaccounts, choosing the server on creation and moving websites with their backups (since 0.6), an IPv6 address per website and shared blocklists (since 0.7), reconnecting and removing servers and restoring with several servers (since 0.8), next servers that are only watched" },
-                { "state": "planned", "title": "Docker apps", "text": "Your own services such as Pocket ID as a Compose project on a server, reachable through the panel, for administrators only" },
+                { "state": "done", "title": "Multi-server", "text": "More servers behind the panel as the gateway (since 0.5), backups through own subaccounts, choosing the server on creation and moving websites with their backups (since 0.6), an IPv6 address per website and shared blocklists (since 0.7), reconnecting and removing servers and restoring with several servers (since 0.8), looking after a mail server with Mailcow (since 0.9) and backing it up (since 0.9.1)" },
+                { "state": "next", "title": "Docker apps", "text": "Your own services such as Pocket ID as a Compose project on a server, reachable through the panel, for administrators only" },
                 { "state": "planned", "title": "API", "text": "Connect your own homepage: customers, packages, status and a note about unpaid invoices" }
             ]
         },
@@ -108,7 +108,7 @@
                 ["Web server", "NGINX with HTTP/3, HTTP/2 and HTTP/1.1, PHP-FPM with PHP 8.5 and 8.6"],
                 ["Databases", "MariaDB"],
                 ["Firewall", "nftables, blocklists and fail2ban"],
-                ["Backups", "restic, Hetzner Storage Box, Hetzner snapshots"],
+                ["Backups", "restic, Hetzner Storage Box, Hetzner snapshots, Mailcow's own backup for Mailcow"],
                 ["Panel", "PHP, Laravel, Livewire"],
                 ["Interface", "Tabler and Inter, all served locally"],
                 ["Control", "SSH with fixed, checked Bash scripts"]

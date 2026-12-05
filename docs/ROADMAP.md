@@ -182,7 +182,7 @@ Grundlage sind E-021, E-084, E-085 und E-123 bis E-130. Die API folgt in Meilens
 ## Meilenstein 8: Öffentliche Version
 
 - [x] Update-Mechanismus für Panel und Serverskripte (Release 0.2.0), erst nach dem ersten öffentlichen Release und gegen echte Releases; Testversionen werden bis dahin von Hand mit `get-owpanel --dev` eingespielt (E-155). Per Knopf und automatisch für Patch-Versionen (E-185). Schritte: Skript `panel-update` (U1a, erledigt), „Panel aktualisieren“ und automatische Updates im Panel (U1b, erledigt), `server-scripts-update` (U2a, E-187, erledigt), Versionssperre und Nachziehen der Server (U2b, E-188)
-- [ ] Dokumentation auf Deutsch und Englisch (Grundstock seit Meilenstein 4.1 auf der Website, E-109); am 2026-11-19 und 2026-11-20 auf den Stand nach Sicherheitsprüfung und neuen Benachrichtigungen gebracht, mit Lizenz und Weg für Rückmeldungen (E-158, PR #95); am 2026-11-22 durchgesehen: Optionen des Installers, Größe des Servers, signierte Releases, Hinweise für weitere Server; am 2026-11-23 in „Für Administratoren“ und „Für Kunden“ geteilt, mit sieben Seiten für Kunden und „Hilfe“ im Kundenbereich (E-178), mit einer Auswahl zwischen beiden vor der Dokumentation (E-183)
+- [ ] Dokumentation auf Deutsch und Englisch (Grundstock seit Meilenstein 4.1 auf der Website, E-109); am 2026-11-19 und 2026-11-20 auf den Stand nach Sicherheitsprüfung und neuen Benachrichtigungen gebracht, mit Lizenz und Weg für Rückmeldungen (E-158, PR #95); am 2026-11-22 durchgesehen: Optionen des Installers, Größe des Servers, signierte Releases, Hinweise für weitere Server; am 2026-11-23 in „Für Administratoren“ und „Für Kunden“ geteilt, mit sieben Seiten für Kunden und „Hilfe“ im Kundenbereich (E-178), mit einer Auswahl zwischen beiden vor der Dokumentation (E-183); am 2026-12-05 auf den Stand von 0.9.1 gebracht (Mailcow-Server mit Sicherung, Dienste mit Docker, mitlaufendes Protokoll, Startseite)
 - [x] Vollständiger Test von der Grundinstallation an auf einem frischen Server (am 2026-11-23 abgehakt, nach den Korrekturen aus PR #100 bis #107)
 - [x] Lizenz bestätigt: AGPL-3.0-or-later, keine Bezahlfunktionen (E-158)
 - [ ] Projekt-Homepage mit Vorstellung und Dokumentation (vorgezogen in Meilenstein 4.1)
@@ -259,7 +259,7 @@ Grundlage sind E-161 und E-168.
 
 ## Meilenstein 9: Docker-Apps
 
-Grundlage ist E-163. Nur für Administratoren.
+Grundlage ist E-163. Nur für Administratoren. Als Nächstes nach 0.9.1 (Absprache vom 2026-12-05); die Planung folgt in einem eigenen Plan-Dokument mit Fragen an den Entwickler. Erfahrungen aus den Mailcow-Servern (E-215 bis E-218): Docker-NAT und veröffentlichte Ports laufen an der `input`-Kette vorbei, die Sperrlisten greifen über die `forward`-Kette, `docker` steht unter den Diensten.
 
 - [ ] Docker je Server einschalten; Verhalten der Firewall mit veröffentlichten Ports auf einer Test-VM prüfen
 - [ ] App anlegen: Name, Server, Domain, Compose-Datei; Ports nur auf `127.0.0.1` oder der privaten Adresse, Daten nur unter `/srv/owpanel/apps/<name>/`
