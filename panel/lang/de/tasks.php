@@ -87,6 +87,7 @@ return [
     'error_title' => 'Fehler',
 
     'log' => [
+        'waiting' => 'Das Skript wartet vermutlich auf deine Antwort:',
         'title' => 'Protokoll',
         'empty' => 'Noch keine Ausgabe.',
     ],

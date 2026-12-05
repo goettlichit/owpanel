@@ -3,8 +3,13 @@
     is not finished, wire:poll asks for an update every second. When it
     finishes, the component shows a toast under the header (E-065). The log box
     keeps its scroll position at the bottom by itself (flex column-reverse),
-    unless the reader scrolled up.
+    unless the reader scrolled up. While update.sh or a Mailcow restore runs
+    (E-216, E-218), the log stands first, right below the answer field, and
+    a question it waits for is shown above it.
 --}}
+@php($interactive = in_array($task->script, [\App\Enums\ServerScript::MailcowUpdate, \App\Enums\ServerScript::MailcowRestore], true) && ! $task->isFinished())
+{{-- A last line without a line break is a question waiting for its answer. --}}
+@php($question = $interactive ? trim((string) \Illuminate\Support\Str::afterLast((string) $task->output, "\n")) : '')
 <div @unless ($task->isFinished()) wire:poll.1s @endunless>
     <div class="row row-cards">
         <div class="col-lg-6">
@@ -103,8 +108,17 @@
             </x-card>
         </div>
 
-        <div class="col-12">
+        <div @class(['col-12', 'order-first' => $interactive])>
             <x-card :title="__('tasks.log.title')" :flush="true">
+                @if ($question !== '')
+                    <div class="alert alert-warning m-3 mb-0 d-flex align-items-start gap-2" role="status">
+                        <x-icon name="message-question" class="mt-1" />
+                        <div>
+                            <div class="fw-medium">{{ __('tasks.log.waiting') }}</div>
+                            <code class="text-break">{{ \Illuminate\Support\Str::limit($question, 200) }}</code>
+                        </div>
+                    </div>
+                @endif
                 @if (($task->output ?? '') === '')
                     <div class="card-body text-secondary">{{ __('tasks.log.empty') }}</div>
                 @else

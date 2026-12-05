@@ -498,6 +498,9 @@ class ServerObservedTest extends TestCase
         $output->append("\e[32mFound backups\e[0m\r\n");
         $output->append('Select a restore point: ');
         $this->assertSame("Found backups\nSelect a restore point: ", $task->fresh()->output);
+        // The log stands first and shows the question the restore waits for.
+        $this->actingAs($admin)->get("/tasks/{$task->id}")->assertOk()
+            ->assertSee(__('tasks.log.waiting'))->assertSee('order-first', false)->assertSee('Select a restore point:');
 
         // Nothing else while it runs: no second restore, no backup, no update.
         $this->actingAs($admin)->post("/servers/{$server->id}/backups/mailcow/85f2cfc3/restore", ['confirm' => '1'])->assertSessionHas('error', __('server_backups.mailcow.busy'));

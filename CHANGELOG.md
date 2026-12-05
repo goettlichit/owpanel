@@ -8,6 +8,8 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ### Added
 - Mailcow backups: a Mailcow server backs up Mailcow with its own `backup_and_restore.sh` (everything including mailboxes) on the server's schedule or with "Back up now", and keeps the backups with restic on the Storage Box like a website server. Server → Backups lists them; "Restore" runs Mailcow's restore with live output and lets you answer its questions. "Set up backups like the panel server" when joining works for Mailcow servers too.
+- While the Mailcow update or restore runs, the log stands right below the answer field and highlights the question it waits for.
+- The services on the server page include Docker on a Mailcow server, with a notification when it stops.
 
 ## [0.9.0] - 2026-12-04
 

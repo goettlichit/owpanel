@@ -100,6 +100,16 @@ class ServerStatusTest extends TestCase
         $this->artisan('owpanel:check-servers')->assertSuccessful();
         $this->assertSame(['nginx' => true, 'php8.4-fpm' => false], $server->fresh()->services);
 
+        // Docker of a Mailcow server below fail2ban, PHP-FPM by version (E-218).
+        $this->fake(new FakeScriptRunner([self::answer(['services' => [
+            ['name' => 'php8.4-fpm', 'active' => true], ['name' => 'nftables', 'active' => true], ['name' => 'php8.10-fpm', 'active' => true],
+            ['name' => 'docker', 'active' => false], ['name' => 'fail2ban', 'active' => true], ['name' => 'nginx', 'active' => true],
+        ]])]));
+        $this->travel(2)->minutes();
+        $this->artisan('owpanel:check-servers')->assertSuccessful();
+        $this->assertSame(['nginx', 'fail2ban', 'docker', 'nftables', 'php8.4-fpm', 'php8.10-fpm'], array_keys($server->fresh()->services));
+        $server->forceFill(['services' => ['nginx' => true, 'php8.4-fpm' => false]])->save();
+
         // An older script without the list keeps what was known.
         $this->fake(new FakeScriptRunner([self::answer()]));
         $this->travel(2)->minutes();

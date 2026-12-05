@@ -87,6 +87,7 @@ return [
     'error_title' => 'Error',
 
     'log' => [
+        'waiting' => 'The script is probably waiting for your answer:',
         'title' => 'Log',
         'empty' => 'No output yet.',
     ],

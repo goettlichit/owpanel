@@ -162,11 +162,12 @@ number() {
 }
 
 # Services the panel relies on (E-160): nginx, every PHP-FPM, MariaDB,
-# fail2ban and nftables, but only those that are enabled, so a server
-# without a database does not report a stopped one.
+# fail2ban, Docker on a Mailcow server (E-218) and nftables, in this order,
+# but only those that are enabled, so a server without a database does not
+# report a stopped one.
 watched_units() {
-  printf '%s\n' nginx.service mariadb.service fail2ban.service nftables.service
-  "$OWP_SYSTEMCTL" list-unit-files --type=service --no-legend 'php*-fpm.service' 2>/dev/null | awk '{ print $1 }' || true
+  printf '%s\n' nginx.service mariadb.service fail2ban.service docker.service nftables.service
+  "$OWP_SYSTEMCTL" list-unit-files --type=service --no-legend 'php*-fpm.service' 2>/dev/null | awk '{ print $1 }' | sort || true
 }
 
 services_json() {
@@ -189,7 +190,7 @@ services_json() {
     ((count < 12)) || break
     list+="${list:+,}$(printf '{"name":"%s","active":%s}' "${unit%.service}" "$active")"
     count=$((count + 1))
-  done < <(watched_units | sort -u)
+  done < <(watched_units | awk '!seen[$0]++')
   printf '[%s]' "$list"
 }
 
