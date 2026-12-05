@@ -45,8 +45,26 @@ fetch() {
   rm -rf -- "$target"
 }
 
+# backup_and_restore.sh restore stops unless mailcow.conf names how to call
+# Compose; generate_config.sh leaves the value empty when it does not know
+# the Compose version (seen with Compose 5). Sets the value Mailcow expects,
+# like update.sh would; a valid value stays as it is (E-218).
+ensure_compose_version() {
+  local conf="${MAILCOW_DIR}/mailcow.conf" value compose
+  value="$(sed -n 's/^DOCKER_COMPOSE_VERSION=//p' "$conf" | tail -n 1 | tr -d "\"' ")"
+  [[ "$value" != native && "$value" != standalone ]] || return 0
+  compose="$(mailcow_compose_version)"
+  [[ -n "$compose" ]] || owp_die "mailcow_restore_failed" "neither docker compose nor docker-compose is available"
+  if grep -q '^DOCKER_COMPOSE_VERSION=' "$conf"; then
+    sed -i "s/^DOCKER_COMPOSE_VERSION=.*/DOCKER_COMPOSE_VERSION=${compose}/" "$conf"
+  else
+    printf 'DOCKER_COMPOSE_VERSION=%s\n' "$compose" >>"$conf"
+  fi
+  owp_log "set DOCKER_COMPOSE_VERSION=${compose} in mailcow.conf"
+}
+
 main() {
-  local snapshot="" follow=0 location compose
+  local snapshot="" follow=0 location
   owp_init "mailcow-restore"
   case "${1:-}" in
     --snapshot)
@@ -75,10 +93,9 @@ main() {
     fetch "$snapshot" "$location"
     # The tmux server would keep the lock for the whole restore.
     exec 9>&-
-    compose="$(mailcow_compose_version)"
+    ensure_compose_version
     mailcow_session_start restore "${MAILCOW_DIR}/helper-scripts" "./backup_and_restore.sh restore" \
       "MAILCOW_BACKUP_LOCATION=${location}" "THREADS=$(nproc 2>/dev/null || echo 1)" \
-      ${compose:+"DOCKER_COMPOSE_VERSION=${compose}"} \
       || owp_die "mailcow_restore_failed" "could not start backup_and_restore.sh"
     owp_log "backup_and_restore.sh restore started; answer its questions in the panel"
   else

@@ -51,9 +51,8 @@ mailcow_require_session_tools() {
 # terminal of its own and writes everything it shows to the log; the exit
 # code lands in a file of its own. Plain output, no colours or progress bars.
 # Usage: mailcow_session_start <kind> <directory> <command> [NAME=value ...]
-# How backup_and_restore.sh restore calls Compose. It reads
-# DOCKER_COMPOSE_VERSION from mailcow.conf, which older or hand-made
-# configurations lack; set there, the value from mailcow.conf wins (E-218).
+# How Mailcow calls Compose: native (docker compose) or standalone
+# (docker-compose); empty when neither is there.
 mailcow_compose_version() {
   if docker compose version >/dev/null 2>&1; then
     printf 'native\n'

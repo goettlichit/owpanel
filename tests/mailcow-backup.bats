@@ -15,7 +15,7 @@ setup() {
   done
   MAILCOW="${BATS_TEST_TMPDIR}/mailcow-dockerized"
   mkdir -p "${MAILCOW}/.git" "${MAILCOW}/helper-scripts"
-  : >"${MAILCOW}/mailcow.conf"
+  printf 'MAILCOW_HOSTNAME=mail.example.org\nDOCKER_COMPOSE_VERSION=native\n' >"${MAILCOW}/mailcow.conf"
   # Like Mailcow's script: a folder mailcow-<date> with mailcow.conf and one
   # archive per part; a restore asks for the restore point.
   cat >"${MAILCOW}/helper-scripts/backup_and_restore.sh" <<'STUB'
@@ -29,10 +29,14 @@ case "$1" in
     echo "Using ${THREADS} Thread(s) for this run."
     ;;
   restore)
+    # Like Mailcow: the value comes from mailcow.conf, the environment does not count.
+    DOCKER_COMPOSE_VERSION=""
+    source "$(dirname "$0")/../mailcow.conf"
+    [[ "$DOCKER_COMPOSE_VERSION" == native || "$DOCKER_COMPOSE_VERSION" == standalone ]] \
+      || { echo "Can not read DOCKER_COMPOSE_VERSION variable from mailcow.conf!"; exit 1; }
     ls "$MAILCOW_BACKUP_LOCATION"
     read -r -p "Select a restore point: " point
     echo "point=${point}"
-    echo "compose=${DOCKER_COMPOSE_VERSION:-}"
     cat "${MAILCOW_BACKUP_LOCATION}"/mailcow-*/backup_vmail.tar.zst
     [[ "$point" == 1 ]]
     ;;
@@ -126,6 +130,10 @@ json() {
   run bash "${BATS_TEST_TMPDIR}/mailcow-backup"
   [ "$status" -eq 0 ] || { printf '%s\n' "$output"; false; }
   snapshot="$(json 'd["snapshot"]')"
+  # An empty value as generate_config.sh leaves it with Compose 5 (E-218).
+  if docker compose version >/dev/null 2>&1; then
+    sed -i 's/^DOCKER_COMPOSE_VERSION=.*/DOCKER_COMPOSE_VERSION=/' "${MAILCOW}/mailcow.conf"
+  fi
 
   (
     for _ in $(seq 1 100); do
@@ -141,10 +149,8 @@ json() {
   [[ "$output" == *"mailcow-2026-12-04-10-00-00"* ]]
   [[ "$output" == *"point=1"* ]]
   [[ "$output" == *"mail"* ]]
-  # Compose for mailcow.conf without DOCKER_COMPOSE_VERSION (E-218).
-  if docker compose version >/dev/null 2>&1; then
-    [[ "$output" == *"compose=native"* ]]
-  fi
+  grep -qx 'DOCKER_COMPOSE_VERSION=native' "${MAILCOW}/mailcow.conf"
+  grep -qx 'MAILCOW_HOSTNAME=mail.example.org' "${MAILCOW}/mailcow.conf"
   [ ! -e "${OWP_MAILCOW_BACKUP_ROOT}/restore" ]
   [ ! -e "${OWP_MAILCOW_BACKUP_ROOT}/fetch" ]
 }
