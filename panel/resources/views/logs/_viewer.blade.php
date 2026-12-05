@@ -44,7 +44,7 @@
     @elseif ($answer['lines'] === [])
         <div class="card-body text-secondary">{{ __('logs.empty.'.$log) }}</div>
     @else
-        <div class="ow-log ow-log-static" data-ow-scroll-end tabindex="0" aria-label="{{ __('logs.kinds.'.$log) }}">
+        <div class="ow-log" data-ow-scroll-end tabindex="0" aria-label="{{ __('logs.kinds.'.$log) }}">
             <pre>{{ implode("\n", $answer['lines']) }}</pre>
         </div>
     @endif

@@ -271,24 +271,17 @@
 }
 
 /*
- * Log of a server task (E-049). column-reverse anchors the scroll position
- * at the bottom, so new lines stay in view without JavaScript while the
- * reader has not scrolled up.
+ * Log of a server task (E-049) and of a website. app.js keeps a running
+ * task's log at its end (data-ow-follow) and opens a finished one there
+ * (data-ow-scroll-end); flex column-reverse did not stay at the end in
+ * every browser while Livewire updated the log.
  */
 .ow-log {
-    display: flex;
-    flex-direction: column-reverse;
     max-height: 32rem;
     overflow: auto;
     background: var(--tblr-bg-surface-secondary);
     border-bottom-left-radius: inherit;
     border-bottom-right-radius: inherit;
-}
-
-/* A finished log (website logs): normal direction, scrolled to the end by
-   app.js, so the newest line is visible first. */
-.ow-log-static {
-    display: block;
 }
 
 .ow-log pre {

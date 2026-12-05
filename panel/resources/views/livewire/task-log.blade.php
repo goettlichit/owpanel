@@ -2,8 +2,8 @@
     Status and log of a server task (App\Livewire\TaskLog). While the task
     is not finished, wire:poll asks for an update every second. When it
     finishes, the component shows a toast under the header (E-065). The log box
-    keeps its scroll position at the bottom by itself (flex column-reverse),
-    unless the reader scrolled up. While update.sh or a Mailcow restore runs
+    stays at its end while the task runs (data-ow-follow in app.js), unless
+    the reader scrolled up; a finished log opens at its end. While update.sh or a Mailcow restore runs
     (E-216, E-218), the log stands first, right below the answer field, and
     a question it waits for is shown above it.
 --}}
@@ -122,7 +122,7 @@
                 @if (($task->output ?? '') === '')
                     <div class="card-body text-secondary">{{ __('tasks.log.empty') }}</div>
                 @else
-                    <div class="ow-log" tabindex="0" aria-label="{{ __('tasks.log.title') }}">
+                    <div class="ow-log" @if ($task->isFinished()) data-ow-scroll-end @else data-ow-follow @endif tabindex="0" aria-label="{{ __('tasks.log.title') }}">
                         <pre>{{ $task->output }}</pre>
                     </div>
                 @endif
