@@ -26,7 +26,7 @@ Karten zeigen ihren Zustand mit einer farbigen Linie oben: **Blau** heißt nicht
 
 ## Aufgaben
 
-Alles, was den Server verändert, läuft als **Aufgabe** im Hintergrund: Webseite anlegen, Zertifikat anfordern, Firewall ändern, Sicherung starten. Du bleibst dabei auf der Seite: Der Knopf zeigt einen Spinner mit dem, was gerade passiert, und wenn die Aufgabe fertig ist, lädt die Seite neu und meldet kurz „erledigt“ oder „fehlgeschlagen“. Jede Aufgabe hat einen Status (Wartend, Läuft, Erfolgreich, Fehlgeschlagen) und ein Protokoll. Du findest sie unter „Aufgaben“ beim Server oder bei der Webseite, zu der sie gehören; bei einem Fehler führt der Link „Details“ direkt dorthin.
+Alles, was den Server verändert, läuft als **Aufgabe** im Hintergrund: Webseite anlegen, Zertifikat anfordern, Firewall ändern, Sicherung starten. Du bleibst dabei auf der Seite: Der Knopf zeigt einen Spinner mit dem, was gerade passiert, und wenn die Aufgabe fertig ist, lädt die Seite neu und meldet kurz „erledigt“ oder „fehlgeschlagen“. Jede Aufgabe hat einen Status (Wartend, Läuft, Erfolgreich, Fehlgeschlagen) und ein Protokoll, das während der Aufgabe bis zur neuesten Zeile mitläuft; scrollst du darin nach oben, bleibt es stehen, bis du wieder ganz nach unten scrollst. Du findest sie unter „Aufgaben“ beim Server oder bei der Webseite, zu der sie gehören; bei einem Fehler führt der Link „Details“ direkt dorthin.
 
 ## Abmeldung
 

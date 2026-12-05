@@ -42,12 +42,12 @@
         "home": "Zur Startseite"
     },
     "home": {
-        "status_badge": "Version 0.8",
+        "status_badge": "Version 0.9",
         "title": "Server-Panel für Debian: einfach, nativ, zweisprachig",
         "lead": "OWPanel richtet Webseiten mit HTTPS und HTTP/3, Datenbanken, Backups und Benachrichtigungen nativ auf deinem eigenen Debian-Server ein. Ohne Konfigurationsdateien, auf Deutsch und Englisch.",
         "cta_docs": "Dokumentation lesen",
         "cta_install": "Installation",
-        "status_text": "Die erste öffentliche Version, erprobt auf Servern in der Hetzner Cloud. Bis Version 1.0 kann sich noch einiges ändern.",
+        "status_text": "Öffentlich und im Einsatz, erprobt auf Servern in der Hetzner Cloud. Bis Version 1.0 kann sich noch einiges ändern.",
         "preview": {
             "title": "Webseiten auf diesem Server",
             "site": "Webseite",
@@ -74,7 +74,7 @@
             { "icon": "bell-ringing", "title": "Benachrichtigungen", "text": "Meldungen per E-Mail und Push auf Handy und Desktop: fehlgeschlagene Sicherungen, ausgefallene Server, volle Festplatten, ablaufende Zertifikate. Mit Ruhezeiten." },
             { "icon": "terminal-2", "title": "SFTP, Cronjobs und Logs", "text": "SFTP-Zugang je Webseite mit Passwort oder Schlüssel, Cronjobs ohne crontab und alle wichtigen Logs direkt im Panel." },
             { "icon": "users", "title": "Kunden und Pakete", "text": "Webseiten Kunden zuordnen, Pakete mit Grenzen für Webseiten, Datenbanken, Cronjobs und Sicherungen. Im eigenen Kundenbereich verwalten Kunden ihre Webseiten selbst, auf Wunsch mit Pocket ID. Abrechnung und Stammdaten bleiben in deinem eigenen System; eine API ist geplant." },
-            { "icon": "server-2", "title": "Ein Server oder viele", "text": "Du startest mit einem Server. Später kommen weitere Server ohne Neuinstallation und ohne Migration dazu: Das Panel nimmt als Eingangstor alle Anfragen an und reicht sie an den Server der Webseite weiter." }
+            { "icon": "server-2", "title": "Ein Server oder viele", "text": "Du startest mit einem Server. Später kommen weitere Server ohne Neuinstallation und ohne Migration dazu: Das Panel nimmt als Eingangstor alle Anfragen an und reicht sie an den Server der Webseite weiter. Einen Mailserver mit Mailcow betreut es mit: Updates, Firewall und Mailcows eigene Sicherung." }
         ],
         "steps_title": "So einfach geht es",
         "steps": [
@@ -96,8 +96,8 @@
                 { "state": "done", "title": "Kundenbereich", "text": "Pakete, Kundenzugang, Webseiten, Datenbanken, Cronjobs, Backups, Speicherplatz und Sperren" },
                 { "state": "done", "title": "Öffentliche Version", "text": "SSH-Härtung, Sicherheitsprüfung, Sperrlisten, signierte Releases, Version 0.1" },
                 { "state": "done", "title": "Updates aus dem Panel", "text": "Panel per Klick oder nachts aktualisieren, Serverskripte ziehen selbst nach, jedes Release mit geprüfter Signatur, Version 0.2" },
-                { "state": "next", "title": "Multi-Server", "text": "Weitere Server hinter dem Panel als Eingangstor (seit 0.5), Sicherung über eigene Subaccounts, Serverauswahl beim Anlegen und Umzug von Webseiten mit ihren Sicherungen (seit 0.6), eine IPv6 je Webseite und gemeinsame Sperrlisten (seit 0.7), Server neu einbinden, entfernen und Wiederherstellung mit mehreren Servern (seit 0.8), als Nächstes Server nur beobachten" },
-                { "state": "planned", "title": "Docker-Apps", "text": "Eigene Dienste wie Pocket ID als Compose-Projekt auf einem Server, erreichbar über das Panel, nur für Administratoren" },
+                { "state": "done", "title": "Multi-Server", "text": "Weitere Server hinter dem Panel als Eingangstor (seit 0.5), Sicherung über eigene Subaccounts, Serverauswahl beim Anlegen und Umzug von Webseiten mit ihren Sicherungen (seit 0.6), eine IPv6 je Webseite und gemeinsame Sperrlisten (seit 0.7), Server neu einbinden, entfernen und Wiederherstellung mit mehreren Servern (seit 0.8), einen Mailserver mit Mailcow betreuen (seit 0.9) und sichern (seit 0.9.1)" },
+                { "state": "next", "title": "Docker-Apps", "text": "Eigene Dienste wie Pocket ID als Compose-Projekt auf einem Server, erreichbar über das Panel, nur für Administratoren" },
                 { "state": "planned", "title": "API", "text": "Anbindung der eigenen Homepage: Kunden, Pakete, Status und Hinweis auf offene Zahlungen" }
             ]
         },
@@ -108,7 +108,7 @@
                 ["Webserver", "NGINX mit HTTP/3, HTTP/2 und HTTP/1.1, PHP-FPM mit PHP 8.5 und 8.6"],
                 ["Datenbanken", "MariaDB"],
                 ["Firewall", "nftables, Sperrlisten und fail2ban"],
-                ["Backups", "restic, Hetzner Storage Box, Hetzner-Snapshots"],
+                ["Backups", "restic, Hetzner Storage Box, Hetzner-Snapshots, bei Mailcow dessen eigene Sicherung"],
                 ["Panel", "PHP, Laravel, Livewire"],
                 ["Oberfläche", "Tabler und Inter, alles lokal ausgeliefert"],
                 ["Steuerung", "SSH mit festen, geprüften Bash-Skripten"]

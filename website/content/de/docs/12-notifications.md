@@ -20,7 +20,7 @@ Das Panel meldet sich per E-Mail und als Push-Nachricht auf Handy oder Desktop, 
 - Speicherplatz eines Kunden aufgebraucht
 - Updates warten seit mehr als einem Tag, wurden also nachts nicht automatisch eingespielt; die Meldung endet still, sobald sie eingespielt sind, denn dafür gibt es „Updates eingespielt“
 - Automatische Updates auf einem Server ausgeschaltet
-- ein Dienst läuft nicht: nginx, PHP-FPM, MariaDB, fail2ban oder nftables, sofern er auf dem Server eingeschaltet ist
+- ein Dienst läuft nicht: nginx, MariaDB, fail2ban, Docker (auf einem Mailcow-Server), nftables oder PHP-FPM, sofern er auf dem Server eingeschaltet ist
 - Storage Box der Backups fast voll (ab 90 %, Entwarnung unter 85 %)
 - der Heartbeat an die Überwachung von außen schlägt seit 15 Minuten fehl
 
@@ -31,6 +31,7 @@ Das Panel meldet sich per E-Mail und als Push-Nachricht auf Handy oder Desktop, 
 - Updates eingespielt, automatisch oder von Hand
 - eine neue Version von OWPanel ist erschienen, einmal je Version
 - OWPanel wurde aktualisiert oder das Update ist fehlgeschlagen
+- ein Mailcow-Server hat einen neueren Stand von Mailcow, einmal je Stand, mit Entwarnung nach dem Update
 - die Serverskripte eines Servers sind länger als eine halbe Stunde veraltet
 - jede fehlgeschlagene Aufgabe, etwa ein Zertifikat oder eine Firewall-Änderung
 

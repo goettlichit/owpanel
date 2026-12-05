@@ -71,7 +71,7 @@ Alles andere ist anbieterunabhängig: NGINX, PHP-FPM, MariaDB, Zertifikate, Fire
 
 Geklärt am 2026-11-20 (E-161 bis E-169); die erste Version erscheint als Standalone und lässt sich ohne Migration erweitern.
 
-- Weitere Server nur beobachten, etwa eine Mailcow-VM: Zustand, Debian-Updates, Neustart, Snapshots, Firewall, SSH und Benachrichtigungen im Panel, ohne dass das Panel dort Webdienste einrichtet oder Docker anfasst (E-189, E-215, E-216). Das ist kein Mailserver im Panel: Mailcow verwaltet sich selbst; das Panel meldet Updates und startet `update.sh`.
+- Mailcow-Server, die das Panel nur betreut (E-189, E-215 bis E-218): Zustand, Debian-Updates, Neustart, Snapshots, Firewall, SSH und Benachrichtigungen im Panel, ohne dass das Panel dort Webdienste einrichtet oder Docker anfasst. Das ist kein Mailserver im Panel: Mailcow verwaltet sich selbst; das Panel meldet Updates, startet `update.sh` und sichert Mailcow mit dessen eigenem `backup_and_restore.sh` auf die Storage Box.
 - Weitere Server hinter dem Panel-Server als Eingangstor (Gateway): Alle Domains zeigen auf das Panel, es reicht Anfragen über das private Netz an den Server der Website weiter; Websites werden beim Anlegen auf den Server mit der meisten Reserve vorgeschlagen (E-161)
 - Eine eigene IPv6-Adresse je Website (E-162)
 - Websites zwischen Servern umziehen, mit ihren Sicherungen (E-168)

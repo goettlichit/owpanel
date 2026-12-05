@@ -26,7 +26,7 @@ Cards show their state with a coloured line on top: **blue** means not set up or
 
 ## Tasks
 
-Everything that changes the server runs as a **task** in the background: creating a website, requesting a certificate, changing the firewall, starting a backup. You stay on the page: the button shows a spinner with what is happening, and when the task is done the page reloads and briefly says "done" or "failed". Every task has a status (Pending, Running, Succeeded, Failed) and a log. You find tasks under "Tasks" at the server or website they belong to; after a failure the "Details" link leads straight there.
+Everything that changes the server runs as a **task** in the background: creating a website, requesting a certificate, changing the firewall, starting a backup. You stay on the page: the button shows a spinner with what is happening, and when the task is done the page reloads and briefly says "done" or "failed". Every task has a status (Pending, Running, Succeeded, Failed) and a log that follows the newest line while the task runs; if you scroll up in it, it stays put until you scroll back to the end. You find tasks under "Tasks" at the server or website they belong to; after a failure the "Details" link leads straight there.
 
 ## Signing out
 

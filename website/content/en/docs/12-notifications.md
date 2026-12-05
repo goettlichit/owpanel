@@ -20,7 +20,7 @@ The panel reaches you by e-mail and as a push message on phone or desktop when s
 - A customer's storage is used up
 - Updates waiting for more than a day, so not installed automatically at night; the message ends silently once they are installed, because "Updates installed" covers that
 - Automatic updates switched off on a server
-- A service is not running: nginx, PHP-FPM, MariaDB, fail2ban or nftables, if it is enabled on the server
+- A service is not running: nginx, MariaDB, fail2ban, Docker (on a Mailcow server), nftables or PHP-FPM, if it is enabled on the server
 - Storage Box of the backups almost full (from 90 %, all-clear below 85 %)
 - The heartbeat to the outside monitoring has failed for 15 minutes
 
@@ -31,6 +31,7 @@ The panel reaches you by e-mail and as a push message on phone or desktop when s
 - Updates installed, automatically or by hand
 - A new version of OWPanel is out, once per version
 - OWPanel was updated, or its update failed
+- A Mailcow server has a newer state of Mailcow, once per state, cleared after the update
 - the server scripts of a server have been outdated for more than half an hour
 - every failed task, such as a certificate or a firewall change
 

@@ -8,7 +8,7 @@ slug: servers
 
 ## State and load
 
-The panel checks every server once a minute. Under **Server → State** you see operating system, kernel, uptime, the version of the server scripts, the fingerprint of the release key (with a green check when it matches the panel), processor, memory and disk, under **Load** their history. **Services** shows whether nginx, PHP-FPM, MariaDB, fail2ban and nftables run, as far as they are enabled on the server; if one stops, a [notification](docs:notifications) follows.
+The panel checks every server once a minute. Under **Server → State** you see operating system, kernel, uptime, the version of the server scripts, the fingerprint of the release key (with a green check when it matches the panel), processor, memory and disk, under **Load** their history. **Services** shows whether nginx, MariaDB, fail2ban, Docker (on a Mailcow server), nftables and PHP-FPM run, as far as they are enabled on the server; if one stops, a [notification](docs:notifications) follows.
 
 The server scripts always have the panel's version. If a server differs, for example because it was offline during the panel's update, the panel installs the matching scripts by itself, after an update with the next status check, after a failure at most every 15 minutes, and checks their signature. Until then only backups, maintenance and reading tasks run on this server; other tasks fail with a hint. If it takes longer than half an hour, a notification follows.
 
@@ -79,6 +79,8 @@ The installer sets the server's time zone. The panel shows all times in this tim
 
 From version 0.5.0 the panel adds more servers as website servers, without reinstalling and without migration. The panel stays the gateway: every domain points to the panel, which takes care of certificates and HTTP/3 and passes each request over the private network to the server of the website. The other servers are reachable from outside only for SSH and SFTP.
 
+A mail server with Mailcow joins as a **Mailcow server**; the panel only looks after it and backs up Mailcow with Mailcow's own script. See [Multi-server](docs:multi-server#a-mail-server-with-mailcow).
+
 If the panel server has backups, the new server gets the same Storage Box, directory and schedule when it joins, but its own subaccount: it sees only its own backups. The checkbox for this is ticked by default; without backups on the panel server or without the checkbox, set them up later under **Servers → Backups** of the new server. Up to version 0.5 this worked only by hand there.
 
 Requirements:
@@ -112,7 +114,7 @@ Once a day the panel compares every server with its websites and databases. If i
 
 ### Remove a server
 
-A website server without websites and databases leaves the panel under **Server → (server) → Remove server**. Enter the name of the server to confirm. The panel then removes its key and its sudo rules from the server, the gateway forgets it, and tasks, metrics, rules and blocklists leave the panel. The server itself keeps running.
+A website server without websites and databases, or a Mailcow server, leaves the panel under **Server → (server) → Remove server**. Enter the name of the server to confirm. The panel then removes its key and its sudo rules from the server, the gateway forgets it, and tasks, metrics, rules and blocklists leave the panel. You then land on the server list. The server itself keeps running, and on a Mailcow server so does Mailcow.
 
 With the tick **Also delete all backups**, the server first deletes all backups in its repository, and the panel removes its subaccount on the Storage Box. Without the tick, both stay. If the server is unreachable, confirm that as well; then the key and sudo rules stay on the server, and the data of the backups stays in the directory on the Storage Box.
 
