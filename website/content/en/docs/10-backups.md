@@ -1,6 +1,6 @@
 ---
 title: Backups
-description: Back up websites and the panel with restic to a Hetzner Storage Box.
+description: Back up websites, the panel and Mailcow with restic to a Hetzner Storage Box.
 group: Backup
 icon: database-export
 slug: backups
@@ -46,6 +46,20 @@ For each website you turn the **automatic backup** on or off under **Website →
 - **Back up now** under **Website → Backups** backs up only this website.
 
 Manual backups stay until you delete them. In the lists you recognise the kind by its colour: **automatic** blue, **by hand** green, **before restore** orange.
+
+## A mail server with Mailcow
+
+On a [Mailcow server](docs:multi-server) the panel backs up no websites but Mailcow itself, with Mailcow's own script `backup_and_restore.sh`: configuration, all mailboxes, database, Redis, Rspamd, Postfix and certificates.
+
+- **Set up** as above under **Server → Backups**, or right when joining with the backup checkbox. Schedule and retention work the same; **Back up now** backs up Mailcow at once.
+- **How it runs:** the backup is made under `/var/backups/owpanel-mailcow` on the server for a short time, sent to the Storage Box with restic and then deleted locally. The server needs about as much free space as the last backup took, at least 1 GiB.
+- **Restore:** the **Mailcow** card lists the backups; **Restore** fetches one and starts Mailcow's restore. The task page shows its output live, and you answer the script's questions there: restore point (`1`), scope (`0` for all) and the confirmations. Mailcow is briefly unavailable meanwhile. Take a snapshot first.
+
+Backup, restore and **Update Mailcow** never run at the same time.
+
+::: warning
+A backup restores without further ado only on a server of the same architecture (Arm on Arm, x86 on x86).
+:::
 
 ## Emergency data
 

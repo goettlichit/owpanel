@@ -6,10 +6,18 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-05
+
+Update from 0.9.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute. A Mailcow server added with 0.9.0 installs restic by itself when its backup is set up under Server → Backups.
+
 ### Added
 - Mailcow backups: a Mailcow server backs up Mailcow with its own `backup_and_restore.sh` (everything including mailboxes) on the server's schedule or with "Back up now", and keeps the backups with restic on the Storage Box like a website server. Server → Backups lists them; "Restore" runs Mailcow's restore with live output and lets you answer its questions. "Set up backups like the panel server" when joining works for Mailcow servers too.
 - While the Mailcow update or restore runs, the log stands right below the answer field and highlights the question it waits for.
 - The services on the server page include Docker on a Mailcow server, with a notification when it stops.
+
+### Changed
+- The log of a running task follows its newest lines in every browser; scrolling up stops that until you scroll back to the end.
+- The services on the server page keep a fixed order: nginx, MariaDB, fail2ban, Docker, nftables, then PHP-FPM by version.
 
 ## [0.9.0] - 2026-12-04
 
