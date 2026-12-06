@@ -305,6 +305,18 @@ published_ports_json() {
   printf '[%s]' "$json"
 }
 
+# Docker on this server (E-219) as {"version":"29.1.2","containers":3,"running":2},
+# null without Docker or when it does not answer.
+docker_json() {
+  local version all running
+  command -v "$OWP_DOCKER" >/dev/null 2>&1 || { printf 'null'; return 0; }
+  version="$(timeout 5 "$OWP_DOCKER" version --format '{{.Server.Version}}' 2>/dev/null || true)"
+  [[ "$version" =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]] || { printf 'null'; return 0; }
+  all="$(timeout 5 "$OWP_DOCKER" ps --all --quiet 2>/dev/null | wc -l)"
+  running="$(timeout 5 "$OWP_DOCKER" ps --quiet 2>/dev/null | wc -l)"
+  printf '{"version":"%s","containers":%d,"running":%d}' "$version" "$all" "$running"
+}
+
 main() {
   local cpu="" cores="" load1="" load5="" load15="" uptime="" mem_total="" mem_available="" swap_total="" swap_free=""
   local disk_total="" disk_used="" rx="" tx="" reboot=false
@@ -340,11 +352,11 @@ main() {
   number network "$rx"
   number network "$tx"
 
-  owp_result_ok "$(printf '"hostname":"%s","os":"%s","kernel":"%s","uptime":%s,"cpu_cores":%s,"cpu":%s.%s,"load":[%s,%s,%s],"memory":{"total":%s,"used":%s},"swap":{"total":%s,"used":%s},"disk":{"total":%s,"used":%s},"network":{"rx":%s,"tx":%s,"interfaces":%s},"reboot_required":%s,"sites":%s,"services":%s,"scripts_version":%s,"release_keys":%s,"php_versions":%s,"backend_cert":%s,"private_ipv4":%s,"published_ports":%s' \
+  owp_result_ok "$(printf '"hostname":"%s","os":"%s","kernel":"%s","uptime":%s,"cpu_cores":%s,"cpu":%s.%s,"load":[%s,%s,%s],"memory":{"total":%s,"used":%s},"swap":{"total":%s,"used":%s},"disk":{"total":%s,"used":%s},"network":{"rx":%s,"tx":%s,"interfaces":%s},"reboot_required":%s,"sites":%s,"services":%s,"scripts_version":%s,"release_keys":%s,"php_versions":%s,"backend_cert":%s,"private_ipv4":%s,"published_ports":%s,"docker":%s' \
     "$(host_name)" "$(os_name)" "$(kernel_release)" "$uptime" "$cores" \
     "$((cpu / 10))" "$((cpu % 10))" "$load1" "$load5" "$load15" \
     "$mem_total" "$((mem_total - mem_available))" "$swap_total" "$((swap_total - swap_free))" \
-    "$disk_total" "$disk_used" "$rx" "$tx" "$(network_interfaces_json)" "$reboot" "$(site_users_json)" "$(services_json)" "$(scripts_version_json)" "$(release_keys_json)" "$(php_versions_json)" "$(backend_cert_json)" "$(private_ipv4_json)" "$(published_ports_json)")"
+    "$disk_total" "$disk_used" "$rx" "$tx" "$(network_interfaces_json)" "$reboot" "$(site_users_json)" "$(services_json)" "$(scripts_version_json)" "$(release_keys_json)" "$(php_versions_json)" "$(backend_cert_json)" "$(private_ipv4_json)" "$(published_ports_json)" "$(docker_json)")"
 }
 
 main "$@"

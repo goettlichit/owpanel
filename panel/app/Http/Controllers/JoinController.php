@@ -34,8 +34,9 @@ class JoinController extends Controller
         return $this->lines([
             'version' => PanelRelease::installed(),
             'name' => $token->name,
-            // "observed" sets up no web services (E-215, E-216).
-            'mode' => $token->observed() ? 'observed' : 'web',
+            // "observed" sets up no web services (E-215, E-216),
+            // "application" Docker instead of PHP and MariaDB (E-219).
+            'mode' => $token->installMode(),
             'timezone' => (string) config('owpanel.timezone'),
             'ssh_key' => $key,
             'sha256' => hash_file('sha256', ScriptsArchive::path()),

@@ -53,6 +53,7 @@ return [
             'databases' => 'A database of the website is not ready.',
             'same_server' => 'The website is on this server already.',
             'observed' => 'A Mailcow server holds no websites; none moves there.',
+            'application' => 'An application server holds only apps, no websites.',
             'no_gateway' => 'The panel server is not in the server list.',
             'offline' => 'Both servers must be online.',
             'backups' => 'Both servers need a connected backup, and the panel needs the Hetzner API token.',

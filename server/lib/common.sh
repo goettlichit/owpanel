@@ -30,9 +30,10 @@ OWP_APT_PAUSED=0
 # "<user>:<KiB>" while site-restore has lifted a quota (lib/quota.sh).
 OWP_QUOTA_RESTORE=""
 
-# Role of the server (E-196, E-215): missing or "panel" for the panel
-# server, "web" for a website server behind the gateway, "observed" for a
-# server the panel only watches. Written by the installer, read as data.
+# Role of the server (E-196, E-215, E-219): missing or "panel" for the
+# panel server, "web" for a website server behind the gateway, "observed"
+# for a server the panel only watches, "application" for a server with
+# Docker apps. Written by the installer, read as data.
 OWP_ROLE_FILE="${OWP_ROLE_FILE:-/etc/owpanel/role}"
 # The only scripts that run on an observed server (E-215, E-216): reading
 # its state, updates and logs, installing updates, restarting, the host
@@ -48,6 +49,17 @@ readonly OWP_OBSERVED_SCRIPTS=(
   server-scripts-update server-detach panel-test backup-setup
   mailcow-update-check mailcow-update mailcow-backup mailcow-backups mailcow-restore
 )
+# The only scripts that run on an application server (E-219): like a
+# website server for state, updates, logs, time zone, firewall, SSH,
+# backup target and leaving OWPanel, but nothing for websites, databases,
+# the panel or Mailcow. The scripts for apps join this list with them.
+# The panel keeps the same list (App\Enums\ServerScript::runsOnApplication).
+readonly OWP_APPLICATION_SCRIPTS=(
+  install setup-agent firewall-rollback
+  server-status server-updates server-upgrade server-reboot server-logs server-timezone
+  server-provision firewall-rules firewall-confirm server-fail2ban server-blocklist server-ssh
+  server-scripts-update server-detach panel-test backup-setup
+)
 
 # Sets a known environment and guarantees a JSON result as last output line.
 owp_init() {
@@ -57,6 +69,7 @@ owp_init() {
   umask 022
   trap owp_on_exit EXIT
   owp_refuse_on_observed "$1"
+  owp_refuse_on_application "$1"
 }
 
 # Reads KEY of the role file; empty if missing.
@@ -68,6 +81,21 @@ owp_role_value() {
 # Whether the panel only watches this server (E-215).
 owp_observed() {
   [[ "$(owp_role_value ROLE)" == observed ]]
+}
+
+# Whether this is an application server for Docker apps (E-219).
+owp_application() {
+  [[ "$(owp_role_value ROLE)" == application ]]
+}
+
+# Stops every script that is not meant for an application server.
+owp_refuse_on_application() {
+  local name
+  owp_application || return 0
+  for name in "${OWP_APPLICATION_SCRIPTS[@]}"; do
+    [[ "$name" != "$1" ]] || return 0
+  done
+  owp_die "application_server" "this is an application server; ${1} does not run here"
 }
 
 # Stops every script that is not meant for an observed server.

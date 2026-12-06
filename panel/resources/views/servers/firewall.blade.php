@@ -64,8 +64,9 @@
                                 </tr>
                             @endforeach
                             {{-- Ports that Docker publishes reach their containers past these
-                                 rules; the blocklists hold for them too (E-216). --}}
-                            @if ($server->observed())
+                                 rules; the blocklists hold for them too (E-216). On an application
+                                 server apps publish on 127.0.0.1 only (E-220), so this list stays empty. --}}
+                            @if ($server->observed() || $server->application())
                                 <tr class="text-secondary">
                                     <td>{{ __('firewall.fixed.docker_bridges') }}</td>
                                     <td>{{ __('firewall.fixed.any_protocol') }}</td>

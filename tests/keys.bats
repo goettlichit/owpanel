@@ -99,12 +99,14 @@ keys_in() {
   local module="${ROOT}/server/provision/modules/repositories.sh"
   # Every line inside the fingerprint arrays is exactly one fingerprint.
   run awk '/_KEY_FPRS=\(/{f=1; next} f && /^\)/{f=0} f' "$module"
-  [ "${#lines[@]}" -eq 4 ]
+  # nginx.org 3, sury.org 1, Docker 1 (E-221)
+  [ "${#lines[@]}" -eq 5 ]
   for line in "${lines[@]}"; do
     [[ "$line" =~ ^\ \ [0-9A-F]{40}$ ]] || { echo "bad: $line"; return 1; }
   done
   grep -q '^readonly NGINX_KEY_URL="https://' "${ROOT}/server/provision/modules/repositories.sh"
   grep -q '^readonly SURY_KEY_URL="https://' "${ROOT}/server/provision/modules/repositories.sh"
+  grep -q '^readonly DOCKER_KEY_URL="https://' "${ROOT}/server/provision/modules/repositories.sh"
 }
 
 @test "apt sources use the OWPanel keyrings and HTTPS" {

@@ -171,6 +171,17 @@ Umgesetzt mit E-215 nach E-189, erweitert mit E-216 und E-218, in der Oberfläch
 6. Server → Backups zeigt die Mailcow-Sicherungen (E-218): `mailcow-backup` ruft `backup_and_restore.sh backup all` nach `/var/backups/owpanel-mailcow/backup` auf, überträgt den Ordner mit restic (Tag `mailcow`) und löscht ihn lokal; `mailcow-backups` listet die Stände; „Wiederherstellen“ startet `mailcow-restore`, das den Stand nach `/var/backups/owpanel-mailcow/restore` holt und `backup_and_restore.sh restore` in derselben tmux-Sitzung wie das Update startet. Antworten gehen wie beim Update über `mailcow-update --answer`. Sicherung, Wiederherstellung und Update laufen nie gleichzeitig.
 7. Auf dem Server lässt `owp_init` bei `ROLE=observed` nur die Skripte aus `OWP_OBSERVED_SCRIPTS` laufen; das Panel prüft dieselbe Liste (`ServerScript::runsWhenObserved`) in `RunServerTask`.
 
+## Ablauf: Anwendungs-Server
+
+Umgesetzt mit E-219 bis E-221 (Meilenstein 9, erster Schritt). Apps folgen mit E-222 und E-223.
+
+1. Unter Server → „Server hinzufügen“ wählt der Administrator „Anwendungs-Server“ (`server_join_tokens.mode = application`), `/join/info` meldet `mode=application`.
+2. Der Installer prüft zuerst die Architektur (nur amd64, sonst `unsupported_architecture`) und dass der Server frisch ist oder schon Anwendungs-Server war. Er läuft dann wie bei einem Webseiten-Server (Hostname, Zeitzone, Systemupgrade, `setup-agent`), schreibt `/etc/owpanel/role` mit `ROLE=application` und ruft `server-provision` auf. Das richtet bei dieser Rolle `repositories` (nginx.org und `download.docker.com` statt sury.org), `time`, `journal`, `updates`, `backup`, `nginx` (mit Backend-Zertifikat, E-186), `docker`, `fail2ban` (nur SSH) und `firewall` ein.
+3. Das Modul `docker` lehnt Docker aus Debian und Podman ab, installiert `docker-ce`, `docker-ce-cli`, `containerd.io` und `docker-compose-plugin`, legt `/etc/docker/daemon.json` an (`"ip": "127.0.0.1"`, `live-restore`, Logs mit Größenbegrenzung; geprüft mit `dockerd --validate`) und nimmt die Docker-Paketquelle mit `53owpanel-docker-unattended-upgrades` in die automatischen Updates. Mailcow-Server bekommen diese Datei nicht.
+4. Die Firewall-Rolle `application` öffnet wie `web` SSH und die privaten Netze (dort das Backend auf 8443) und lässt Docker-Bridges herein; HTTP und HTTPS bleiben von außen zu.
+5. `/join/register` mit Backend-Zertifikat, wie bei Webseiten-Servern; Firewall-Bestätigung, Sperrlisten und Sicherungsziel ebenso. `server-status` meldet Docker-Version und Container (`servers.docker`); die Seite des Servers zeigt sie statt der PHP-Versionen.
+6. Auf dem Server lässt `owp_init` bei `ROLE=application` nur die Skripte aus `OWP_APPLICATION_SCRIPTS` laufen; das Panel prüft dieselbe Liste (`ServerScript::runsOnApplication`) in `RunServerTask` und meldet sonst `application_server`. Webseiten, Datenbanken und Umzüge gibt es dort nicht; Websites wählen nur Server aus `Server::managed()`.
+
 ## Ablauf: Website umziehen
 
 Umgesetzt mit E-202 bis E-204 (Meilenstein 5.1). Die Schritte laufen als Aufgaben in einem gemeinsamen Stapel (`move:<…>`), `App\Sites\SiteMove` folgt ihnen.

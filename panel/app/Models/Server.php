@@ -48,8 +48,8 @@ class Server extends Model
      */
     /**
      * Groups of the server list in their order, by whether OWPanel manages
-     * the server (E-200). Application servers (Docker) come later; their
-     * group is ready. Observed servers (E-215) have their own.
+     * the server (E-200). Application servers (E-219) and observed servers
+     * (E-215) have their own.
      */
     public const GROUPS = [
         'managed' => ['gateway', 'website', 'application'],
@@ -65,7 +65,15 @@ class Server extends Model
 
     public const MODE_OBSERVED = 'observed';
 
-    public const MODES = [self::MODE_MANAGED, self::MODE_OBSERVED];
+    /**
+     * An application server for Docker apps (E-219): managed like a website
+     * server, with the backend NGINX, but with Docker instead of PHP and
+     * MariaDB, and never with websites.
+     */
+    public const MODE_APPLICATION = 'application';
+
+    /** In the order of "Add server". */
+    public const MODES = [self::MODE_MANAGED, self::MODE_APPLICATION, self::MODE_OBSERVED];
 
     /** Hours between scheduled backups that can be chosen (E-103). */
     public const BACKUP_INTERVALS = [24, 12, 6, 3, 1];
@@ -108,6 +116,8 @@ class Server extends Model
             'app_updates_checked_at' => 'datetime',
             // Ports that Docker publishes past the firewall (E-216).
             'published_ports' => 'array',
+            // Docker's version and containers (E-219).
+            'docker' => 'array',
             'certificate_renewal_next' => 'datetime',
             'panel_certificate_expires_at' => 'datetime',
             'hetzner_server_id' => 'integer',
@@ -175,6 +185,7 @@ class Server extends Model
         return match (true) {
             $this->hostsPanel() => 'gateway',
             $this->observed() => 'observed',
+            $this->application() => 'application',
             default => 'website',
         };
     }
@@ -190,8 +201,16 @@ class Server extends Model
     }
 
     /**
-     * Only the servers the panel manages (E-215), e.g. as a place for
-     * websites.
+     * Whether this is an application server for Docker apps (E-219).
+     */
+    public function application(): bool
+    {
+        return $this->mode === self::MODE_APPLICATION;
+    }
+
+    /**
+     * Only the servers for websites (E-215, E-219): the panel server and
+     * website servers, not observed or application servers.
      *
      * @param  Builder<self>  $query
      */
@@ -202,11 +221,24 @@ class Server extends Model
 
     /**
      * Whether a script may run on this server: on an observed server only
-     * those of ServerScript::runsWhenObserved (E-215).
+     * those of ServerScript::runsWhenObserved (E-215), on an application
+     * server only those of ServerScript::runsOnApplication (E-219).
      */
     public function allows(ServerScript $script): bool
     {
-        return ! $this->observed() || $script->runsWhenObserved();
+        return match (true) {
+            $this->observed() => $script->runsWhenObserved(),
+            $this->application() => $script->runsOnApplication(),
+            default => true,
+        };
+    }
+
+    /**
+     * The error of a task the server's kind does not allow.
+     */
+    public function refusal(): string
+    {
+        return $this->application() ? 'application_server' : 'observed_server';
     }
 
     /**

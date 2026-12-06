@@ -2,7 +2,7 @@
 # shellcheck disable=SC2154  # TEMPLATES comes from server-provision
 
 # Adds nginx.org (stable) and packages.sury.org (PHP) as package sources
-# (E-042). The keys are downloaded on every run, checked against the pinned
+# (E-042), on an application server nginx.org and Docker (E-221). The keys are downloaded on every run, checked against the pinned
 # fingerprints and refreshed, because both projects extend their keys from
 # time to time. A key with another fingerprint stops the run.
 
@@ -17,6 +17,12 @@ readonly NGINX_KEY_FPRS=(
 readonly SURY_KEY_URL="https://packages.sury.org/php/apt.gpg"
 readonly SURY_KEY_FPRS=(
   15058500A0235D97F5D10063B188E2B695BD4743
+)
+# Docker's packages for an application server (E-221). The fingerprint is
+# the one Docker publishes for its Debian repository.
+readonly DOCKER_KEY_URL="https://download.docker.com/linux/debian/gpg"
+readonly DOCKER_KEY_FPRS=(
+  9DC858229FC7DD38854AE2D88D81803C0EBFCD88
 )
 readonly KEYRINGS="/etc/apt/keyrings"
 
@@ -33,12 +39,18 @@ provision_repositories() {
   install -d -o root -g root -m 0755 "$KEYRINGS"
   before="$(repository_state)"
   owp_install_repo_key "$NGINX_KEY_URL" "${KEYRINGS}/owpanel-nginx.gpg" "${NGINX_KEY_FPRS[@]}"
-  owp_install_repo_key "$SURY_KEY_URL" "${KEYRINGS}/owpanel-sury-php.gpg" "${SURY_KEY_FPRS[@]}"
-
   install -o root -g root -m 0644 "${TEMPLATES}/apt/owpanel-nginx.sources" \
     /etc/apt/sources.list.d/owpanel-nginx.sources
-  install -o root -g root -m 0644 "${TEMPLATES}/apt/owpanel-sury-php.sources" \
-    /etc/apt/sources.list.d/owpanel-sury-php.sources
+  # An application server has no PHP but Docker (E-219, E-221).
+  if owp_application; then
+    owp_install_repo_key "$DOCKER_KEY_URL" "${KEYRINGS}/owpanel-docker.gpg" "${DOCKER_KEY_FPRS[@]}"
+    install -o root -g root -m 0644 "${TEMPLATES}/apt/owpanel-docker.sources" \
+      /etc/apt/sources.list.d/owpanel-docker.sources
+  else
+    owp_install_repo_key "$SURY_KEY_URL" "${KEYRINGS}/owpanel-sury-php.gpg" "${SURY_KEY_FPRS[@]}"
+    install -o root -g root -m 0644 "${TEMPLATES}/apt/owpanel-sury-php.sources" \
+      /etc/apt/sources.list.d/owpanel-sury-php.sources
+  fi
   install -o root -g root -m 0644 "${TEMPLATES}/apt/owpanel-nginx.pref" \
     /etc/apt/preferences.d/owpanel-nginx
 

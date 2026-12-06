@@ -21,8 +21,9 @@ readonly OWP_FW_MAX_RULES=100
 # Role of the server (E-196, OWP_ROLE_FILE in common.sh): "panel" (default)
 # takes visitors on 80 and 443; "web" is a website server behind the
 # gateway, open to the public on SSH only and to the private networks in
-# PRIVATE_NETS on every port; "observed" is treated like "web" (E-216):
-# ports that Docker publishes pass the forward hook, not this input chain.
+# PRIVATE_NETS on every port; "observed" and "application" are treated like
+# "web" (E-216, E-219): ports that Docker publishes pass the forward hook,
+# not this input chain.
 
 # Serializes apply, confirm and rollback, which all touch the same state.
 owp_firewall_lock() {
@@ -88,11 +89,11 @@ owp_firewall_rule() {
 
 # The fixed rules of the role: HTTP, HTTPS and HTTP/3 for the panel server,
 # the private networks for a website server (E-196), and for an observed
-# server also Docker's bridges (E-216).
+# or application server also Docker's bridges (E-216, E-219).
 owp_firewall_role_rules() {
   local role nets net checked=""
   role="$(owp_role_value ROLE)"
-  if [[ "$role" != web && "$role" != observed ]]; then
+  if [[ "$role" != web && "$role" != observed && "$role" != application ]]; then
     printf '        tcp dport { 80, 443 } accept comment "OWPanel HTTP and HTTPS"\n'
     printf '        udp dport 443 accept comment "OWPanel HTTP/3"\n'
     return 0
@@ -105,8 +106,9 @@ owp_firewall_role_rules() {
   [[ -n "$checked" ]] || owp_die "invalid_role" "${OWP_ROLE_FILE} names no private network"
   printf '        ip saddr { %s } accept comment "OWPanel private network"\n' "$checked"
   # Containers reach the host over Docker's bridges, e.g. a published port
-  # of their own through docker-proxy (E-216).
-  if [[ "$role" == observed ]]; then
+  # of their own through docker-proxy (E-216). On an application server
+  # this is also how a container reaches a service on the host.
+  if [[ "$role" == observed || "$role" == application ]]; then
     printf '        iifname { "docker0", "br-*" } accept comment "OWPanel Docker bridges"\n'
   fi
 }

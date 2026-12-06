@@ -284,3 +284,25 @@ STUB
   run bash "$SCRIPT"
   [ "$(json 'd["published_ports"]')" = "[]" ]
 }
+
+@test "server-status reports Docker's version and containers (E-219)" {
+  cat >"${BATS_TEST_TMPDIR}/bin/docker" <<'STUB'
+#!/bin/bash
+case "$*" in
+  "version --format {{.Server.Version}}") printf '29.1.2\n' ;;
+  "ps --all --quiet") printf 'a1\nb2\nc3\n' ;;
+  "ps --quiet") printf 'a1\nb2\n' ;;
+esac
+STUB
+  chmod +x "${BATS_TEST_TMPDIR}/bin/docker"
+  export OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker"
+  run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ "$(json 'd["docker"]')" = "{'version': '29.1.2', 'containers': 3, 'running': 2}" ]
+}
+
+@test "server-status reports no Docker without it" {
+  export OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/no-docker"
+  run bash "$SCRIPT"
+  [ "$(json 'd["docker"]')" = "None" ]
+}
