@@ -58,6 +58,7 @@
                                 <tr>
                                     <th scope="col">{{ __('apps.show.service') }}</th>
                                     <th scope="col">{{ __('apps.show.state_col') }}</th>
+                                    <th scope="col">{{ __('apps.show.since') }}</th>
                                     <th scope="col">{{ __('apps.show.image') }}</th>
                                 </tr>
                             </thead>
@@ -73,6 +74,9 @@
                                             @if ($service['state'] === 'exited')
                                                 <span class="text-secondary small">{{ __('apps.show.exit_code', ['code' => $service['exit_code']]) }}</span>
                                             @endif
+                                        </td>
+                                        <td class="text-nowrap">
+                                            <x-time :value="($service['started_at'] ?? null) ? \Illuminate\Support\Carbon::parse($service['started_at']) : null" :stacked="true" />
                                         </td>
                                         <td class="text-secondary small font-monospace text-break">{{ $service['image'] }}</td>
                                     </tr>

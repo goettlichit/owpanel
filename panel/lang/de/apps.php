@@ -56,6 +56,7 @@ return [
         'running' => ':running von :total laufen',
         'no_services' => 'Noch keine Container.',
         'service' => 'Dienst',
+        'since' => 'Läuft seit',
         'image' => 'Image',
         'state_col' => 'Zustand',
         'health' => 'Gesundheit',

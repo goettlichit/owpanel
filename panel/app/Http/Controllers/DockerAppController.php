@@ -172,7 +172,9 @@ class DockerAppController extends Controller
         Audit::record('app.removed', $app, ['name' => $app->name, 'kept_data' => $keep], $request->user());
         ServerTask::start($app->server, ScriptCall::appControl($app->name, 'remove', $keep), $request->user(), app: $app);
 
-        return redirect()->route('apps.show', $app)->with('status', __('apps.toast.removing'));
+        // The app is deleted once the server is done, perhaps before the next
+        // page loads; the list waits for the task instead.
+        return redirect()->route('apps.index')->with('status', __('apps.toast.removing'));
     }
 
     public function logs(Request $request, DockerApp $app): View

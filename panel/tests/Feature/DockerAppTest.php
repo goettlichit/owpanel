@@ -30,7 +30,7 @@ class DockerAppTest extends TestCase
 
     private const COMPOSE = "services:\n  pocket-id:\n    image: ghcr.io/pocket-id/pocket-id:v1\n    volumes:\n      - ./data:/app/data\n    environment:\n      APP_URL: \${APP_URL}\n";
 
-    private const SERVICES = [['service' => 'pocket-id', 'state' => 'running', 'health' => 'healthy', 'image' => 'ghcr.io/pocket-id/pocket-id:v1', 'exit_code' => 0]];
+    private const SERVICES = [['service' => 'pocket-id', 'state' => 'running', 'health' => 'healthy', 'image' => 'ghcr.io/pocket-id/pocket-id:v1', 'exit_code' => 0, 'started_at' => '2026-12-06T21:16:05Z']];
 
     private Server $server;
 
@@ -89,6 +89,7 @@ class DockerAppTest extends TestCase
         $this->assertSame(self::SERVICES, $app->services);
         $this->actingAs($admin)->get("/apps/{$app->id}")->assertOk()
             ->assertSee('pocket-id')->assertSee(__('apps.statuses.running'))->assertSee('healthy')
+            ->assertSee(__('apps.show.since'))->assertSee('datetime="2026-12-06T21:16:05+00:00"', false)
             ->assertSee(trans_choice('apps.env.count', 2, ['count' => 2]))->assertDontSee('very-secret');
         $this->actingAs($admin)->get('/apps')->assertOk()->assertSee(__('apps.show.running', ['running' => 1, 'total' => 1]));
     }
@@ -194,7 +195,8 @@ class DockerAppTest extends TestCase
         $this->actingAs($admin)->delete("/apps/{$app->id}", ['confirm' => 'wrong'])->assertSessionHasErrors('confirm');
         $this->assertSame([], $runner->scripts());
 
-        $this->actingAs($admin)->delete("/apps/{$app->id}", ['confirm' => 'web', 'keep_data' => '1'])->assertRedirect(route('apps.show', $app));
+        // To the list: the app may be gone before the next page loads.
+        $this->actingAs($admin)->delete("/apps/{$app->id}", ['confirm' => 'web', 'keep_data' => '1'])->assertRedirect(route('apps.index'));
         $this->assertSame(['--name', 'web', '--action', 'remove', '--keep-data'], $runner->calls[0]->arguments);
         $this->assertNull(DockerApp::find($app->id));
         $this->assertDatabaseHas('audit_logs', ['action' => 'app.removed']);
@@ -247,6 +249,22 @@ class DockerAppTest extends TestCase
 
         $this->assertSame('apps', ServerRemoval::refusal($this->server));
         $this->actingAs($this->admin())->get("/servers/{$this->server->id}")->assertOk()->assertSee(__('servers.remove.refused.apps'));
+    }
+
+    public function test_tasks_of_an_app_lead_back_to_it(): void
+    {
+        $this->runner(['app-status' => ['apps' => [['name' => 'web', 'installed' => true, 'services' => []]], 'foreign' => []]]);
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'web']);
+        $task = ServerTask::start($this->server, ScriptCall::appStatus('web'), $this->admin(), app: $app);
+
+        $this->assertSame(route('apps.show', $app), $task->backTarget()['url']);
+        $this->actingAs($this->admin())->get("/tasks/{$task->id}")->assertOk()->assertSee(__('tasks.back.to', ['name' => 'web']));
+
+        // Once the app is gone, to the list of apps.
+        $app->delete();
+        $this->assertSame(route('apps.index'), $task->fresh()->backTarget()['url']);
+        // Reading the whole server goes back to the server.
+        $this->assertSame(route('servers.show', $this->server), ServerTask::start($this->server, ScriptCall::appStatus(), null)->backTarget()['url']);
     }
 
     public function test_script_calls_check_their_arguments(): void

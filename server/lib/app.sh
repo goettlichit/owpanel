@@ -59,21 +59,33 @@ owp_app_lock() {
 }
 
 # The services of an app as a JSON list, e.g.
-# [{"service":"web","state":"running","health":"healthy","image":"x:1","exit_code":0}].
+# [{"service":"web","state":"running","health":"healthy","image":"x:1",
+#   "exit_code":0,"started_at":"2026-12-06T21:16:05Z"}]
+# started_at only while the container runs, otherwise "".
 # Usage: owp_app_services_json <name>
 owp_app_services_json() {
-  local name="$1"
+  local name="$1" id
+  local -a ids=()
   if [[ ! -f "$(owp_app_dir "$name")/compose.resolved.json" ]]; then
     printf '[]'
     return 0
   fi
-  # docker compose ps prints one JSON object per line.
-  owp_app_compose "$name" ps --all --format json 2>/dev/null \
-    | "$OWP_JQ" -cs '[.[] | (if type == "array" then .[] else . end)
-        | {service: (.Service // "" | tostring), state: (.State // "" | tostring),
-           health: (.Health // "" | tostring), image: (.Image // "" | tostring),
-           exit_code: (.ExitCode // 0 | if type == "number" then . else 0 end)}]
-        | sort_by(.service)' 2>/dev/null \
+  while IFS= read -r id; do
+    [[ ! "$id" =~ ^[0-9a-f]{12,64}$ ]] || ids+=("$id")
+  done < <(owp_app_compose "$name" ps --all --quiet 2>/dev/null || true)
+  if [[ "${#ids[@]}" -eq 0 ]]; then
+    printf '[]'
+    return 0
+  fi
+  "$OWP_DOCKER" inspect "${ids[@]}" 2>/dev/null \
+    | "$OWP_JQ" -c '[.[] | {
+        service: (.Config.Labels["com.docker.compose.service"] // "" | tostring),
+        state: (.State.Status // "" | tostring),
+        health: (.State.Health.Status // "" | tostring),
+        image: (.Config.Image // "" | tostring),
+        exit_code: (.State.ExitCode // 0 | if type == "number" then . else 0 end),
+        started_at: (if .State.Status == "running" then (.State.StartedAt // "" | tostring | sub("\\.[0-9]+Z$"; "Z")) else "" end)}]
+      | sort_by(.service)' 2>/dev/null \
     || printf '[]'
 }
 

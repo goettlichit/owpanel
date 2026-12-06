@@ -296,7 +296,16 @@ class ServerTask extends Model
         $database = $this->database;
         $server = $this->server;
 
+        $app = $this->app;
+
         return match (true) {
+            // Tasks of a Docker app lead back to it, to the list once it is gone (E-222).
+            $app !== null => ['url' => route('apps.show', $app), 'name' => $app->name],
+            // app-status without a name reads the whole server.
+            $this->script->forApps() && ($this->script !== ServerScript::AppStatus || in_array('--name', (array) $this->arguments, true)) => [
+                'url' => route('apps.index'),
+                'name' => __('tasks.back.apps'),
+            ],
             // Steps of a move lead back to it (E-203).
             $this->isMoveTask() && $site !== null => [
                 'url' => route('sites.move', $site),

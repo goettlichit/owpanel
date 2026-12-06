@@ -56,6 +56,7 @@ return [
         'running' => ':running of :total running',
         'no_services' => 'No containers yet.',
         'service' => 'Service',
+        'since' => 'Running since',
         'image' => 'Image',
         'state_col' => 'State',
         'health' => 'Health',

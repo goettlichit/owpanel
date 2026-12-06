@@ -46,6 +46,7 @@ return [
         'move' => 'dem Umzug',
         'to' => 'Zurück zu :name',
         'sites' => 'den Webseiten',
+        'apps' => 'den Apps',
         'databases' => 'den Datenbanken',
         'updates' => 'den Updates',
         'cron' => 'den Cronjobs',

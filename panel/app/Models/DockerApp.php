@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $env
  * @property string $status
  * @property string|null $error
- * @property list<array{service: string, state: string, health: string, image: string, exit_code: int}>|null $services
+ * @property list<array{service: string, state: string, health: string, image: string, exit_code: int, started_at: string|null}>|null $services
  */
 class DockerApp extends Model
 {
@@ -165,7 +165,7 @@ class DockerApp extends Model
      * The state of the app from its services: running while one runs,
      * stopped once none does.
      *
-     * @param  list<array{service: string, state: string, health: string, image: string, exit_code: int}>  $services
+     * @param  list<array{service: string, state: string, health: string, image: string, exit_code: int, started_at: string|null}>  $services
      */
     public static function statusOf(array $services): string
     {
@@ -181,7 +181,7 @@ class DockerApp extends Model
     /**
      * The services as a script reports them, checked; null if unusable.
      *
-     * @return list<array{service: string, state: string, health: string, image: string, exit_code: int}>|null
+     * @return list<array{service: string, state: string, health: string, image: string, exit_code: int, started_at: string|null}>|null
      */
     public static function parseServices(mixed $value): ?array
     {
@@ -204,6 +204,8 @@ class DockerApp extends Model
                 'health' => $text('health', 32),
                 'image' => $text('image', 255),
                 'exit_code' => is_int($service['exit_code'] ?? null) ? $service['exit_code'] : 0,
+                // Since when it runs, in UTC (E-223).
+                'started_at' => is_string($service['started_at'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $service['started_at']) ? $service['started_at'] : null,
             ];
         }
 
