@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Database;
+use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\Site;
 
@@ -22,8 +23,10 @@ class TaskScope
         $site = $route?->parameter('site');
         $database = $route?->parameter('database');
         $server = $route?->parameter('server');
+        $app = $route?->parameter('app');
 
         return match (true) {
+            $app instanceof DockerApp => ['app', $app->getKey()],
             $site instanceof Site => ['site', $site->getKey()],
             $database instanceof Database && $database->site_id !== null => ['site', $database->site_id],
             $server instanceof Server => ['server', $server->getKey()],

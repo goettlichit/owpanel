@@ -229,7 +229,7 @@ class Server extends Model
         return match (true) {
             $this->observed() => $script->runsWhenObserved(),
             $this->application() => $script->runsOnApplication(),
-            default => true,
+            default => ! $script->forApps(),
         };
     }
 
@@ -238,7 +238,11 @@ class Server extends Model
      */
     public function refusal(): string
     {
-        return $this->application() ? 'application_server' : 'observed_server';
+        return match (true) {
+            $this->application() => 'application_server',
+            $this->observed() => 'observed_server',
+            default => 'not_an_application_server',
+        };
     }
 
     /**

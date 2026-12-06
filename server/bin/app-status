@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# The state of the Docker apps on this server, for the panel (E-223). Only
+# reads.
+#
+#   app-status [--name <name>]
+#
+# {"apps":[{"name":"pocket-id","installed":true,"services":[…]}],
+#  "foreign":["other-project"]}
+# "foreign" lists Compose projects that are not apps of the panel, and
+# directories in /srv/owpanel/apps/ without an app are apps with
+# "installed":false, both for the daily comparison (E-214).
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+usage() {
+  owp_die "invalid_arguments" "usage: app-status [--name <name>]"
+}
+
+# The JSON of one app.
+app_json() {
+  local name="$1" installed=false
+  [[ ! -f "$(owp_app_dir "$name")/compose.resolved.json" ]] || installed=true
+  printf '{"name":"%s","installed":%s,"services":%s}' "$name" "$installed" "$(owp_app_services_json "$name")"
+}
+
+main() {
+  local only="" name apps="" foreign entry
+  owp_init "app-status"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name)
+        [[ $# -ge 2 ]] || usage
+        only="$2"
+        shift 2
+        ;;
+      *) usage ;;
+    esac
+  done
+  [[ -z "$only" ]] || owp_valid_app_name "$only" || owp_die "invalid_name" "invalid app name"
+  owp_require_application
+  owp_require_root
+  command -v "$OWP_DOCKER" >/dev/null 2>&1 || owp_die "docker_missing" "Docker is not installed"
+
+  if [[ -n "$only" ]]; then
+    owp_result_ok "\"apps\":[$(app_json "$only")],\"foreign\":[]"
+    return 0
+  fi
+  if [[ -d "$OWP_APPS_DIR" ]]; then
+    for entry in "$OWP_APPS_DIR"/*/; do
+      [[ -d "$entry" ]] || continue
+      name="$(basename "$entry")"
+      owp_valid_app_name "$name" || continue
+      apps+="${apps:+,}$(app_json "$name")"
+    done
+  fi
+  # Projects of Docker Compose that are not apps of the panel.
+  foreign="$(env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root "$OWP_DOCKER" compose ls --all --format json 2>/dev/null \
+    | "$OWP_JQ" -c '[.[]? | .Name | tostring | select(startswith("owpanel-") | not)
+        | select(test("^[a-z0-9][a-z0-9_-]{0,62}$"))] | sort' 2>/dev/null || printf '[]')"
+  owp_result_ok "\"apps\":[${apps}],\"foreign\":${foreign:-[]}"
+}
+
+main "$@"

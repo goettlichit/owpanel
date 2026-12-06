@@ -1,0 +1,142 @@
+# shellcheck shell=bash
+# Helpers for the scripts of Docker apps on an application server (E-219,
+# E-222). Sourced after common.sh, never executed.
+#
+# An app is the Compose project owpanel-<name> in /srv/owpanel/apps/<name>/:
+#   compose.yaml           the Compose file as the administrator pasted it
+#   owpanel.env            its variables and secrets (E-222), 0600
+#   compose.resolved.json  what Docker made of both and the script checked;
+#                          the only file Docker runs the app from
+#   data/                  the only place for bind mounts (E-222)
+# Everything belongs to root; the directory is 0700.
+
+# Tests point these elsewhere; sudo drops them.
+OWP_APPS_DIR="${OWP_APPS_DIR:-/srv/owpanel/apps}"
+OWP_DOCKER="${OWP_DOCKER:-docker}"
+OWP_JQ="${OWP_JQ:-jq}"
+# The unprivileged user that reads a pasted Compose file first, so that
+# paths in it (env_file, extends, include) cannot read files of root.
+OWP_COMPOSE_READER="${OWP_COMPOSE_READER:-nobody}"
+
+# Apps run on application servers only (E-219).
+owp_require_application() {
+  owp_application || owp_die "not_an_application_server" "Docker apps run on application servers only"
+}
+
+# App names: lowercase letters, digits and hyphens, 2 to 32 characters,
+# starting with a letter, as part of the project name owpanel-<name>.
+owp_valid_app_name() {
+  [[ "$1" =~ ^[a-z][a-z0-9-]{0,30}[a-z0-9]$ && "$1" != *--* ]]
+}
+
+owp_app_dir() {
+  printf '%s/%s\n' "$OWP_APPS_DIR" "$1"
+}
+
+owp_app_project() {
+  printf 'owpanel-%s\n' "$1"
+}
+
+# Docker Compose for an installed app, from its checked file only and with
+# a clean environment, so nothing of the caller's reaches the app.
+# Usage: owp_app_compose <name> <compose arguments>...
+owp_app_compose() {
+  local name="$1" dir
+  shift
+  dir="$(owp_app_dir "$name")"
+  env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root \
+    "$OWP_DOCKER" compose --project-name "$(owp_app_project "$name")" --project-directory "$dir" \
+    --file "${dir}/compose.resolved.json" --env-file /dev/null "$@"
+}
+
+# One run per app at a time; pulling images may take minutes, so this is
+# not the global lock of owp_lock, which website scripts wait for.
+# Usage: owp_app_lock <name> <seconds>
+owp_app_lock() {
+  install -d -o root -g root -m 0755 /run/owpanel-apps
+  exec 8>"/run/owpanel-apps/${1}.lock"
+  flock -w "$2" 8 || owp_die "app_busy" "another task of app ${1} is running"
+}
+
+# The services of an app as a JSON list, e.g.
+# [{"service":"web","state":"running","health":"healthy","image":"x:1","exit_code":0}].
+# Usage: owp_app_services_json <name>
+owp_app_services_json() {
+  local name="$1"
+  if [[ ! -f "$(owp_app_dir "$name")/compose.resolved.json" ]]; then
+    printf '[]'
+    return 0
+  fi
+  # docker compose ps prints one JSON object per line.
+  owp_app_compose "$name" ps --all --format json 2>/dev/null \
+    | "$OWP_JQ" -cs '[.[] | (if type == "array" then .[] else . end)
+        | {service: (.Service // "" | tostring), state: (.State // "" | tostring),
+           health: (.Health // "" | tostring), image: (.Image // "" | tostring),
+           exit_code: (.ExitCode // 0 | if type == "number" then . else 0 end)}]
+        | sort_by(.service)' 2>/dev/null \
+    || printf '[]'
+}
+
+# Reasons why a resolved Compose file may not run, one per line; nothing
+# if it may (E-222, docs/SICHERHEIT.md "Docker-Apps"). <data> is the only
+# directory bind mounts may come from, <dir> the app's directory, which
+# secrets and configs may come from.
+# Usage: owp_app_violations <resolved json> <data dir> <app dir>
+owp_app_violations() {
+  # shellcheck disable=SC2016  # a jq program, not shell
+  "$OWP_JQ" -r --arg data "$2" --arg dir "$3" '
+    def under($base): type == "string" and (. == $base or startswith($base + "/"));
+    def forbidden_mode: type == "string" and (. == "host" or startswith("container:"));
+    (.services // {} | to_entries[] | .key as $s | .value |
+      (if .privileged == true then "\($s): privileged" else empty end),
+      (if (.cap_add // []) | length > 0 then "\($s): cap_add" else empty end),
+      (if (.devices // []) | length > 0 then "\($s): devices" else empty end),
+      (if (.device_cgroup_rules // []) | length > 0 then "\($s): device_cgroup_rules" else empty end),
+      (if (.gpus // null) != null then "\($s): gpus" else empty end),
+      (if ([.deploy.resources.reservations.devices // [] | .[]] | length) > 0 then "\($s): deploy devices" else empty end),
+      (if (.network_mode // "") | forbidden_mode then "\($s): network_mode \(.network_mode)" else empty end),
+      (if (.pid // "") | forbidden_mode then "\($s): pid \(.pid)" else empty end),
+      (if (.ipc // "") | forbidden_mode then "\($s): ipc \(.ipc)" else empty end),
+      (if (.uts // "") == "host" then "\($s): uts host" else empty end),
+      (if (.userns_mode // "") == "host" then "\($s): userns_mode host" else empty end),
+      (if (.cgroup // "") == "host" then "\($s): cgroup host" else empty end),
+      (if (.cgroup_parent // "") != "" then "\($s): cgroup_parent" else empty end),
+      (if (.runtime // "") != "" then "\($s): runtime" else empty end),
+      (if (.sysctls // {}) | length > 0 then "\($s): sysctls" else empty end),
+      (if (.security_opt // []) | map(ascii_downcase | test("unconfined|disable")) | any then "\($s): security_opt" else empty end),
+      (if .build != null then "\($s): build" else empty end),
+      (if (.pull_policy // "") == "build" then "\($s): pull_policy build" else empty end),
+      (if .provider != null then "\($s): provider" else empty end),
+      (if (.image // "") == "" then "\($s): no image" else empty end),
+      (if (.container_name // "") != "" then "\($s): container_name" else empty end),
+      (if (.volumes_from // []) | length > 0 then "\($s): volumes_from" else empty end),
+      (if (.external_links // []) | length > 0 then "\($s): external_links" else empty end),
+      (if ((.post_start // []) + (.pre_stop // [])) | map(.privileged == true) | any then "\($s): privileged hook" else empty end),
+      (if (.ports // []) | length > 0 then "\($s): ports" else empty end),
+      (.volumes // [] | .[] |
+        if .type == "bind" then
+          (if (.source | under($data)) then empty else "\($s): bind mount \(.source)" end)
+        elif .type == "tmpfs" then empty
+        else "\($s): \(.type) volume" end)
+    ),
+    (.volumes // {} | keys[] | "volume \(.)"),
+    (.networks // {} | to_entries[] |
+      (if .value.external == true then "network \(.key): external" else empty end),
+      (if ((.value.driver // "bridge") != "bridge") then "network \(.key): driver \(.value.driver)" else empty end)),
+    ((.secrets // {}), (.configs // {}) | to_entries[] |
+      (if .value.external == true then "\(.key): external" else empty end),
+      (if (.value.file // null) != null and ((.value.file | under($dir)) | not) then "\(.key): file \(.value.file)" else empty end))
+  ' "$1"
+}
+
+# Bind mounts whose real path leaves <data>, e.g. through a symbolic link
+# a container wrote into its data. One per line.
+# Usage: owp_app_bind_escapes <resolved json> <data dir>
+owp_app_bind_escapes() {
+  local source real
+  while IFS= read -r source; do
+    [[ -n "$source" ]] || continue
+    real="$(realpath -m -- "$source")"
+    [[ "$real" == "$2" || "$real" == "$2"/* ]] || printf '%s\n' "$source"
+  done < <("$OWP_JQ" -r '.services // {} | .[] | .volumes // [] | .[] | select(.type == "bind") | .source' "$1")
+}

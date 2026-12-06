@@ -1,0 +1,18 @@
+{
+  "name": "owpanel-pocket-id",
+  "services": {
+    "pocket-id": {
+      "image": "ghcr.io/pocket-id/pocket-id:v1",
+      "environment": {"APP_URL": "https://id.example.de", "TRUST_PROXY": "true"},
+      "volumes": [
+        {"type": "bind", "source": "/srv/owpanel/apps/pocket-id/data", "target": "/app/data", "bind": {"create_host_path": true}},
+        {"type": "tmpfs", "target": "/tmp"}
+      ],
+      "networks": {"default": null},
+      "security_opt": ["no-new-privileges:true"],
+      "restart": "unless-stopped"
+    }
+  },
+  "networks": {"default": {"name": "owpanel-pocket-id_default"}},
+  "secrets": {"key": {"name": "owpanel-pocket-id_key", "file": "/srv/owpanel/apps/pocket-id/data/key.txt"}}
+}

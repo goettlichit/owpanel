@@ -2,6 +2,7 @@
 
 namespace App\Servers;
 
+use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\Site;
 use App\Notify\Events;
@@ -99,8 +100,10 @@ class MaintenanceCheck
         }
 
         // An application server has no websites or certificates (E-219);
-        // its apps are compared once they exist.
+        // the state of its apps is read instead (E-223).
         if ($server->application()) {
+            $this->readApps($server);
+
             return;
         }
 
@@ -319,5 +322,40 @@ class MaintenanceCheck
             'renewal' => ($certificate['renewal'] ?? false) === true,
             'domains' => array_values(array_filter($domains, fn ($domain) => is_string($domain) && Domain::isValid($domain))),
         ];
+    }
+
+    /**
+     * Reads the state of all apps of an application server (app-status).
+     */
+    private function readApps(Server $server): void
+    {
+        if (! DockerApp::where('server_id', $server->getKey())->exists()) {
+            return;
+        }
+        $answer = $this->call($server, ScriptCall::appStatus());
+        if (! is_array($answer) || ! is_array($answer['apps'] ?? null)) {
+            return;
+        }
+        $reported = [];
+        foreach ($answer['apps'] as $entry) {
+            if (is_array($entry) && is_string($entry['name'] ?? null)) {
+                $reported[$entry['name']] = $entry;
+            }
+        }
+        DockerApp::where('server_id', $server->getKey())
+            ->whereIn('status', [DockerApp::STATUS_RUNNING, DockerApp::STATUS_STOPPED, DockerApp::STATUS_FAILED])
+            ->get()
+            ->each(function (DockerApp $app) use ($reported): void {
+                $services = DockerApp::parseServices($reported[$app->name]['services'] ?? null);
+                if ($services === null || ! isset($reported[$app->name])) {
+                    return;
+                }
+                $app->forceFill([
+                    'services' => $services,
+                    'checked_at' => now(),
+                    // A failed task keeps its message until the next action.
+                    'status' => $app->status === DockerApp::STATUS_FAILED && $services === [] ? DockerApp::STATUS_FAILED : DockerApp::statusOf($services),
+                ])->save();
+            });
     }
 }

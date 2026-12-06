@@ -1,0 +1,261 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ServerScript;
+use App\Enums\TaskStatus;
+use App\Models\AuditLog;
+use App\Models\DockerApp;
+use App\Models\Server;
+use App\Models\ServerTask;
+use App\Models\User;
+use App\Servers\MaintenanceCheck;
+use App\Servers\ScriptCall;
+use App\Servers\ScriptRunner;
+use App\Servers\ServerRemoval;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Tests\Fakes\ScriptedRunner;
+use Tests\TestCase;
+
+/**
+ * Docker apps on application servers (E-222, E-223): only administrators,
+ * secrets encrypted and on stdin only, the state follows the scripts.
+ */
+class DockerAppTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const COMPOSE = "services:\n  pocket-id:\n    image: ghcr.io/pocket-id/pocket-id:v1\n    volumes:\n      - ./data:/app/data\n    environment:\n      APP_URL: \${APP_URL}\n";
+
+    private const SERVICES = [['service' => 'pocket-id', 'state' => 'running', 'health' => 'healthy', 'image' => 'ghcr.io/pocket-id/pocket-id:v1', 'exit_code' => 0]];
+
+    private Server $server;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Server::factory()->panel()->create(['name' => 'gw01', 'checked_at' => now(), 'last_seen_at' => now()]);
+        $this->server = Server::factory()->application()->create(['name' => 'app1', 'checked_at' => now(), 'last_seen_at' => now()]);
+    }
+
+    private function admin(): User
+    {
+        return User::factory()->admin()->withTwoFactor()->create();
+    }
+
+    private function runner(array $answers = []): ScriptedRunner
+    {
+        $runner = new ScriptedRunner($answers);
+        $this->app->instance(ScriptRunner::class, $runner);
+
+        return $runner;
+    }
+
+    public function test_an_administrator_adds_an_app_whose_secrets_go_on_stdin_only(): void
+    {
+        $runner = $this->runner(['app-deploy' => ['name' => 'pocket-id', 'services' => self::SERVICES]]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/apps')->assertOk()->assertSee(route('apps.create'));
+        $this->actingAs($admin)->get('/apps/create')->assertOk()->assertSee('app1');
+        $this->actingAs($admin)->post('/apps', [
+            'name' => 'pocket-id',
+            'server' => $this->server->id,
+            'compose' => str_replace("\n", "\r\n", self::COMPOSE),
+            'env' => "APP_URL=https://id.example.de\r\nENCRYPTION_KEY=very-secret\r\n",
+        ])->assertSessionHasNoErrors();
+
+        $app = DockerApp::sole();
+        $this->assertSame(self::COMPOSE, $app->compose);
+        $this->assertSame("APP_URL=https://id.example.de\nENCRYPTION_KEY=very-secret\n", $app->env);
+        // Encrypted in the database.
+        $stored = (string) DB::table('apps')->where('id', $app->id)->value('env');
+        $this->assertStringNotContainsString('very-secret', $stored);
+        $this->assertSame($app->env, Crypt::decryptString($stored));
+
+        $task = ServerTask::where('app_id', $app->id)->sole();
+        $this->assertSame(ServerScript::AppDeploy, $task->script);
+        $this->assertSame(['--name', 'pocket-id'], $task->arguments);
+        $this->assertSame(['app-deploy'], $runner->scripts());
+        $this->assertSame(['compose' => self::COMPOSE, 'env' => $app->env], json_decode((string) $runner->calls[0]->stdin, true));
+        $this->assertStringNotContainsString('very-secret', (string) $task->fresh()->output);
+        $this->assertStringNotContainsString('very-secret', json_encode(AuditLog::all()->toArray()));
+
+        $app->refresh();
+        $this->assertSame(DockerApp::STATUS_RUNNING, $app->status);
+        $this->assertSame(self::SERVICES, $app->services);
+        $this->actingAs($admin)->get("/apps/{$app->id}")->assertOk()
+            ->assertSee('pocket-id')->assertSee(__('apps.statuses.running'))->assertSee('healthy')
+            ->assertSee(trans_choice('apps.env.count', 2, ['count' => 2]))->assertDontSee('very-secret');
+        $this->actingAs($admin)->get('/apps')->assertOk()->assertSee(__('apps.show.running', ['running' => 1, 'total' => 1]));
+    }
+
+    public function test_customers_reach_no_apps(): void
+    {
+        $this->runner();
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id]);
+        $customer = User::factory()->create();
+
+        $this->actingAs($customer)->get('/apps')->assertForbidden();
+        $this->actingAs($customer)->get('/apps/create')->assertForbidden();
+        $this->actingAs($customer)->get("/apps/{$app->id}")->assertForbidden();
+        $this->actingAs($customer)->get("/apps/{$app->id}/env")->assertForbidden();
+        $this->actingAs($customer)->get("/apps/{$app->id}/logs")->assertForbidden();
+        $this->actingAs($customer)->post("/apps/{$app->id}/action", ['action' => 'stop'])->assertForbidden();
+        $this->actingAs($customer)->delete("/apps/{$app->id}", ['confirm' => $app->name])->assertForbidden();
+        $this->actingAs($customer)->post('/apps', ['name' => 'x1', 'server' => $this->server->id, 'compose' => self::COMPOSE])->assertForbidden();
+        $this->assertSame(0, ServerTask::count());
+    }
+
+    public function test_names_servers_and_variables_are_checked(): void
+    {
+        $this->runner();
+        $web = Server::factory()->create(['name' => 'web2']);
+        DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'taken']);
+        $admin = $this->admin();
+
+        foreach (['Pocket', 'a', '-app', 'app-', 'a--b', 'a_b', '../x', 'taken', str_repeat('a', 33)] as $name) {
+            $this->actingAs($admin)->post('/apps', ['name' => $name, 'server' => $this->server->id, 'compose' => self::COMPOSE])->assertSessionHasErrors('name');
+        }
+        $this->actingAs($admin)->post('/apps', ['name' => 'ok1', 'server' => $web->id, 'compose' => self::COMPOSE])->assertSessionHasErrors('server');
+        $this->actingAs($admin)->post('/apps', ['name' => 'ok1', 'server' => $this->server->id, 'compose' => ''])->assertSessionHasErrors('compose');
+        $this->actingAs($admin)->post('/apps', ['name' => 'ok1', 'server' => $this->server->id, 'compose' => self::COMPOSE, 'env' => "GOOD=1\nnot a variable"])->assertSessionHasErrors('env');
+        $this->assertSame(1, DockerApp::count());
+        $this->assertSame(0, ServerTask::count());
+    }
+
+    public function test_a_failed_deploy_shows_the_error(): void
+    {
+        $this->runner();
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'broken']);
+
+        $this->actingAs($this->admin())->put("/apps/{$app->id}/compose", ['compose' => self::COMPOSE])->assertRedirect(route('apps.show', $app));
+
+        $app->refresh();
+        $this->assertSame(DockerApp::STATUS_FAILED, $app->status);
+        $this->assertSame('test_failed', $app->error);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.compose_changed']);
+    }
+
+    public function test_the_actions_run_one_at_a_time(): void
+    {
+        $runner = $this->runner([
+            'app-control' => ['name' => 'web', 'services' => [['service' => 'web', 'state' => 'exited', 'health' => '', 'image' => 'nginx:alpine', 'exit_code' => 0]]],
+            'app-status' => ['apps' => [['name' => 'web', 'installed' => true, 'services' => self::SERVICES]], 'foreign' => []],
+        ]);
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'web']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post("/apps/{$app->id}/action", ['action' => 'stop'])->assertSessionHas('status', __('apps.toast.stop'));
+        $this->assertSame(['--name', 'web', '--action', 'stop'], $runner->calls[0]->arguments);
+        $this->assertSame(DockerApp::STATUS_STOPPED, $app->fresh()->status);
+
+        $this->actingAs($admin)->post("/apps/{$app->id}/action", ['action' => 'refresh']);
+        $this->assertSame(['--name', 'web'], $runner->calls[1]->arguments);
+        $this->assertSame(DockerApp::STATUS_RUNNING, $app->fresh()->status);
+
+        $this->actingAs($admin)->post("/apps/{$app->id}/action", ['action' => 'kill'])->assertSessionHasErrors('action');
+
+        // While a task is open, nothing else starts.
+        ServerTask::start($this->server, ScriptCall::appStatus('web'), $admin, app: $app)
+            ->forceFill(['status' => TaskStatus::Running, 'started_at' => now()])->save();
+        $count = ServerTask::count();
+        $this->actingAs($admin)->post("/apps/{$app->id}/action", ['action' => 'restart'])->assertSessionHas('error', __('apps.busy'));
+        $this->assertSame($count, ServerTask::count());
+    }
+
+    public function test_showing_the_variables_is_logged_and_changing_them_deploys(): void
+    {
+        $runner = $this->runner(['app-deploy' => ['name' => 'web', 'services' => self::SERVICES]]);
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'web', 'env' => "SECRET=one\n"]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get("/apps/{$app->id}")->assertOk()->assertDontSee('SECRET=one');
+        $this->actingAs($admin)->get("/apps/{$app->id}/env")->assertOk()->assertSee('SECRET=one');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.env_viewed']);
+
+        $this->actingAs($admin)->put("/apps/{$app->id}/env", ['env' => "SECRET=two\n"])->assertRedirect(route('apps.show', $app));
+        $this->assertSame("SECRET=two\n", $app->fresh()->env);
+        $this->assertSame(['compose' => $app->compose, 'env' => "SECRET=two\n"], json_decode((string) $runner->calls[0]->stdin, true));
+        $this->assertStringNotContainsString('two', json_encode(AuditLog::where('action', 'app.env_changed')->sole()->context));
+    }
+
+    public function test_removing_an_app_deletes_it_when_the_server_is_done(): void
+    {
+        $runner = $this->runner(['app-control' => ['name' => 'web', 'removed' => true, 'kept_data' => true]]);
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'web']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->delete("/apps/{$app->id}", ['confirm' => 'wrong'])->assertSessionHasErrors('confirm');
+        $this->assertSame([], $runner->scripts());
+
+        $this->actingAs($admin)->delete("/apps/{$app->id}", ['confirm' => 'web', 'keep_data' => '1'])->assertRedirect(route('apps.show', $app));
+        $this->assertSame(['--name', 'web', '--action', 'remove', '--keep-data'], $runner->calls[0]->arguments);
+        $this->assertNull(DockerApp::find($app->id));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.removed']);
+        $this->actingAs($admin)->get("/apps/{$app->id}")->assertNotFound();
+    }
+
+    public function test_app_scripts_run_on_application_servers_only(): void
+    {
+        $runner = $this->runner(['app-status' => ['apps' => [], 'foreign' => []]]);
+        $web = Server::factory()->create(['name' => 'web2']);
+
+        $task = ServerTask::start($web, ScriptCall::appStatus(), $this->admin());
+        $this->assertSame(TaskStatus::Failed, $task->fresh()->status);
+        $this->assertSame('not_an_application_server', $task->fresh()->error);
+        $this->assertSame([], $runner->scripts());
+    }
+
+    public function test_the_maintenance_check_reads_the_state_of_the_apps(): void
+    {
+        $runner = $this->runner([
+            'server-updates' => ['pending' => 0, 'security' => 0, 'packages' => [], 'runs' => []],
+            'app-status' => ['apps' => [['name' => 'web', 'installed' => true, 'services' => [['service' => 'web', 'state' => 'exited', 'health' => '', 'image' => 'nginx:alpine', 'exit_code' => 137]]]], 'foreign' => []],
+        ]);
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'web']);
+
+        app(MaintenanceCheck::class)->run($this->server);
+
+        $this->assertSame(['server-updates', 'app-status'], $runner->scripts());
+        $app->refresh();
+        $this->assertSame(DockerApp::STATUS_STOPPED, $app->status);
+        $this->assertSame(137, $app->services[0]['exit_code']);
+    }
+
+    public function test_the_logs_page_names_the_services(): void
+    {
+        $this->runner();
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'web', 'services' => [
+            ['service' => 'web', 'state' => 'running', 'health' => '', 'image' => 'nginx:alpine', 'exit_code' => 0],
+            ['service' => 'db', 'state' => 'running', 'health' => '', 'image' => 'postgres:17', 'exit_code' => 0],
+        ]]);
+
+        $this->actingAs($this->admin())->get("/apps/{$app->id}/logs?log=db&lines=500")->assertOk()
+            ->assertSee(__('apps.logs.all'))->assertSee(route('apps.logs', [$app, 'log' => 'web', 'lines' => 500]));
+    }
+
+    public function test_a_server_with_apps_cannot_be_removed(): void
+    {
+        $this->runner();
+        DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'web']);
+
+        $this->assertSame('apps', ServerRemoval::refusal($this->server));
+        $this->actingAs($this->admin())->get("/servers/{$this->server->id}")->assertOk()->assertSee(__('servers.remove.refused.apps'));
+    }
+
+    public function test_script_calls_check_their_arguments(): void
+    {
+        $this->assertSame(['--name', 'pocket-id', '--service', 'db', '--lines', '200'], ScriptCall::appLogs('pocket-id', 'db', 200)->arguments);
+        foreach ([fn () => ScriptCall::appDeploy('../x'), fn () => ScriptCall::appControl('web', 'kill'), fn () => ScriptCall::appControl('web', 'stop', true), fn () => ScriptCall::appLogs('web', 'a b', 10)] as $call) {
+            try {
+                $call();
+                $this->fail('accepted');
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+}

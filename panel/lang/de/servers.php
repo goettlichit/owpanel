@@ -83,6 +83,7 @@ return [
             'running' => 'Der Server wird gerade entfernt.',
             'sites' => 'Auf diesem Server liegen noch Webseiten, oder eine Webseite zieht auf ihn oder von ihm um. Ziehe sie zuerst um oder lösche sie.',
             'databases' => 'Auf diesem Server liegen noch Datenbanken. Lösche sie zuerst.',
+            'apps' => 'Auf diesem Server liegen noch Apps. Entferne sie zuerst unter Apps.',
             'busy' => 'Auf diesem Server laufen oder warten noch Aufgaben. Warte, bis sie fertig sind.',
         ],
     ],

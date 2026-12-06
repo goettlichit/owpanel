@@ -83,6 +83,7 @@ return [
             'running' => 'The server is being removed.',
             'sites' => 'Websites are still on this server, or a website moves to or from it. Move or delete them first.',
             'databases' => 'Databases are still on this server. Delete them first.',
+            'apps' => 'This server still holds apps. Remove them under Apps first.',
             'busy' => 'Tasks are still running or waiting on this server. Wait until they are done.',
         ],
     ],

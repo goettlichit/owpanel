@@ -6,6 +6,7 @@ use App\Enums\ServerScript;
 use App\Gateway\SiteAddresses;
 use App\Models\CronJob;
 use App\Models\Database;
+use App\Models\DockerApp;
 use App\Models\SftpKey;
 use App\Models\Site;
 use App\Sites\Domain;
@@ -888,6 +889,63 @@ final readonly class ScriptCall
         }
 
         return true;
+    }
+
+    /**
+     * Installs or changes a Docker app and starts it (server/bin/app-deploy,
+     * E-222). The Compose file and the variables follow on stdin when the
+     * task runs (ServerTask::call), never as arguments.
+     */
+    public static function appDeploy(string $name): self
+    {
+        self::assertAppName($name);
+
+        return new self(ServerScript::AppDeploy, ['--name', $name]);
+    }
+
+    /**
+     * Starts, stops, restarts or removes a Docker app (server/bin/app-control).
+     */
+    public static function appControl(string $name, string $action, bool $keepData = false): self
+    {
+        self::assertAppName($name);
+        if (! in_array($action, ['start', 'stop', 'restart', 'remove'], true) || ($keepData && $action !== 'remove')) {
+            throw new InvalidArgumentException('Invalid app action.');
+        }
+
+        return new self(ServerScript::AppControl, ['--name', $name, '--action', $action, ...($keepData ? ['--keep-data'] : [])]);
+    }
+
+    /**
+     * The state of one app or of all apps of a server (server/bin/app-status).
+     */
+    public static function appStatus(?string $name = null): self
+    {
+        if ($name !== null) {
+            self::assertAppName($name);
+        }
+
+        return new self(ServerScript::AppStatus, $name === null ? [] : ['--name', $name]);
+    }
+
+    /**
+     * The end of the logs of an app, of one service or all (server/bin/app-logs).
+     */
+    public static function appLogs(string $name, ?string $service, int $lines): self
+    {
+        self::assertAppName($name);
+        if (($service !== null && ! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/', $service)) || $lines < 1 || $lines > 1000) {
+            throw new InvalidArgumentException('Invalid service or number of lines.');
+        }
+
+        return new self(ServerScript::AppLogs, ['--name', $name, ...($service !== null ? ['--service', $service] : []), '--lines', (string) $lines]);
+    }
+
+    private static function assertAppName(string $name): void
+    {
+        if (! preg_match(DockerApp::NAME_PATTERN, $name)) {
+            throw new InvalidArgumentException('Invalid app name.');
+        }
     }
 
     private static function assertSitePath(string $path): void

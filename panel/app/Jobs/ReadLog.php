@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\Site;
 use App\Servers\LiveAnswers;
@@ -28,6 +29,12 @@ class ReadLog implements ShouldBeEncrypted, ShouldQueue
     public const SITE = 'site';
 
     public const SERVER = 'server';
+
+    /** The logs of a Docker app (app-logs, E-223); the log is a service. */
+    public const APP = 'app';
+
+    /** All services of an app. */
+    public const ALL_SERVICES = '';
 
     public int $tries = 1;
 
@@ -58,7 +65,14 @@ class ReadLog implements ShouldBeEncrypted, ShouldQueue
      */
     private function read(ScriptRunner $runner): array
     {
-        if ($this->target === self::SITE) {
+        if ($this->target === self::APP) {
+            $app = DockerApp::with('server')->find($this->targetId);
+            if ($app === null) {
+                return ['error' => 'app_not_found'];
+            }
+            $server = $app->server;
+            $call = ScriptCall::appLogs($app->name, $this->log === self::ALL_SERVICES ? null : $this->log, $this->lines);
+        } elseif ($this->target === self::SITE) {
             $site = Site::with('server')->find($this->targetId);
             if ($site === null) {
                 return ['error' => 'site_not_found'];

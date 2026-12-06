@@ -1,0 +1,230 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Jobs\ReadLog;
+use App\Models\DockerApp;
+use App\Models\Server;
+use App\Models\ServerTask;
+use App\Servers\ScriptCall;
+use App\Support\Audit;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * Docker apps on application servers (E-219, E-222), for administrators:
+ * paste a Compose file and its variables, start, stop, look at the state
+ * and the logs, remove. What an app may use is checked by app-deploy on the
+ * server (docs/SICHERHEIT.md "Docker-Apps"); its reasons stand in the log
+ * of the task.
+ */
+class DockerAppController extends Controller
+{
+    private const ACTIONS = ['start', 'stop', 'restart'];
+
+    public function index(): View
+    {
+        Gate::authorize('viewAny', DockerApp::class);
+
+        return view('apps.index', [
+            'apps' => DockerApp::with('server')->orderBy('name')->get(),
+            'servers' => $this->servers()->count(),
+        ]);
+    }
+
+    public function create(): View
+    {
+        Gate::authorize('create', DockerApp::class);
+
+        return view('apps.create', ['servers' => $this->servers()->get()]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        Gate::authorize('create', DockerApp::class);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:32', 'regex:'.DockerApp::NAME_PATTERN, Rule::unique('apps', 'name')],
+            'server' => ['required', 'string', Rule::exists('servers', 'id')->where('mode', Server::MODE_APPLICATION)],
+            ...$this->fileRules(),
+        ]);
+
+        $app = new DockerApp;
+        $app->forceFill([
+            'name' => $data['name'],
+            'server_id' => $data['server'],
+            'compose' => $this->normalize($data['compose']),
+            'env' => $this->normalize($data['env'] ?? ''),
+            'status' => DockerApp::STATUS_DEPLOYING,
+        ])->save();
+
+        Audit::record('app.created', $app, ['name' => $app->name, 'server' => $app->server_id], $request->user());
+        ServerTask::start($app->server, ScriptCall::appDeploy($app->name), $request->user(), app: $app);
+
+        return redirect()->route('apps.show', $app)->with('status', __('apps.toast.created', ['name' => $app->name]));
+    }
+
+    public function show(DockerApp $app): View
+    {
+        Gate::authorize('view', $app);
+
+        return view('apps.show', [
+            'dockerApp' => $app->load('server'),
+            'busy' => $app->busy(),
+            'lastTask' => $app->tasks()->latest()->first(),
+        ]);
+    }
+
+    /**
+     * The Compose file: saved and set up again at once.
+     */
+    public function update(Request $request, DockerApp $app): RedirectResponse
+    {
+        Gate::authorize('update', $app);
+        if ($app->busy()) {
+            return back()->with('error', __('apps.busy'));
+        }
+        $data = $request->validate(['compose' => $this->fileRules()['compose']]);
+
+        $app->forceFill(['compose' => $this->normalize($data['compose']), 'status' => DockerApp::STATUS_DEPLOYING])->save();
+        Audit::record('app.compose_changed', $app, ['name' => $app->name], $request->user());
+        ServerTask::start($app->server, ScriptCall::appDeploy($app->name), $request->user(), app: $app);
+
+        return redirect()->route('apps.show', $app)->with('status', __('apps.toast.deploying'));
+    }
+
+    /**
+     * The variables, shown only here and on request (E-222).
+     */
+    public function env(Request $request, DockerApp $app): View
+    {
+        Gate::authorize('viewSecrets', $app);
+        Audit::record('app.env_viewed', $app, ['name' => $app->name], $request->user());
+
+        return view('apps.env', ['dockerApp' => $app]);
+    }
+
+    public function updateEnv(Request $request, DockerApp $app): RedirectResponse
+    {
+        Gate::authorize('update', $app);
+        if ($app->busy()) {
+            return back()->with('error', __('apps.busy'));
+        }
+        $data = $request->validate(['env' => $this->fileRules()['env']]);
+
+        $app->forceFill(['env' => $this->normalize($data['env'] ?? ''), 'status' => DockerApp::STATUS_DEPLOYING])->save();
+        // Without the values.
+        Audit::record('app.env_changed', $app, ['name' => $app->name], $request->user());
+        ServerTask::start($app->server, ScriptCall::appDeploy($app->name), $request->user(), app: $app);
+
+        return redirect()->route('apps.show', $app)->with('status', __('apps.toast.deploying'));
+    }
+
+    /**
+     * Start, stop, restart, or read the state again.
+     */
+    public function action(Request $request, DockerApp $app): RedirectResponse
+    {
+        Gate::authorize('update', $app);
+        $action = $request->validate(['action' => ['required', Rule::in([...self::ACTIONS, 'refresh', 'deploy'])]])['action'];
+        if ($app->busy()) {
+            return back()->with('error', __('apps.busy'));
+        }
+
+        $call = match ($action) {
+            'refresh' => ScriptCall::appStatus($app->name),
+            'deploy' => ScriptCall::appDeploy($app->name),
+            default => ScriptCall::appControl($app->name, $action),
+        };
+        if ($action === 'deploy') {
+            $app->forceFill(['status' => DockerApp::STATUS_DEPLOYING])->save();
+        }
+        if ($action !== 'refresh') {
+            Audit::record('app.'.$action, $app, ['name' => $app->name], $request->user());
+        }
+        ServerTask::start($app->server, $call, $request->user(), app: $app);
+
+        return redirect()->route('apps.show', $app)->with('status', __('apps.toast.'.$action));
+    }
+
+    /**
+     * Removes the app with its containers; with "keep data" its directory
+     * stays on the server.
+     */
+    public function destroy(Request $request, DockerApp $app): RedirectResponse
+    {
+        Gate::authorize('delete', $app);
+        $data = $request->validate([
+            'confirm' => ['required', 'string', Rule::in([$app->name])],
+            'keep_data' => ['nullable', 'boolean'],
+        ], ['confirm.in' => __('apps.remove.mismatch')]);
+        if ($app->busy()) {
+            return back()->with('error', __('apps.busy'));
+        }
+
+        $keep = (bool) ($data['keep_data'] ?? false);
+        $app->forceFill(['status' => DockerApp::STATUS_REMOVING])->save();
+        Audit::record('app.removed', $app, ['name' => $app->name, 'kept_data' => $keep], $request->user());
+        ServerTask::start($app->server, ScriptCall::appControl($app->name, 'remove', $keep), $request->user(), app: $app);
+
+        return redirect()->route('apps.show', $app)->with('status', __('apps.toast.removing'));
+    }
+
+    public function logs(Request $request, DockerApp $app): View
+    {
+        Gate::authorize('view', $app);
+        $services = array_column(is_array($app->services) ? $app->services : [], 'service');
+        $service = $request->query('log');
+        $service = is_string($service) && in_array($service, $services, true) ? $service : ReadLog::ALL_SERVICES;
+        $lines = (int) $request->query('lines', 200);
+
+        return view('apps.logs', [
+            'dockerApp' => $app,
+            'services' => $services,
+            'service' => $service,
+            'lines' => in_array($lines, [100, 200, 500, 1000], true) ? $lines : 200,
+        ]);
+    }
+
+    /**
+     * The application servers (E-219).
+     *
+     * @return Builder<Server>
+     */
+    private function servers(): Builder
+    {
+        return Server::where('mode', Server::MODE_APPLICATION)->orderBy('name');
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    private function fileRules(): array
+    {
+        return [
+            'compose' => ['required', 'string', 'max:'.DockerApp::MAX_COMPOSE_BYTES, 'not_regex:/\x00/'],
+            'env' => ['nullable', 'string', 'max:'.DockerApp::MAX_ENV_BYTES, function (string $attribute, mixed $value, Closure $fail): void {
+                foreach (preg_split('/\R/', (string) $value) ?: [] as $line) {
+                    if (! preg_match(DockerApp::ENV_LINE_PATTERN, $line)) {
+                        $fail(__('apps.env.invalid', ['line' => mb_strimwidth($line, 0, 40, '…')]));
+
+                        return;
+                    }
+                }
+            }],
+        ];
+    }
+
+    /**
+     * Line ends as on Linux; text areas send CR LF.
+     */
+    private function normalize(string $text): string
+    {
+        return rtrim(str_replace(["\r\n", "\r"], "\n", $text))."\n";
+    }
+}

@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Starts, stops, restarts or removes an installed Docker app (E-222, E-223).
+# Repeatable.
+#
+#   app-control --name <name> --action start|stop|restart
+#   app-control --name <name> --action remove [--keep-data]
+#
+# remove takes the containers, networks and anonymous volumes down and
+# deletes the app's directory; with --keep-data the directory stays, so the
+# data can be fetched or the app set up again. Images stay; Docker removes
+# unused ones itself only when asked (docker image prune).
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+usage() {
+  owp_die "invalid_arguments" "usage: app-control --name <name> --action start|stop|restart|remove [--keep-data]"
+}
+
+main() {
+  local name="" action="" keep=0 dir
+  owp_init "app-control"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name | --action)
+        [[ $# -ge 2 ]] || usage
+        if [[ "$1" == --name ]]; then name="$2"; else action="$2"; fi
+        shift 2
+        ;;
+      --keep-data) keep=1; shift ;;
+      *) usage ;;
+    esac
+  done
+  owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
+  [[ "$action" =~ ^(start|stop|restart|remove)$ ]] || usage
+  [[ "$keep" -eq 0 || "$action" == remove ]] || usage
+  owp_require_application
+  owp_require_root
+  owp_check_os
+  command -v "$OWP_DOCKER" >/dev/null 2>&1 || owp_die "docker_missing" "Docker is not installed; run server-provision"
+  owp_app_lock "$name" 30
+  dir="$(owp_app_dir "$name")"
+
+  if [[ "$action" == remove ]]; then
+    if [[ -f "${dir}/compose.resolved.json" ]]; then
+      owp_app_compose "$name" down --remove-orphans --volumes --timeout 30 \
+        || owp_die "app_stop_failed" "the app did not stop"
+    fi
+    if [[ "$keep" -eq 0 && -d "$dir" ]]; then
+      rm -rf --one-file-system -- "$dir"
+      owp_log "directory of ${name} removed"
+    fi
+    owp_result_ok "\"name\":\"${name}\",\"removed\":true,\"kept_data\":$([[ "$keep" -eq 1 ]] && echo true || echo false)"
+    return 0
+  fi
+
+  [[ -f "${dir}/compose.resolved.json" ]] || owp_die "app_not_found" "app ${name} is not installed"
+  case "$action" in
+    start) owp_app_compose "$name" up --detach --remove-orphans --quiet-pull || owp_die "app_start_failed" "the app did not start" ;;
+    stop) owp_app_compose "$name" stop --timeout 30 || owp_die "app_stop_failed" "the app did not stop" ;;
+    restart) owp_app_compose "$name" restart --timeout 30 || owp_die "app_start_failed" "the app did not restart" ;;
+  esac
+  owp_result_ok "\"name\":\"${name}\",\"services\":$(owp_app_services_json "$name")"
+}
+
+main "$@"

@@ -37,6 +37,10 @@
                 @can('viewAny', \App\Models\Server::class)
                     <x-main-nav-link route="servers.index" active="servers.*" icon="server">{{ __('ui.nav.servers') }}</x-main-nav-link>
                 @endcan
+                {{-- Docker apps (E-222), for administrators. --}}
+                @can('viewAny', \App\Models\DockerApp::class)
+                    <x-main-nav-link route="apps.index" active="apps.*" icon="brand-docker">{{ __('ui.nav.apps') }}</x-main-nav-link>
+                @endcan
                 @can('viewAny', \App\Models\ServerTask::class)
                 @endcan
                 @can('viewAny', \App\Models\AuditLog::class)

@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Installs or changes a Docker app on an application server and starts it
+# (E-222, E-225). Repeatable: the same input gives the same app.
+#
+#   app-deploy --name <name>      reads {"compose":"…","env":"…"} on stdin
+#
+# Compose file and variables (owpanel.env) come from the panel on stdin only.
+# Docker Compose reads them first as nobody with a clean environment, so
+# paths in them cannot read files of root; its result is checked
+# (owp_app_violations) and is the only file the app runs from. If the app
+# does not start with the new files, the previous ones come back.
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+readonly MAX_INPUT_BYTES=262144
+readonly FILES=(compose.yaml owpanel.env compose.resolved.json)
+
+usage() {
+  owp_die "invalid_arguments" "usage: app-deploy --name <name> (input on stdin)"
+}
+
+# Splits the input into compose.yaml and owpanel.env in <dir>.
+# Usage: read_input <input file> <dir>
+read_input() {
+  local input="$1" dir="$2"
+  "$OWP_JQ" -e 'type == "object" and (.compose | type == "string") and (.env | type == "string")
+      and (.compose | length > 0)' "$input" >/dev/null 2>&1 \
+    || owp_die "invalid_input" "the input is not {\"compose\":…,\"env\":…}"
+  "$OWP_JQ" -j '.compose' "$input" >"${dir}/compose.yaml"
+  "$OWP_JQ" -j '.env' "$input" >"${dir}/owpanel.env"
+  printf '\n' >>"${dir}/owpanel.env"
+  # Only NAME=value lines, comments and empty lines.
+  if grep -vqE '^([A-Za-z_][A-Za-z0-9_]{0,127}=.*|[[:space:]]*#.*|[[:space:]]*)$' "${dir}/owpanel.env"; then
+    owp_die "invalid_env" "every variable is one line NAME=value"
+  fi
+}
+
+# Docker Compose reads the pasted file as nobody, from a copy only nobody
+# and root can read, with the app's directory as project directory, which
+# nobody cannot read. Writes the resolved file.
+# Usage: resolve <stage> <name> <output>
+resolve() {
+  local stage="$1" name="$2" output="$3"
+  chown -R "$OWP_COMPOSE_READER" "$stage"
+  if ! runuser -u "$OWP_COMPOSE_READER" -- env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/nonexistent DOCKER_CONFIG=/nonexistent \
+    "$OWP_DOCKER" compose --project-name "$(owp_app_project "$name")" --project-directory "$(owp_app_dir "$name")" \
+    --file "${stage}/compose.yaml" --env-file "${stage}/owpanel.env" \
+    config --format json >"${stage}/resolved.json" 2>"${stage}/resolve.err"; then
+    # Docker's own message, without the paths of the stage.
+    sed -e "s#${stage}/##g" "${stage}/resolve.err" | head -n 20 >&2
+    owp_die "compose_invalid" "Docker Compose could not read the file"
+  fi
+  chown -R root:root "$stage"
+  install -o root -g root -m 0600 "${stage}/resolved.json" "$output"
+}
+
+# Puts the files of <from> in place of those of the app.
+# Usage: install_files <from> <dir>
+install_files() {
+  local from="$1" dir="$2" file
+  for file in "${FILES[@]}"; do
+    if [[ -f "${from}/${file}" ]]; then
+      install -o root -g root -m 0600 "${from}/${file}" "${dir}/${file}"
+    else
+      rm -f -- "${dir:?}/${file}"
+    fi
+  done
+}
+
+main() {
+  local name="" dir data stage previous violations escapes
+  owp_init "app-deploy"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name)
+        [[ $# -ge 2 ]] || usage
+        name="$2"
+        shift 2
+        ;;
+      *) usage ;;
+    esac
+  done
+  owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
+  owp_require_application
+  owp_require_root
+  owp_check_os
+  command -v "$OWP_DOCKER" >/dev/null 2>&1 || owp_die "docker_missing" "Docker is not installed; run server-provision"
+  owp_tmpdir
+  dir="$(owp_app_dir "$name")"
+  data="${dir}/data"
+
+  # Read the input before waiting for the lock, so the panel is not kept.
+  head -c "$((MAX_INPUT_BYTES + 1))" >"${OWP_TMPDIR}/input.json"
+  [[ "$(wc -c <"${OWP_TMPDIR}/input.json")" -le "$MAX_INPUT_BYTES" ]] || owp_die "invalid_input" "the input is larger than 256 KiB"
+  owp_app_lock "$name" 30
+
+  stage="$(mktemp -d)"
+  chmod 0700 "$stage"
+  # shellcheck disable=SC2064  # the path is fixed now
+  trap "rm -rf -- '${stage}'; owp_on_exit" EXIT
+  read_input "${OWP_TMPDIR}/input.json" "$stage"
+  rm -f -- "${OWP_TMPDIR}/input.json"
+  resolve "$stage" "$name" "${OWP_TMPDIR}/compose.resolved.json"
+  cp "${stage}/compose.yaml" "${stage}/owpanel.env" "$OWP_TMPDIR/"
+
+  violations="$(owp_app_violations "${OWP_TMPDIR}/compose.resolved.json" "$data" "$dir")" \
+    || owp_die "compose_invalid" "the resolved file could not be checked"
+  if [[ -n "$violations" ]]; then
+    printf 'not allowed: %s\n' "$violations" >&2
+    owp_die "compose_forbidden" "the Compose file uses something an app may not (docs/SICHERHEIT.md)"
+  fi
+
+  install -d -o root -g root -m 0755 "$OWP_APPS_DIR"
+  install -d -o root -g root -m 0700 "$dir"
+  install -d -o root -g root -m 0755 "$data"
+  escapes="$(owp_app_bind_escapes "${OWP_TMPDIR}/compose.resolved.json" "$data")"
+  if [[ -n "$escapes" ]]; then
+    printf 'leaves data/: %s\n' "$escapes" >&2
+    owp_die "compose_forbidden" "a bind mount leads out of the app's data directory"
+  fi
+
+  # Keep the current files until the app runs with the new ones.
+  previous="${OWP_TMPDIR}/previous"
+  install -d -m 0700 "$previous"
+  for file in "${FILES[@]}"; do
+    [[ ! -f "${dir}/${file}" ]] || cp -p "${dir}/${file}" "${previous}/${file}"
+  done
+  install_files "$OWP_TMPDIR" "$dir"
+
+  owp_log "pulling images and starting $(owp_app_project "$name")"
+  if ! owp_app_compose "$name" up --detach --remove-orphans --pull missing --quiet-pull; then
+    if [[ -f "${previous}/compose.resolved.json" ]]; then
+      owp_warn "the app did not start with the new file; the previous one comes back"
+      install_files "$previous" "$dir"
+      owp_app_compose "$name" up --detach --remove-orphans --quiet-pull || owp_warn "the previous version did not start either"
+    fi
+    owp_die "app_start_failed" "the app did not start"
+  fi
+
+  owp_result_ok "\"name\":\"${name}\",\"services\":$(owp_app_services_json "$name")"
+}
+
+main "$@"

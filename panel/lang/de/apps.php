@@ -1,0 +1,124 @@
+<?php
+
+return [
+    'title' => 'Apps',
+    'pretitle' => 'Docker-Apps',
+    'empty' => 'Noch keine App.',
+    'empty_hint' => 'Eine App ist ein Docker-Compose-Projekt auf einem Anwendungs-Server.',
+    'no_servers' => 'Für Apps braucht es einen Anwendungs-Server. Lege ihn unter Server → „Server hinzufügen“ an.',
+    'busy' => 'Für diese App läuft noch eine Aufgabe. Warte, bis sie fertig ist.',
+
+    'busy_text' => [
+        'deploy' => 'App wird eingerichtet …',
+        'start' => 'App startet …',
+        'stop' => 'App wird angehalten …',
+        'restart' => 'App startet neu …',
+        'refresh' => 'Zustand wird gelesen …',
+        'remove' => 'App wird entfernt …',
+    ],
+
+    'fields' => [
+        'name' => 'Name',
+        'server' => 'Anwendungs-Server',
+        'status' => 'Zustand',
+        'services' => 'Container',
+        'compose' => 'Compose-Datei',
+        'env' => 'Variablen',
+    ],
+
+    'statuses' => [
+        'deploying' => 'wird eingerichtet',
+        'running' => 'läuft',
+        'stopped' => 'angehalten',
+        'failed' => 'Fehler',
+        'removing' => 'wird entfernt',
+    ],
+
+    'create' => [
+        'title' => 'App anlegen',
+        'form' => 'Neue App',
+        'submit' => 'App anlegen und starten',
+        'name_hint' => 'Kleinbuchstaben, Ziffern und Bindestriche, 2 bis 32 Zeichen, z. B. pocket-id. Er bleibt; Verzeichnis und Compose-Projekt heißen danach.',
+        'compose_hint' => 'Die Datei so, wie sie Docker Compose liest. Ports vergibt das Panel später über die Domains, deshalb hier keine „ports“. Daten nur als Bind-Mount unter ./data/, z. B. „./data/app:/app/data“. Variablen mit ${NAME} einsetzen.',
+        'env_hint' => 'Eine Variable je Zeile, NAME=Wert. Das Panel speichert sie verschlüsselt und zeigt sie nur auf Anforderung.',
+    ],
+
+    'about' => [
+        'title' => 'Was eine App darf',
+        'text' => 'Der Anwendungs-Server prüft jede Compose-Datei, bevor er sie startet. Nicht erlaubt sind erweiterte Rechte (privileged, cap_add, Geräte), das Netz oder andere Namensräume des Servers, build, benannte Volumes, externe Netze, eigene Containernamen, Ports und Bind-Mounts außerhalb von ./data/. Lehnt er ab, steht der Grund im Protokoll der Aufgabe.',
+    ],
+
+    'show' => [
+        'state' => 'Zustand',
+        'server' => 'Server',
+        'directory' => 'Verzeichnis',
+        'checked' => 'Zuletzt gelesen',
+        'running' => ':running von :total laufen',
+        'no_services' => 'Noch keine Container.',
+        'service' => 'Dienst',
+        'image' => 'Image',
+        'state_col' => 'Zustand',
+        'health' => 'Gesundheit',
+        'exit_code' => 'Exit-Code :code',
+        'last_task' => 'Letzte Aufgabe',
+        'error' => 'Die letzte Aufgabe ist fehlgeschlagen: :error',
+    ],
+
+    'actions' => [
+        'start' => 'Starten',
+        'stop' => 'Anhalten',
+        'restart' => 'Neu starten',
+        'refresh' => 'Zustand lesen',
+        'deploy' => 'Neu einrichten',
+    ],
+
+    'compose' => [
+        'title' => 'Compose-Datei',
+        'submit' => 'Speichern und neu einrichten',
+        'hint' => 'Nach dem Speichern liest der Server die Datei neu, prüft sie und startet die App damit. Startet sie nicht, kommt die vorherige Fassung zurück.',
+    ],
+
+    'env' => [
+        'title' => 'Variablen',
+        'show' => 'Variablen anzeigen und ändern',
+        'hidden' => 'Die Variablen sind verschlüsselt gespeichert und werden nur auf Anforderung gezeigt. Das Anzeigen steht im Audit-Log.',
+        'count' => '{0} Keine Variablen.|{1} Eine Variable.|[2,*] :count Variablen.',
+        'submit' => 'Speichern und neu einrichten',
+        'invalid' => 'Jede Zeile ist NAME=Wert, ein Kommentar mit # oder leer: „:line“',
+    ],
+
+    'logs' => [
+        'title' => 'Logs',
+        'all' => 'Alle Container',
+        'service' => 'Container :service',
+        'empty' => 'Keine Einträge.',
+        'hint' => 'Die Ausgabe der Container, wie Docker sie aufbewahrt (je Container bis 50 MB).',
+    ],
+
+    'remove' => [
+        'title' => 'App entfernen',
+        'text' => 'Hält die Container an und entfernt sie mit ihren Netzen und anonymen Volumes. Ohne Häkchen wird auch das Verzeichnis mit den Daten gelöscht. Images bleiben auf dem Server.',
+        'keep_data' => 'Verzeichnis mit den Daten auf dem Server behalten',
+        'confirm' => 'Zur Bestätigung den Namen der App eingeben',
+        'submit' => 'App entfernen',
+        'mismatch' => 'Der Name stimmt nicht.',
+    ],
+
+    'menu' => [
+        'state' => 'Zustand',
+        'logs' => 'Logs',
+        'env' => 'Variablen',
+    ],
+
+    'toast' => [
+        'created' => 'Die App :name wird eingerichtet.',
+        'deploying' => 'Die App wird neu eingerichtet.',
+        'deploy' => 'Die App wird neu eingerichtet.',
+        'start' => 'Die App wird gestartet.',
+        'stop' => 'Die App wird angehalten.',
+        'restart' => 'Die App wird neu gestartet.',
+        'refresh' => 'Der Zustand wird gelesen.',
+        'removing' => 'Die App wird entfernt.',
+        'removed' => 'Die App :name ist entfernt.',
+    ],
+];

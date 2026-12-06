@@ -182,6 +182,16 @@ Umgesetzt mit E-219 bis E-221 (Meilenstein 9, erster Schritt). Apps folgen mit E
 5. `/join/register` mit Backend-Zertifikat, wie bei Webseiten-Servern; Firewall-Bestätigung, Sperrlisten und Sicherungsziel ebenso. `server-status` meldet Docker-Version und Container (`servers.docker`); die Seite des Servers zeigt sie statt der PHP-Versionen.
 6. Auf dem Server lässt `owp_init` bei `ROLE=application` nur die Skripte aus `OWP_APPLICATION_SCRIPTS` laufen; das Panel prüft dieselbe Liste (`ServerScript::runsOnApplication`) in `RunServerTask` und meldet sonst `application_server`. Webseiten, Datenbanken und Umzüge gibt es dort nicht; Websites wählen nur Server aus `Server::managed()`.
 
+## Ablauf: Docker-App
+
+Umgesetzt mit E-222, E-223 und E-225 (Meilenstein 9, zweiter Schritt). Domains, Sicherung und Umzug folgen.
+
+1. Unter Apps → „App anlegen“ wählt der Administrator Name, Anwendungs-Server, Compose-Datei und Variablen. Das Panel speichert die App (`apps`, Modell `DockerApp`, Variablen mit der Cast `encrypted`) und startet `app-deploy --name <name>`; Datei und Variablen gehen erst beim Lauf als JSON über stdin zum Server (`ServerTask::call`).
+2. `app-deploy` legt beide in ein Verzeichnis, das nur `nobody` lesen kann, und lässt Docker Compose sie als `nobody` mit leerer Umgebung auflösen (`config --format json`), mit `/srv/owpanel/apps/<name>/` als Projektverzeichnis. Das Ergebnis prüft `owp_app_violations` (`server/lib/app.sh`) mit `jq`, die Bind-Mounts zusätzlich mit `realpath`. Erst dann landen `compose.yaml`, `owpanel.env` und `compose.resolved.json` (0600 root) im Verzeichnis der App, und `docker compose up --detach` startet aus `compose.resolved.json`, mit leerer Umgebung. Startet die App nicht, kommen die vorherigen Dateien zurück.
+3. `app-control` startet, hält an, startet neu oder entfernt (`down --volumes`, Verzeichnis löschen oder mit `--keep-data` behalten). `app-status` liest die Container aller Apps oder einer App (`docker compose ps`) und nennt fremde Compose-Projekte. `app-logs` gibt das Ende der Container-Logs.
+4. Das Ergebnis jeder Aufgabe trägt die Container (`services`); `DockerApp::taskFinished` setzt danach den Zustand (läuft, angehalten, Fehler). Die stündliche Wartungsprüfung liest auf Anwendungs-Servern `app-status` für alle Apps. Nach „Entfernen“ löscht das Panel die App erst, wenn der Server fertig ist.
+5. Die Logs liest der Abfrage-Worker (`ReadLog::APP`) wie Server-Logs.
+
 ## Ablauf: Website umziehen
 
 Umgesetzt mit E-202 bis E-204 (Meilenstein 5.1). Die Schritte laufen als Aufgaben in einem gemeinsamen Stapel (`move:<…>`), `App\Sites\SiteMove` folgt ihnen.
