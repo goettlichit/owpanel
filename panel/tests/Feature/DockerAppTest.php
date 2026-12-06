@@ -14,6 +14,7 @@ use App\Servers\ScriptCall;
 use App\Servers\ScriptRunner;
 use App\Servers\ServerRemoval;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Tests\Fakes\ScriptedRunner;
@@ -115,6 +116,8 @@ class DockerAppTest extends TestCase
         $web = Server::factory()->create(['name' => 'web2']);
         DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'taken']);
         $admin = $this->admin();
+        // More tries than the limit of 10 per minute allows.
+        $this->withoutMiddleware(ThrottleRequests::class);
 
         foreach (['Pocket', 'a', '-app', 'app-', 'a--b', 'a_b', '../x', 'taken', str_repeat('a', 33)] as $name) {
             $this->actingAs($admin)->post('/apps', ['name' => $name, 'server' => $this->server->id, 'compose' => self::COMPOSE])->assertSessionHasErrors('name');
