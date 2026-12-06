@@ -5,8 +5,10 @@ provision_fail2ban() {
   owp_apt_install fail2ban python3-systemd
 
   # An observed server has no nginx of OWPanel: SSH only (E-216). Its
-  # application, such as Mailcow, bans its own logins.
-  if owp_observed; then
+  # application, such as Mailcow, bans its own logins. An application
+  # server's NGINX only answers the gateway, which bans on its own side
+  # (E-174, E-219).
+  if owp_observed || owp_application; then
     rm -f /etc/fail2ban/filter.d/owpanel-hidden.conf
     owp_apply_config "${TEMPLATES}/fail2ban/owpanel-observed.local" \
       /etc/fail2ban/jail.d/owpanel.local 0644 fail2ban restart -- fail2ban-client --test \

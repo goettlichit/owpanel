@@ -40,6 +40,14 @@ class ServerFactory extends Factory
     }
 
     /**
+     * An application server for Docker apps (E-219).
+     */
+    public function application(): static
+    {
+        return $this->state(['mode' => Server::MODE_APPLICATION]);
+    }
+
+    /**
      * A syntactically valid Ed25519 host key built from 32 random bytes.
      */
     public static function hostKey(?string $bytes = null): string

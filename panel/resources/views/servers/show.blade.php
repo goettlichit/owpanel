@@ -58,9 +58,21 @@
                         @endif
                     </dd>
 
-                    {{-- PHP versions for websites (E-172). --}}
-                    <dt class="col-sm-5">{{ __('servers.system.php') }}</dt>
-                    <dd class="col-sm-7">{{ is_array($server->php_versions) && $server->php_versions !== [] ? implode(', ', $server->php_versions) : '–' }}</dd>
+                    @if ($server->application())
+                        {{-- Docker instead of PHP on an application server (E-219). --}}
+                        <dt class="col-sm-5">{{ __('servers.system.docker') }}</dt>
+                        <dd class="col-sm-7">
+                            @if (is_array($server->docker))
+                                {{ __('servers.system.docker_state', ['version' => $server->docker['version'], 'running' => $server->docker['running'], 'containers' => $server->docker['containers']]) }}
+                            @else
+                                –
+                            @endif
+                        </dd>
+                    @else
+                        {{-- PHP versions for websites (E-172). --}}
+                        <dt class="col-sm-5">{{ __('servers.system.php') }}</dt>
+                        <dd class="col-sm-7">{{ is_array($server->php_versions) && $server->php_versions !== [] ? implode(', ', $server->php_versions) : '–' }}</dd>
+                    @endif
 
                     <dt class="col-sm-5">{{ __('servers.system.release_key') }}</dt>
                     <dd class="col-sm-7">
@@ -209,7 +221,7 @@
                     <form method="POST" action="{{ route('servers.remove', $server) }}" novalidate>
                         @csrf
                         <x-card :title="__('servers.remove.title')" tone="danger">
-                            <p class="text-secondary">{{ __($server->observed() ? 'servers.remove.text_observed' : 'servers.remove.text') }}</p>
+                            <p class="text-secondary">{{ __($server->observed() ? 'servers.remove.text_observed' : ($server->application() ? 'servers.remove.text_application' : 'servers.remove.text')) }}</p>
                             @if ($server->removal_state === \App\Servers\ServerRemoval::RUNNING)
                                 <div class="alert alert-info mb-0">{{ __('servers.remove.running') }}</div>
                             @else

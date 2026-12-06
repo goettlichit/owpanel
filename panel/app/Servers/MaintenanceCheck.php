@@ -98,6 +98,12 @@ class MaintenanceCheck
             return;
         }
 
+        // An application server has no websites or certificates (E-219);
+        // its apps are compared once they exist.
+        if ($server->application()) {
+            return;
+        }
+
         $certificates = $this->call($server, ScriptCall::siteCertificates());
         if (is_array($certificates)) {
             $this->storeCertificates($server, $certificates);

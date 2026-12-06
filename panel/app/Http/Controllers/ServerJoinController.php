@@ -35,6 +35,7 @@ class ServerJoinController extends Controller
             'expires' => $request->session()->get('join_expires'),
             'rejoin' => (bool) $request->session()->get('join_rejoin'),
             'observed' => $request->session()->get('join_mode') === Server::MODE_OBSERVED,
+            'application' => $request->session()->get('join_mode') === Server::MODE_APPLICATION,
         ]);
     }
 

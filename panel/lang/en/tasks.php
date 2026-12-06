@@ -275,6 +275,11 @@ return [
         'invalid_database' => 'Invalid database name.',
         'panel_not_found' => 'The panel is not installed on this server.',
         // Mailcow servers (E-215, E-217)
+        'unsupported_architecture' => 'Application servers are amd64 only.',
+        'docker_conflict' => 'Debian\'s Docker (docker.io) or Podman is installed; an application server needs Docker from Docker\'s repository on a fresh server.',
+        'docker_config_invalid' => 'Docker rejected the configuration; the previous version is back.',
+        'docker_start_failed' => 'Docker did not start.',
+        'application_server' => 'On an application server no scripts for websites, databases, the panel or Mailcow run.',
         'observed_server' => 'On a Mailcow server no scripts for websites, databases, OWPanel backups or the gateway run.',
         'not_mailcow' => 'No Mailcow is known on this server.',
         'mailcow_missing' => 'The Mailcow directory is missing or is no git checkout with mailcow.conf.',

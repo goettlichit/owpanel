@@ -19,6 +19,7 @@ return [
         'label' => 'fest',
         'hint' => 'Immer offen, damit sich niemand aussperrt.',
         'ssh' => 'SSH und SFTP, Steuerung durch das Panel',
+        'ssh_only' => 'SSH, Steuerung durch das Panel',
         'http' => 'HTTP und Let’s-Encrypt-Prüfung',
         'https' => 'HTTPS',
         'http3' => 'HTTP/3 über QUIC',

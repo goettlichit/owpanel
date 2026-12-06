@@ -75,6 +75,8 @@ class StatusCheck
             'private_ipv4' => $data['private_ipv4'],
             // An older server-status says nothing: keep what was known (E-216).
             'published_ports' => $data['published_ports'] ?? $server->published_ports,
+            // Null without Docker (E-219).
+            'docker' => $data['docker'],
             'checked_at' => $now,
             'last_seen_at' => $now,
             'check_error' => null,
@@ -193,6 +195,7 @@ class StatusCheck
             'backend_cert' => $this->backendCert($json['backend_cert'] ?? null),
             'private_ipv4' => $this->privateIpv4($json['private_ipv4'] ?? null),
             'published_ports' => $this->publishedPorts($json['published_ports'] ?? null),
+            'docker' => $this->docker($json['docker'] ?? null),
         ];
 
         foreach (['uptime', 'cpu_cores', 'cpu', 'load', 'memory', 'swap', 'disk', 'network', 'interfaces'] as $required) {
@@ -204,6 +207,21 @@ class StatusCheck
         $data['cpu_cores'] = min($data['cpu_cores'], 65535);
 
         return $data;
+    }
+
+    /**
+     * Docker's version and containers (E-219), or null without Docker.
+     *
+     * @return array{version: string, containers: int, running: int}|null
+     */
+    private function docker(mixed $value): ?array
+    {
+        if (! is_array($value) || ! is_string($value['version'] ?? null) || preg_match('/^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$/', $value['version']) !== 1) {
+            return null;
+        }
+        $count = fn (mixed $number): int => is_int($number) && $number >= 0 ? min($number, 100000) : 0;
+
+        return ['version' => $value['version'], 'containers' => $count($value['containers'] ?? null), 'running' => $count($value['running'] ?? null)];
     }
 
     /**

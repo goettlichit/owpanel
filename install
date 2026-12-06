@@ -1151,6 +1151,8 @@ main() {
 
   # A server the panel only watches never gets a panel (E-215).
   ! owp_observed || owp_die "observed_server" "a panel watches this server; it cannot become a panel server itself"
+  # Nor does an application server (E-219).
+  ! owp_application || owp_die "application_server" "this is an application server of a panel; it cannot become a panel server itself"
 
   banner
   load_state

@@ -87,6 +87,27 @@ class ServerJoinToken extends Model
     }
 
     /**
+     * Whether the code joins an application server (E-219).
+     */
+    public function application(): bool
+    {
+        return $this->mode === Server::MODE_APPLICATION;
+    }
+
+    /**
+     * The kind of server the installer sets up: "web", "observed" or
+     * "application" (E-215, E-219).
+     */
+    public function installMode(): string
+    {
+        return match ($this->mode) {
+            Server::MODE_OBSERVED => 'observed',
+            Server::MODE_APPLICATION => 'application',
+            default => 'web',
+        };
+    }
+
+    /**
      * The open token for a code, or null if it is wrong, used or expired.
      */
     public static function findOpen(?string $code): ?self

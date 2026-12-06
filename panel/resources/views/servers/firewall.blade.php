@@ -50,10 +50,11 @@
                         <tbody>
                             {{-- Fixed ports, always open so nobody locks himself out. A
                                  website server takes the web only from the private network,
-                                 where the gateway is (E-196, E-197). --}}
+                                 where the gateway is (E-196, E-197). Observed and application
+                                 servers have no SFTP (E-215, E-219). --}}
                             @php($fixed = $server->hostsPanel()
                                 ? [[$server->port, 'tcp', 'ssh', null], ['80', 'tcp', 'http', null], ['443', 'tcp', 'https', null], ['443', 'udp', 'http3', null]]
-                                : [[$server->port, 'tcp', 'ssh', null], [__('firewall.fixed.all_ports'), 'any', $server->observed() ? 'private_observed' : 'private', __('firewall.fixed.private_network')]])
+                                : [[$server->port, 'tcp', $server->observed() || $server->application() ? 'ssh_only' : 'ssh', null], [__('firewall.fixed.all_ports'), 'any', $server->observed() ? 'private_observed' : 'private', __('firewall.fixed.private_network')]])
                             @foreach ($fixed as [$port, $protocol, $purpose, $source])
                                 <tr class="text-secondary">
                                     <td><code>{{ $port }}</code></td>
@@ -64,8 +65,9 @@
                                 </tr>
                             @endforeach
                             {{-- Ports that Docker publishes reach their containers past these
-                                 rules; the blocklists hold for them too (E-216). --}}
-                            @if ($server->observed())
+                                 rules; the blocklists hold for them too (E-216). On an application
+                                 server apps publish on 127.0.0.1 only (E-220), so this list stays empty. --}}
+                            @if ($server->observed() || $server->application())
                                 <tr class="text-secondary">
                                     <td>{{ __('firewall.fixed.docker_bridges') }}</td>
                                     <td>{{ __('firewall.fixed.any_protocol') }}</td>

@@ -107,6 +107,23 @@ enum ServerScript: string
     }
 
     /**
+     * Whether the script may run on an application server (E-219): like a
+     * website server for state, updates, logs, time zone, firewall, SSH,
+     * the backup target and leaving OWPanel, nothing for websites,
+     * databases, the panel or Mailcow. The same list as
+     * OWP_APPLICATION_SCRIPTS in server/lib/common.sh, which refuses all
+     * others on the server; a test compares both.
+     */
+    public function runsOnApplication(): bool
+    {
+        return in_array($this, [
+            self::ServerStatus, self::ServerUpdates, self::ServerUpgrade, self::ServerReboot, self::ServerLogs, self::ServerTimezone,
+            self::ServerProvision, self::FirewallRules, self::FirewallConfirm, self::ServerFail2ban, self::ServerBlocklist, self::ServerSsh,
+            self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::BackupSetup,
+        ], true);
+    }
+
+    /**
      * Seconds a run may take before the panel gives up. Must stay below the
      * queue's retry_after (config/queue.php).
      */

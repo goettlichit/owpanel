@@ -19,6 +19,7 @@ return [
         'label' => 'fixed',
         'hint' => 'Always open, so nobody locks himself out.',
         'ssh' => 'SSH and SFTP, control by the panel',
+        'ssh_only' => 'SSH, control by the panel',
         'http' => 'HTTP and Let’s Encrypt check',
         'https' => 'HTTPS',
         'http3' => 'HTTP/3 over QUIC',

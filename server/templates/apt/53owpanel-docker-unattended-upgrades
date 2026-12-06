@@ -1,0 +1,9 @@
+// Managed by OWPanel. Do not edit, changes are overwritten.
+// Docker's packages on an application server update automatically (E-221).
+// Docker has no source for security fixes only, so every new version is
+// installed. live-restore keeps containers running while dockerd restarts;
+// an update of containerd.io can still restart them. Mailcow servers do
+// not get this file: Mailcow checks its Docker version itself (E-215).
+Unattended-Upgrade::Origins-Pattern {
+        "site=download.docker.com";
+};

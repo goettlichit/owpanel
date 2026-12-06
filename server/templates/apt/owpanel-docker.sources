@@ -1,0 +1,9 @@
+# Managed by OWPanel. Do not edit, changes are overwritten.
+# Docker Engine and the Compose plugin from Docker (E-221), only on an
+# application server and only for amd64 (E-219).
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: trixie
+Components: stable
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/owpanel-docker.gpg

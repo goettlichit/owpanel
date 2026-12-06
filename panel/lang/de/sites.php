@@ -53,6 +53,7 @@ return [
             'databases' => 'Eine Datenbank der Webseite ist nicht bereit.',
             'same_server' => 'Die Webseite liegt schon auf diesem Server.',
             'observed' => 'Auf einem Mailcow-Server liegen keine Webseiten; dorthin zieht keine um.',
+            'application' => 'Auf einem Anwendungs-Server liegen nur Apps, keine Webseiten.',
             'no_gateway' => 'Der Panel-Server ist nicht in der Serverliste.',
             'offline' => 'Beide Server müssen online sein.',
             'backups' => 'Beide Server brauchen eine verbundene Sicherung, und das Panel braucht den Hetzner-API-Token.',

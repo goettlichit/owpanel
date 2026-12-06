@@ -102,6 +102,8 @@ final class SiteMove
             $target === null || $source === null || $source->is($target) => 'same_server',
             // The panel only watches it (E-215).
             $target->observed() => 'observed',
+            // Only apps live there (E-219).
+            $target->application() => 'application',
             Server::panelHost() === null => 'no_gateway',
             $source->onlineState() !== 'online' || $target->onlineState() !== 'online' => 'offline',
             ! BackupCopy::possible($source, $target) => 'backups',

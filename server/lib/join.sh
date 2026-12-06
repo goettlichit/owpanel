@@ -21,6 +21,10 @@
 # fail2ban for SSH, nothing else: no web services, no system upgrade, no
 # host name or time zone change. Docker and an application like Mailcow
 # keep their own services and rules; the firewall lets Docker's bridges in.
+#
+# A code for an application server (E-219, E-221) sets it up like a website
+# server, but with Docker and the backend NGINX instead of PHP, MariaDB,
+# SFTP and quotas. Only on amd64.
 
 readonly JOIN_ROLE_FILE="/etc/owpanel/role"
 readonly JOIN_FW_PENDING="/run/owpanel/firewall/pending.nft"
@@ -34,7 +38,7 @@ JOIN_PRIVATE_IP=""
 JOIN_PRIVATE_NETS=""
 JOIN_PUBLIC_IPV4=""
 JOIN_PUBLIC_IPV6=""
-# "web" or "observed", from the panel's answer to the code.
+# "web", "observed" or "application", from the panel's answer to the code.
 JOIN_MODE="web"
 # Directory of a Mailcow installation on an observed server, if any.
 JOIN_MAILCOW_DIR=""
@@ -84,7 +88,7 @@ join_info() {
   [[ "$value" == "$VERSION" ]] || owp_die "version_mismatch" "the panel runs ${value:-another version}, this installer is ${VERSION}"
   JOIN_MODE="$(sed -n 's/^mode=//p' "$file" | head -n 1)"
   JOIN_MODE="${JOIN_MODE:-web}"
-  [[ "$JOIN_MODE" =~ ^(web|observed)$ ]] || owp_die "invalid_answer" "the panel sent an unknown kind of server"
+  [[ "$JOIN_MODE" =~ ^(web|observed|application)$ ]] || owp_die "invalid_answer" "the panel sent an unknown kind of server"
   JOIN_NAME="$(sed -n 's/^name=//p' "$file" | head -n 1)"
   [[ "$JOIN_NAME" =~ ^[a-z0-9]([a-z0-9.-]{0,61}[a-z0-9])?$ ]] || owp_die "invalid_answer" "the panel sent no valid server name"
   TIMEZONE="$(sed -n 's/^timezone=//p' "$file" | head -n 1)"
@@ -97,19 +101,38 @@ join_info() {
   ok "panel ${JOIN_DOMAIN} answers over the private network, this server becomes ${JOIN_NAME}"
 }
 
-# A server keeps its kind: an observed server never becomes a website
-# server by a new code, nor the other way round, and the panel server
-# never becomes observed. Removing it in the panel comes first.
+# A server keeps its kind: an observed or application server never becomes
+# another kind by a new code, and the panel server never becomes one of
+# them. Removing it in the panel comes first.
 join_check_role() {
   local role
   role="$(owp_role_value ROLE)"
-  if [[ "$JOIN_MODE" == observed ]]; then
-    [[ "$role" == observed || ( -z "$role" && ! -d "$OWP_ROOT" ) ]] \
-      || owp_die "role_mismatch" "OWPanel already manages this server; an observed server needs a server without OWPanel"
-  else
-    [[ "$role" != observed ]] \
-      || owp_die "role_mismatch" "the panel only watches this server; remove it in the panel before it becomes a website server"
-  fi
+  case "$JOIN_MODE" in
+    observed)
+      [[ "$role" == observed || ( -z "$role" && ! -d "$OWP_ROOT" ) ]] \
+        || owp_die "role_mismatch" "OWPanel already manages this server; an observed server needs a server without OWPanel"
+      ;;
+    application)
+      [[ "$role" == application || ( -z "$role" && ! -d "$OWP_ROOT" ) ]] \
+        || owp_die "role_mismatch" "OWPanel already manages this server; an application server needs a fresh server"
+      ;;
+    *)
+      [[ "$role" != observed ]] \
+        || owp_die "role_mismatch" "the panel only watches this server; remove it in the panel before it becomes a website server"
+      [[ "$role" != application ]] \
+        || owp_die "role_mismatch" "this is an application server; remove it in the panel before it becomes a website server"
+      ;;
+  esac
+}
+
+# Application servers are amd64 only (E-219); checked before anything is
+# installed. Docker's packages would refuse later anyway.
+join_check_architecture() {
+  local arch
+  [[ "$JOIN_MODE" == application ]] || return 0
+  arch="$(dpkg --print-architecture)"
+  [[ "$arch" == amd64 ]] \
+    || owp_die "unsupported_architecture" "application servers are amd64 only, this server is ${arch}"
 }
 
 # This server's addresses: the private one towards the panel and the
@@ -155,7 +178,7 @@ join_hostname() {
 join_write_role() {
   install -d -o root -g root -m 0755 "$(dirname "$JOIN_ROLE_FILE")"
   {
-    printf '# Written by the OWPanel installer (E-196, E-215).\nROLE=%s\nPRIVATE_NETS=%s\nPANEL=%s\n' \
+    printf '# Written by the OWPanel installer (E-196, E-215, E-219).\nROLE=%s\nPRIVATE_NETS=%s\nPANEL=%s\n' \
       "$JOIN_MODE" "$JOIN_PRIVATE_NETS" "$JOIN_DOMAIN"
     [[ -z "$JOIN_MAILCOW_DIR" ]] || printf 'APP=mailcow\nMAILCOW_DIR=%s\n' "$JOIN_MAILCOW_DIR"
   } >"${JOIN_ROLE_FILE}.new"
@@ -280,6 +303,7 @@ join_main() {
   join_read_token
   join_info
   join_check_role
+  join_check_architecture
   join_network
 
   if [[ "$JOIN_MODE" == observed ]]; then
@@ -310,6 +334,11 @@ join_main() {
   owp_apt_resume_updates
 
   step "Done"
+  if [[ "$JOIN_MODE" == application ]]; then
+    printf '\n%s%s✓ %s is an application server of %s%s\n\n' "$C_GREEN" "$C_BOLD" "$HOSTNAME_NEW" "$JOIN_DOMAIN" "$C_RESET"
+    printf '  %sDocker apps on it are reached through the gateway of the panel; open to the public is only SSH.%s\n\n' "$C_DIM" "$C_RESET"
+    return 0
+  fi
   printf '\n%s%s✓ %s is a website server of %s%s\n\n' "$C_GREEN" "$C_BOLD" "$HOSTNAME_NEW" "$JOIN_DOMAIN" "$C_RESET"
   printf '  %sWebsites on it are reached through the gateway of the panel; open to the public is only SSH.%s\n\n' "$C_DIM" "$C_RESET"
 }

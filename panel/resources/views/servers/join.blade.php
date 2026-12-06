@@ -41,9 +41,11 @@ sha256sum get-owpanel</code></pre>
                         </li>
                     </ol>
                     @if ($rejoin)
-                        <p>{{ __($observed ? 'servers.rejoin.after_observed' : 'servers.rejoin.after') }}</p>
+                        <p>{{ __($observed ? 'servers.rejoin.after_observed' : ($application ? 'servers.rejoin.after_application' : 'servers.rejoin.after')) }}</p>
                     @elseif ($observed)
                         <p>{{ __('servers.join.observed_after') }}</p>
+                    @elseif ($application)
+                        <p>{{ __('servers.join.application_after') }}</p>
                     @endif
                     <div class="alert alert-warning mb-0">
                         {{ __('servers.join.once', ['minutes' => \App\Models\ServerJoinToken::MINUTES]) }}

@@ -83,9 +83,10 @@ class RunServerTask implements ShouldQueue
         $output = new TaskOutput($task);
 
         // On a server the panel only watches, nothing that sets something
-        // up runs (E-215); the server itself refuses it as well.
+        // up runs (E-215), and on an application server nothing for
+        // websites (E-219); the server itself refuses it as well.
         if (! $task->server->allows($task->script)) {
-            $this->finish($task, TaskStatus::Failed, error: 'observed_server');
+            $this->finish($task, TaskStatus::Failed, error: $task->server->refusal());
 
             return;
         }
