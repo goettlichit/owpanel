@@ -259,16 +259,16 @@ Grundlage sind E-161 und E-168.
 
 ## Meilenstein 9: Docker-Apps
 
-Grundlage ist E-163. Nur für Administratoren. Als Nächstes nach 0.9.1 (Absprache vom 2026-12-05); die Planung folgt in einem eigenen Plan-Dokument mit Fragen an den Entwickler. Erfahrungen aus den Mailcow-Servern (E-215 bis E-218): Docker-NAT und veröffentlichte Ports laufen an der `input`-Kette vorbei, die Sperrlisten greifen über die `forward`-Kette, `docker` steht unter den Diensten.
+Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Fragen und Antworten im Projektdokument `claude/plan-meilenstein-9.md`). Nur für Administratoren. Erfahrungen aus den Mailcow-Servern (E-215 bis E-218): Docker-NAT und veröffentlichte Ports laufen an der `input`-Kette vorbei, die Sperrlisten greifen über die `forward`-Kette, `docker` steht unter den Diensten.
 
-- [ ] Docker je Server einschalten; Verhalten der Firewall mit veröffentlichten Ports auf einer Test-VM prüfen
-- [ ] App anlegen: Name, Server, Domain, Compose-Datei; Ports nur auf `127.0.0.1` oder der privaten Adresse, Daten nur unter `/srv/owpanel/apps/<name>/`
-- [ ] Gateway leitet an Server und Port der App weiter, mit Einstellungen wie WebSockets und Uploadgröße
-- [ ] Starten, Stoppen, Logs und neue Images
-- [ ] Sicherung des App-Verzeichnisses mit restic, Umzug wie in Meilenstein 5.1
-- [ ] Anleitung auf Deutsch und Englisch, auch für den Umstieg vom Nginx Proxy Manager
+- [ ] Anwendungs-Server als eigene Art beim Hinzufügen: Agent, Updates, fail2ban, Firewall mit Docker-Bridges, Backend-NGINX, restic, Docker aus der Docker-Paketquelle mit automatischen Updates; kein PHP, MariaDB, SFTP (E-219, E-221). Firewall mit Docker auf Test-VMs (amd64 und arm64) prüfen
+- [ ] App anlegen: Name, Anwendungs-Server, Compose-Datei einfügen, Geheimnisse verschlüsselt; Prüfung der normalisierten Form im Skript, Ports nur auf `127.0.0.1`, Daten nur unter `/srv/owpanel/apps/<name>/` (E-220, E-222)
+- [ ] Domains je App (Domain → Dienst:Port) über Gateway und Backend-NGINX mit Zertifikat, HTTP/3, WebSockets, Uploadgröße, Timeout und DNS über die Hetzner-API (E-222)
+- [ ] Starten, Stoppen, Zustand, Logs; neue Images melden und per Knopf mit Sicherung einspielen; Benachrichtigungen (E-223)
+- [ ] Sicherung des App-Verzeichnisses mit restic (je App anhalten oder laufend), Wiederherstellung, Umzug wie in Meilenstein 5.1, täglicher Abgleich (E-223)
+- [ ] Anleitung auf Deutsch und Englisch mit Beispiel für Pocket ID, auch für den Umstieg vom Nginx Proxy Manager
 
-**Fertig, wenn:** Pocket ID läuft als App auf einem Server, ist über das Gateway mit Zertifikat und HTTP/3 erreichbar, und der Nginx Proxy Manager wird nicht mehr gebraucht.
+**Fertig, wenn:** Pocket ID läuft als App auf einem Anwendungs-Server, ist über das Gateway mit Zertifikat und HTTP/3 erreichbar, und der Nginx Proxy Manager wird nicht mehr gebraucht.
 
 ## Meilenstein 7.1: API für die Homepage
 
@@ -294,7 +294,6 @@ Noch nicht zugesagt:
 - Server bei anderen Anbietern über WireGuard statt privatem Hetzner-Netz (E-166)
 - Server direkt aus dem Panel über die Hetzner-API und cloud-init anlegen (E-166)
 - Port-Falle in nftables: Wer ungenutzte Ports wie 23, 3389 oder 3306 anspricht, landet für einige Stunden auf einer Sperrliste
-- Honeypot64 von ipv64.net als Docker-App auf einem Server, der nicht Gateway ist, mit eigener Adresse
 - Prüfung jeder Website von außen
 - Eigener Agent für Server hinter NAT
 - Git-Deployment
@@ -303,6 +302,5 @@ Noch nicht zugesagt:
 - Weitere Rollen und Rechte
 - Python-Websites
 - WordPress-Installation
-- Pocket ID als optional installierbarer Dienst (mit Meilenstein 9 als Docker-App)
 - Weitere DNS-Anbieter neben Hetzner (etwa Cloudflare, INWX, deSEC) für Anlegen und Korrigieren auf der DNS-Seite; die Prüfung über die Nameserver funktioniert schon mit jedem Anbieter (Idee vom 2026-11-15)
 - Auswertung von Firewall und Fail2ban im Panel: blockierte Verbindungen und Verlauf (gesperrte Adressen und Entsperren gibt es seit E-090)

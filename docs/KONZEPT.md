@@ -75,7 +75,7 @@ Geklärt am 2026-11-20 (E-161 bis E-169); die erste Version erscheint als Standa
 - Weitere Server hinter dem Panel-Server als Eingangstor (Gateway): Alle Domains zeigen auf das Panel, es reicht Anfragen über das private Netz an den Server der Website weiter; Websites werden beim Anlegen auf den Server mit der meisten Reserve vorgeschlagen (E-161)
 - Eine eigene IPv6-Adresse je Website (E-162)
 - Websites zwischen Servern umziehen, mit ihren Sicherungen (E-168)
-- Docker-Apps für Administratoren: einzelne Compose-Projekte auf einem gewählten Server, erreichbar über das Gateway, als Ersatz für einen eigenen Reverse-Proxy-Manager (E-163)
+- Docker-Apps für Administratoren: einzelne Compose-Projekte auf Anwendungs-Servern, erreichbar über das Gateway mit Zertifikat und HTTP/3, als Ersatz für einen eigenen Reverse-Proxy-Manager (E-163, E-219 bis E-223)
 - API für die Anbindung der eigenen Homepage: Kunden, Pakete, Status und Verbrauch lesen, Zahlungshinweis setzen (E-165)
 
 ### Bewusst nicht enthalten
