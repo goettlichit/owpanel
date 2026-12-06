@@ -64,6 +64,7 @@ enum ServerScript: string
     case AppControl = 'app-control';
     case AppStatus = 'app-status';
     case AppLogs = 'app-logs';
+    case AppRead = 'app-read';
 
     public const DIRECTORY = '/opt/owpanel/bin';
 
@@ -87,7 +88,7 @@ enum ServerScript: string
             self::SiteBackup, self::SiteBackups, self::SiteBackupFiles,
             self::PanelBackup, self::PanelBackups, self::PanelBackupFiles,
             self::MailcowUpdateCheck, self::MailcowBackup, self::MailcowBackups,
-            self::AppStatus, self::AppLogs,
+            self::AppStatus, self::AppLogs, self::AppRead,
         ], true);
     }
 
@@ -125,7 +126,7 @@ enum ServerScript: string
             self::ServerStatus, self::ServerUpdates, self::ServerUpgrade, self::ServerReboot, self::ServerLogs, self::ServerTimezone,
             self::ServerProvision, self::FirewallRules, self::FirewallConfirm, self::ServerFail2ban, self::ServerBlocklist, self::ServerSsh,
             self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::BackupSetup,
-            self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs,
+            self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead,
         ], true);
     }
 
@@ -135,7 +136,7 @@ enum ServerScript: string
      */
     public function forApps(): bool
     {
-        return in_array($this, [self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs], true);
+        return in_array($this, [self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead], true);
     }
 
     /**
@@ -182,7 +183,7 @@ enum ServerScript: string
             // Pulls the images of an app (E-222); stopping waits 30 s per container.
             self::AppDeploy => 1800,
             self::AppControl => 600,
-            self::AppStatus, self::AppLogs => 30,
+            self::AppStatus, self::AppLogs, self::AppRead => 30,
             // Returns at once, the reboot follows 15 seconds later.
             self::ServerReboot, self::ServerSsh => 60,
             // apt-get dist-upgrade, plus up to 10 minutes waiting for the apt lock (E-154).

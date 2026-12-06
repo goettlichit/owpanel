@@ -331,6 +331,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/apps/{app}/env', [DockerAppController::class, 'env'])->middleware('throttle:30,1')->name('apps.env');
         Route::middleware('throttle:10,1')->group(function () {
             Route::post('/apps', [DockerAppController::class, 'store'])->name('apps.store');
+            // Takes over a directory that is already on the server (E-226).
+            Route::post('/apps/adopt', [DockerAppController::class, 'adopt'])->name('apps.adopt');
             Route::put('/apps/{app}/compose', [DockerAppController::class, 'update'])->name('apps.compose');
             Route::put('/apps/{app}/env', [DockerAppController::class, 'updateEnv'])->name('apps.env.update');
             Route::post('/apps/{app}/action', [DockerAppController::class, 'action'])->name('apps.action');

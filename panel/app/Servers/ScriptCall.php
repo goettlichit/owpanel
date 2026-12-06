@@ -941,6 +941,16 @@ final readonly class ScriptCall
         return new self(ServerScript::AppLogs, ['--name', $name, ...($service !== null ? ['--service', $service] : []), '--lines', (string) $lines]);
     }
 
+    /**
+     * Reads an app directory that is already on the server (server/bin/app-read, E-226).
+     */
+    public static function appRead(string $name): self
+    {
+        self::assertAppName($name);
+
+        return new self(ServerScript::AppRead, ['--name', $name]);
+    }
+
     private static function assertAppName(string $name): void
     {
         if (! preg_match(DockerApp::NAME_PATTERN, $name)) {

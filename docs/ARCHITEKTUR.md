@@ -191,6 +191,7 @@ Umgesetzt mit E-222, E-223 und E-225 (Meilenstein 9, zweiter Schritt). Domains, 
 3. `app-control` startet, hält an, startet neu oder entfernt (`down --volumes`, Verzeichnis löschen oder mit `--keep-data` behalten). `app-status` liest die Container aller Apps oder einer App (`docker compose ps`) und nennt fremde Compose-Projekte. `app-logs` gibt das Ende der Container-Logs.
 4. Das Ergebnis jeder Aufgabe trägt die Container (`services`); `DockerApp::taskFinished` setzt danach den Zustand (läuft, angehalten, Fehler). Die stündliche Wartungsprüfung liest auf Anwendungs-Servern `app-status` für alle Apps. Nach „Entfernen“ löscht das Panel die App erst, wenn der Server fertig ist.
 5. Die Logs liest der Abfrage-Worker (`ReadLog::APP`) wie Server-Logs.
+6. „Vorhandenes übernehmen“ (E-226) liest mit `app-read` über den Abfrage-Worker (`ReadAppDirectory`) Compose-Datei und Variablen eines vorhandenen Verzeichnisses und gibt sie dem Formular „Neues Projekt“ mit (verschlüsselte Sitzung, nur für die nächste Seite).
 
 ## Ablauf: Website umziehen
 

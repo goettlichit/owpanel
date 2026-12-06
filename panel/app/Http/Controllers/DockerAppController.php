@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ReadAppDirectory;
 use App\Jobs\ReadLog;
 use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\ServerTask;
 use App\Servers\ScriptCall;
 use App\Support\Audit;
+use App\Support\Units;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -67,6 +70,54 @@ class DockerAppController extends Controller
         ServerTask::start($app->server, ScriptCall::appDeploy($app->name), $request->user(), app: $app);
 
         return redirect()->route('apps.show', $app)->with('status', __('apps.toast.created', ['name' => $app->name]));
+    }
+
+    /**
+     * Takes over a directory that is already on the server, e.g. one kept
+     * when an app was removed (E-226): reads its Compose file and variables
+     * and puts them into the form of a new project. Nothing starts yet; the
+     * administrator checks the file and creates the project as usual.
+     */
+    public function adopt(Request $request): RedirectResponse
+    {
+        Gate::authorize('create', DockerApp::class);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:32', 'regex:'.DockerApp::NAME_PATTERN, Rule::unique('apps', 'name')],
+            'server' => ['required', 'string', Rule::exists('servers', 'id')->where('mode', Server::MODE_APPLICATION)],
+        ]);
+        $server = Server::findOrFail($data['server']);
+
+        $answer = ReadAppDirectory::await($server, $data['name']);
+        if (isset($answer['error'])) {
+            $error = (string) $answer['error'];
+
+            return back()->withInput($request->only('name', 'server'))->withErrors(['name' => __('apps.adopt.failed', [
+                'error' => Lang::has('tasks.errors.'.$error) ? __('tasks.errors.'.$error) : $error,
+            ])]);
+        }
+        if (($answer['exists'] ?? false) !== true) {
+            return back()->withInput($request->only('name', 'server'))->withErrors(['name' => __('apps.adopt.missing', [
+                'name' => $data['name'], 'server' => $server->display_name,
+            ])]);
+        }
+
+        // Without the values.
+        Audit::record('app.directory_read', $server, ['name' => $data['name']], $request->user());
+
+        // The session is encrypted (SESSION_ENCRYPT) and keeps the input for
+        // the next page only.
+        return redirect()->route('apps.create')
+            ->withInput([
+                'name' => $data['name'],
+                'server' => $data['server'],
+                'compose' => (string) $answer['compose'],
+                'env' => rtrim((string) $answer['env']),
+            ])
+            ->with('adopted', [
+                'name' => $data['name'],
+                'data' => Units::bytes((int) $answer['data_bytes']),
+                'containers' => (int) $answer['containers'],
+            ]);
     }
 
     public function show(DockerApp $app): View

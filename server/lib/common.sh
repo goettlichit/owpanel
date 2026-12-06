@@ -59,7 +59,7 @@ readonly OWP_APPLICATION_SCRIPTS=(
   server-status server-updates server-upgrade server-reboot server-logs server-timezone
   server-provision firewall-rules firewall-confirm server-fail2ban server-blocklist server-ssh
   server-scripts-update server-detach panel-test backup-setup
-  app-deploy app-control app-status app-logs
+  app-deploy app-control app-status app-logs app-read
 )
 
 # Sets a known environment and guarantees a JSON result as last output line.

@@ -1,4 +1,8 @@
 <x-layouts.app :title="__('apps.title')">
+    <x-slot:sidebar>
+        @include('apps._area-menu')
+    </x-slot:sidebar>
+
     <x-page-header :title="__('apps.title')" :pretitle="__('apps.pretitle')">
         <x-slot:actions>
             @if ($servers > 0)

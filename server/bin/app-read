@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Reads an app directory that is already on the server, so the panel can
+# take it over (E-226): the Compose file and the variables, the size of
+# data/ and the containers of its project. Only reads, only these files.
+#
+#   app-read --name <name>
+#
+# {"exists":true,"compose":"…","env":"…","data_bytes":3145728,"containers":3}
+# The panel reads this through the query worker, never as a task, so the
+# variables do not end up in a task log.
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+readonly MAX_COMPOSE_BYTES=131072
+readonly MAX_ENV_BYTES=65536
+
+usage() {
+  owp_die "invalid_arguments" "usage: app-read --name <name>"
+}
+
+# A file as a JSON string, "" if missing; refused if larger than <max>.
+# Usage: file_json <file> <max bytes>
+file_json() {
+  if [[ ! -f "$1" || -L "$1" ]]; then
+    printf '""'
+    return 0
+  fi
+  [[ "$(stat -c %s -- "$1")" -le "$2" ]] || return 1
+  "$OWP_JQ" -Rs '.' <"$1"
+}
+
+main() {
+  local name="" dir compose env bytes containers
+  owp_init "app-read"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name)
+        [[ $# -ge 2 ]] || usage
+        name="$2"
+        shift 2
+        ;;
+      *) usage ;;
+    esac
+  done
+  owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
+  owp_require_application
+  owp_require_root
+  dir="$(owp_app_dir "$name")"
+
+  if [[ ! -d "$dir" || -L "$dir" || ! -f "${dir}/compose.yaml" ]]; then
+    owp_result_ok "\"name\":\"${name}\",\"exists\":false"
+    return 0
+  fi
+  compose="$(file_json "${dir}/compose.yaml" "$MAX_COMPOSE_BYTES")" || owp_die "file_too_large" "compose.yaml is larger than 128 KiB"
+  env="$(file_json "${dir}/owpanel.env" "$MAX_ENV_BYTES")" || owp_die "file_too_large" "owpanel.env is larger than 64 KiB"
+  bytes=0
+  if [[ -d "${dir}/data" ]]; then
+    bytes="$(timeout 20 du -sb --one-file-system -- "${dir}/data" 2>/dev/null | cut -f1)" || bytes=0
+    [[ "$bytes" =~ ^[0-9]+$ ]] || bytes=0
+  fi
+  containers=0
+  if command -v "$OWP_DOCKER" >/dev/null 2>&1; then
+    containers="$("$OWP_DOCKER" ps --all --quiet --filter "label=com.docker.compose.project=$(owp_app_project "$name")" 2>/dev/null | wc -l)"
+  fi
+  owp_result_ok "\"name\":\"${name}\",\"exists\":true,\"compose\":${compose},\"env\":${env},\"data_bytes\":${bytes},\"containers\":${containers}"
+}
+
+main "$@"

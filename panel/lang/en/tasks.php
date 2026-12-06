@@ -152,6 +152,7 @@ return [
         'app-control' => 'Control app',
         'app-status' => 'Read the state of apps',
         'app-logs' => 'Read the logs of an app',
+        'app-read' => 'Read the existing directory of an app',
         'panel-backup-files' => 'View a panel backup',
     ],
 
@@ -294,6 +295,7 @@ return [
         'app_not_found' => 'The app is not set up on the server.',
         'docker_missing' => 'Docker is not installed on the server.',
         'invalid_name' => 'The name of the app is invalid.',
+        'file_too_large' => 'A file in the directory of the app is too large.',
         'not_an_application_server' => 'Docker apps run on application servers only.',
         'application_server' => 'On an application server no scripts for websites, databases, the panel or Mailcow run.',
         'observed_server' => 'On a Mailcow server no scripts for websites, databases, OWPanel backups or the gateway run.',

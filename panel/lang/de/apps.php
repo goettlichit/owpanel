@@ -3,7 +3,8 @@
 return [
     'title' => 'Apps',
     'pretitle' => 'Docker-Apps',
-    'empty' => 'Noch keine App.',
+    'all' => 'Alle Projekte',
+    'empty' => 'Noch kein Projekt.',
     'empty_hint' => 'Eine App ist ein Docker-Compose-Projekt auf einem Anwendungs-Server.',
     'no_servers' => 'Für Apps braucht es einen Anwendungs-Server. Lege ihn unter Server → „Server hinzufügen“ an.',
     'busy' => 'Für diese App läuft noch eine Aufgabe. Warte, bis sie fertig ist.',
@@ -39,9 +40,9 @@ return [
     ],
 
     'create' => [
-        'title' => 'App anlegen',
-        'form' => 'Neue App',
-        'submit' => 'App anlegen und starten',
+        'title' => 'Neues Projekt',
+        'form' => 'Projekt',
+        'submit' => 'Projekt anlegen und starten',
         'name_hint' => 'Kleinbuchstaben, Ziffern und Bindestriche, 2 bis 32 Zeichen, z. B. pocket-id. Er bleibt; Verzeichnis und Compose-Projekt heißen danach.',
         'compose_hint' => 'Die Datei so, wie sie Docker Compose liest. Ports vergibt das Panel später über die Domains, deshalb hier keine „ports“. Daten nur als Bind-Mount unter ./data/, z. B. „./data/app:/app/data“. Variablen mit ${NAME} einsetzen.',
         'env_hint' => 'Eine Variable je Zeile, NAME=Wert. Das Panel speichert sie verschlüsselt und zeigt sie nur auf Anforderung.',
@@ -98,6 +99,15 @@ return [
         'service' => 'Container :service',
         'empty' => 'Keine Einträge.',
         'hint' => 'Die Ausgabe der Container, wie Docker sie aufbewahrt (je Container bis 50 MB).',
+    ],
+
+    'adopt' => [
+        'button' => 'Vorhandenes übernehmen',
+        'hint' => 'Liegt auf dem Server schon ein Verzeichnis mit diesem Namen, z. B. von einem entfernten Projekt mit behaltenen Daten, holt „Vorhandenes übernehmen“ Compose-Datei und Variablen von dort.',
+        'loaded' => 'Compose-Datei und Variablen aus /srv/owpanel/apps/:name/ übernommen; die Daten (:data) bleiben dort. Prüfe die Datei und lege das Projekt an.',
+        'containers' => '{1} Ein Container dieses Projekts ist noch auf dem Server; er wird dabei ersetzt.|[2,*] :count Container dieses Projekts sind noch auf dem Server; sie werden dabei ersetzt.',
+        'missing' => 'Auf :server gibt es kein Verzeichnis :name mit einer Compose-Datei.',
+        'failed' => 'Das Verzeichnis konnte nicht gelesen werden: :error',
     ],
 
     'remove' => [

@@ -3,7 +3,8 @@
 return [
     'title' => 'Apps',
     'pretitle' => 'Docker apps',
-    'empty' => 'No app yet.',
+    'all' => 'All projects',
+    'empty' => 'No project yet.',
     'empty_hint' => 'An app is a Docker Compose project on an application server.',
     'no_servers' => 'Apps need an application server. Add one under Servers → "Add server".',
     'busy' => 'A task of this app is still running. Wait until it is done.',
@@ -39,9 +40,9 @@ return [
     ],
 
     'create' => [
-        'title' => 'Add app',
-        'form' => 'New app',
-        'submit' => 'Add and start app',
+        'title' => 'New project',
+        'form' => 'Project',
+        'submit' => 'Create and start project',
         'name_hint' => 'Lowercase letters, digits and hyphens, 2 to 32 characters, e.g. pocket-id. It stays; directory and Compose project are named after it.',
         'compose_hint' => 'The file as Docker Compose reads it. The panel assigns ports later through the domains, so no "ports" here. Data only as bind mounts below ./data/, e.g. "./data/app:/app/data". Put in variables with ${NAME}.',
         'env_hint' => 'One variable per line, NAME=value. The panel keeps them encrypted and shows them only on request.',
@@ -98,6 +99,15 @@ return [
         'service' => 'Container :service',
         'empty' => 'No entries.',
         'hint' => 'The output of the containers as Docker keeps it (up to 50 MB per container).',
+    ],
+
+    'adopt' => [
+        'button' => 'Take over existing',
+        'hint' => 'If the server already has a directory with this name, e.g. from a removed project whose data was kept, "Take over existing" fetches its Compose file and variables from there.',
+        'loaded' => 'Compose file and variables taken from /srv/owpanel/apps/:name/; the data (:data) stays there. Check the file and create the project.',
+        'containers' => '{1} One container of this project is still on the server; it will be replaced.|[2,*] :count containers of this project are still on the server; they will be replaced.',
+        'missing' => ':server has no directory :name with a Compose file.',
+        'failed' => 'The directory could not be read: :error',
     ],
 
     'remove' => [

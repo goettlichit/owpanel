@@ -13,6 +13,7 @@ use App\Servers\MaintenanceCheck;
 use App\Servers\ScriptCall;
 use App\Servers\ScriptRunner;
 use App\Servers\ServerRemoval;
+use App\Support\Units;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Carbon;
@@ -288,6 +289,39 @@ class DockerAppTest extends TestCase
 
         $app->services = [['service' => 'web', 'state' => 'exited', 'health' => '', 'image' => 'x', 'exit_code' => 0, 'started_at' => null]];
         $this->assertNull($app->runningSince());
+    }
+
+    public function test_an_existing_directory_is_taken_over_into_the_form(): void
+    {
+        $runner = $this->runner(['app-read' => ['name' => 'demo', 'exists' => true, 'compose' => self::COMPOSE, 'env' => "APP_URL=https://id.example.de\n", 'data_bytes' => 3145728, 'containers' => 0]]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/apps/create')->assertOk()->assertSee(__('apps.adopt.button'))->assertSee(__('apps.all'));
+        $this->actingAs($admin)->post('/apps/adopt', ['name' => 'demo', 'server' => $this->server->id])
+            ->assertRedirect(route('apps.create'))->assertSessionHasNoErrors();
+        $this->assertSame(['--name', 'demo'], $runner->calls[0]->arguments);
+        $this->assertSame(0, ServerTask::count());
+        $this->assertSame(0, DockerApp::count());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.directory_read']);
+        $this->assertStringNotContainsString('id.example.de', json_encode(AuditLog::all()->toArray()));
+
+        // The form shows what was read; creating it then works as always.
+        $this->actingAs($admin)->get('/apps/create')->assertOk()
+            ->assertSee(__('apps.adopt.loaded', ['name' => 'demo', 'data' => Units::bytes(3145728)]))
+            ->assertSee('APP_URL=https://id.example.de')->assertSee('ghcr.io/pocket-id/pocket-id:v1');
+    }
+
+    public function test_taking_over_needs_a_directory_and_a_free_name(): void
+    {
+        $this->runner(['app-read' => ['name' => 'nothing', 'exists' => false]]);
+        DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'taken']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->from('/apps/create')->post('/apps/adopt', ['name' => 'nothing', 'server' => $this->server->id])
+            ->assertRedirect('/apps/create')->assertSessionHasErrors(['name' => __('apps.adopt.missing', ['name' => 'nothing', 'server' => $this->server->display_name])]);
+        $this->actingAs($admin)->post('/apps/adopt', ['name' => 'taken', 'server' => $this->server->id])->assertSessionHasErrors('name');
+        $this->actingAs(User::factory()->create())->post('/apps/adopt', ['name' => 'nothing', 'server' => $this->server->id])->assertForbidden();
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'app.directory_read']);
     }
 
     public function test_script_calls_check_their_arguments(): void

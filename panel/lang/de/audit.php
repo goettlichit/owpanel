@@ -77,6 +77,7 @@ return [
         ],
         'app' => [
             'created' => 'App angelegt',
+            'directory_read' => 'Vorhandenes Verzeichnis einer App gelesen',
             'compose_changed' => 'Compose-Datei einer App geändert',
             'env_viewed' => 'Variablen einer App angezeigt',
             'env_changed' => 'Variablen einer App geändert',

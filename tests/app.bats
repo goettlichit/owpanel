@@ -109,3 +109,37 @@ STUB
   run owp_app_services_json web
   [ "$output" = "[]" ]
 }
+
+# app-read without root: copied with the root check left out.
+read_copy() {
+  sed -e "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" -e 's/^  owp_require_root$/  :/' \
+    "${ROOT}/server/bin/app-read" >"${BATS_TEST_TMPDIR}/app-read"
+  printf 'ROLE=application\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
+  mkdir -p "${BATS_TEST_TMPDIR}/bin"
+  printf '#!/bin/bash\nprintf "a1b2c3d4e5f6\\nf6e5d4c3b2a1\\n"\n' >"${BATS_TEST_TMPDIR}/bin/docker"
+  chmod +x "${BATS_TEST_TMPDIR}/bin/docker"
+}
+
+@test "app-read returns the files of an existing app directory" {
+  read_copy
+  local dir="${BATS_TEST_TMPDIR}/apps/demo"
+  mkdir -p "${dir}/data/redis"
+  printf 'services:\n  web:\n    image: "x"\n' >"${dir}/compose.yaml"
+  printf 'GREETING=Besucher\n' >"${dir}/owpanel.env"
+  head -c 2048 /dev/zero >"${dir}/data/redis/dump"
+  OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps" OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-read" --name demo
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.exists' <<<"${lines[-1]}")" = true ]
+  [ "$(jq -r '.compose' <<<"${lines[-1]}")" = "$(cat "${dir}/compose.yaml")" ]
+  [ "$(jq -r '.env' <<<"${lines[-1]}")" = "GREETING=Besucher" ]
+  [ "$(jq -r '.containers' <<<"${lines[-1]}")" = 2 ]
+  [ "$(jq -r '.data_bytes' <<<"${lines[-1]}")" -ge 2048 ]
+}
+
+@test "app-read reports a missing directory and refuses bad names" {
+  read_copy
+  OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps" run bash "${BATS_TEST_TMPDIR}/app-read" --name nothing
+  [ "${lines[-1]}" = '{"ok":true,"script":"app-read","name":"nothing","exists":false}' ]
+  run bash "${BATS_TEST_TMPDIR}/app-read" --name ../etc
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-read","error":"invalid_name"}' ]
+}
