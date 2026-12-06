@@ -75,9 +75,7 @@
                                                 <span class="text-secondary small">{{ __('apps.show.exit_code', ['code' => $service['exit_code']]) }}</span>
                                             @endif
                                         </td>
-                                        <td class="text-nowrap">
-                                            <x-time :value="($service['started_at'] ?? null) ? \Illuminate\Support\Carbon::parse($service['started_at']) : null" :stacked="true" />
-                                        </td>
+                                        <td class="text-nowrap">@include('apps._since', ['since' => ($service['started_at'] ?? null) ? \Illuminate\Support\Carbon::parse($service['started_at']) : null])</td>
                                         <td class="text-secondary small font-monospace text-break">{{ $service['image'] }}</td>
                                     </tr>
                                 @endforeach

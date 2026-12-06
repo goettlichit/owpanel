@@ -8,6 +8,8 @@ return [
     'no_servers' => 'Für Apps braucht es einen Anwendungs-Server. Lege ihn unter Server → „Server hinzufügen“ an.',
     'busy' => 'Für diese App läuft noch eine Aufgabe. Warte, bis sie fertig ist.',
 
+    'uptime_days' => ':days T :time',
+
     'busy_text' => [
         'deploy' => 'App wird eingerichtet …',
         'start' => 'App startet …',
@@ -18,7 +20,9 @@ return [
     ],
 
     'fields' => [
-        'name' => 'Name',
+        'name' => 'Projektname',
+        'project' => 'Projekt',
+        'since' => 'Läuft seit',
         'server' => 'Anwendungs-Server',
         'status' => 'Zustand',
         'services' => 'Container',

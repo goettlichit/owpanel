@@ -22,10 +22,11 @@
                 <table class="table table-vcenter card-table">
                     <thead>
                         <tr>
-                            <th scope="col">{{ __('apps.fields.name') }}</th>
-                            <th scope="col">{{ __('apps.fields.server') }}</th>
+                            <th scope="col">{{ __('apps.fields.project') }}</th>
                             <th scope="col">{{ __('apps.fields.status') }}</th>
+                            <th scope="col">{{ __('apps.fields.since') }}</th>
                             <th scope="col">{{ __('apps.fields.services') }}</th>
+                            <th scope="col">{{ __('apps.fields.server') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -33,9 +34,10 @@
                             @php([$running, $total] = $dockerApp->runningCount())
                             <tr>
                                 <td><a href="{{ route('apps.show', $dockerApp) }}" class="fw-medium">{{ $dockerApp->name }}</a></td>
-                                <td><a href="{{ route('servers.show', $dockerApp->server) }}">{{ $dockerApp->server->display_name }}</a></td>
                                 <td>@include('apps._status')</td>
+                                <td class="text-nowrap">@include('apps._since', ['since' => $dockerApp->runningSince()])</td>
                                 <td class="text-secondary">{{ $total > 0 ? __('apps.show.running', ['running' => $running, 'total' => $total]) : '–' }}</td>
+                                <td><a href="{{ route('servers.show', $dockerApp->server) }}">{{ $dockerApp->server->display_name }}</a></td>
                             </tr>
                         @endforeach
                     </tbody>

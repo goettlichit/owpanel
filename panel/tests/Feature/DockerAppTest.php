@@ -15,6 +15,7 @@ use App\Servers\ScriptRunner;
 use App\Servers\ServerRemoval;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Tests\Fakes\ScriptedRunner;
@@ -91,7 +92,10 @@ class DockerAppTest extends TestCase
             ->assertSee('pocket-id')->assertSee(__('apps.statuses.running'))->assertSee('healthy')
             ->assertSee(__('apps.show.since'))->assertSee('datetime="2026-12-06T21:16:05+00:00"', false)
             ->assertSee(trans_choice('apps.env.count', 2, ['count' => 2]))->assertDontSee('very-secret');
-        $this->actingAs($admin)->get('/apps')->assertOk()->assertSee(__('apps.show.running', ['running' => 1, 'total' => 1]));
+        $this->actingAs($admin)->get('/apps')->assertOk()->assertSeeInOrder([
+            __('apps.fields.project'), __('apps.fields.status'), __('apps.fields.since'), __('apps.fields.services'), __('apps.fields.server'),
+            'pocket-id', __('apps.statuses.running'), 'datetime="2026-12-06T21:16:05+00:00"', __('apps.show.running', ['running' => 1, 'total' => 1]), 'app1',
+        ], false);
     }
 
     public function test_customers_reach_no_apps(): void
@@ -265,6 +269,24 @@ class DockerAppTest extends TestCase
         $this->assertSame(route('apps.index'), $task->fresh()->backTarget()['url']);
         // Reading the whole server goes back to the server.
         $this->assertSame(route('servers.show', $this->server), ServerTask::start($this->server, ScriptCall::appStatus(), null)->backTarget()['url']);
+    }
+
+    public function test_the_app_runs_since_its_longest_running_container(): void
+    {
+        $app = new DockerApp;
+        $app->services = [
+            ['service' => 'web', 'state' => 'running', 'health' => '', 'image' => 'x', 'exit_code' => 0, 'started_at' => '2026-12-06T21:16:05Z'],
+            ['service' => 'db', 'state' => 'running', 'health' => '', 'image' => 'y', 'exit_code' => 0, 'started_at' => '2026-12-06T20:00:00Z'],
+            ['service' => 'old', 'state' => 'exited', 'health' => '', 'image' => 'z', 'exit_code' => 0, 'started_at' => null],
+        ];
+        $this->assertSame('2026-12-06T20:00:00+00:00', $app->runningSince()?->toIso8601String());
+
+        $since = Carbon::parse('2026-12-06T20:00:00Z');
+        $this->assertSame('01:02:03', DockerApp::uptime($since, Carbon::parse('2026-12-06T21:02:03Z')));
+        $this->assertSame(__('apps.uptime_days', ['days' => 2, 'time' => '00:00:09']), DockerApp::uptime($since, Carbon::parse('2026-12-08T20:00:09Z')));
+
+        $app->services = [['service' => 'web', 'state' => 'exited', 'health' => '', 'image' => 'x', 'exit_code' => 0, 'started_at' => null]];
+        $this->assertNull($app->runningSince());
     }
 
     public function test_script_calls_check_their_arguments(): void

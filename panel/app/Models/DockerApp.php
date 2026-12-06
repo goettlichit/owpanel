@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * A Docker app (E-222), called DockerApp so it is not mistaken for the
@@ -109,6 +110,33 @@ class DockerApp extends Model
     public function variableCount(): int
     {
         return count(array_filter(preg_split('/\R/', (string) $this->env) ?: [], fn (string $line): bool => preg_match('/^[A-Za-z_][A-Za-z0-9_]*=/', $line) === 1));
+    }
+
+    /**
+     * Since when the app runs: the start of its longest running container,
+     * null while none runs.
+     */
+    public function runningSince(): ?Carbon
+    {
+        $starts = array_filter(array_map(
+            fn (array $service): ?string => $service['state'] === 'running' ? ($service['started_at'] ?? null) : null,
+            is_array($this->services) ? $this->services : [],
+        ));
+
+        return $starts === [] ? null : Carbon::parse(min($starts));
+    }
+
+    /**
+     * How long since $since, as hours, minutes and seconds, with days in
+     * front once it is longer: "03:04:05", "2 T 03:04:05".
+     */
+    public static function uptime(Carbon $since, ?Carbon $now = null): string
+    {
+        $seconds = max(0, (int) $since->diffInSeconds($now ?? now(), true));
+        $time = sprintf('%02d:%02d:%02d', intdiv($seconds % 86400, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
+        $days = intdiv($seconds, 86400);
+
+        return $days > 0 ? __('apps.uptime_days', ['days' => $days, 'time' => $time]) : $time;
     }
 
     /**
