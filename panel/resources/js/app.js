@@ -175,6 +175,27 @@ followLogs();
 new MutationObserver(() => window.requestAnimationFrame(followLogs))
     .observe(document.body, { childList: true, subtree: true, characterData: true });
 
+// Durations that keep running (data-ow-uptime="<ISO time>"), e.g. since
+// when a Docker app runs (E-223): hh:mm:ss, from one day on with the days
+// in front, as data-ow-uptime-days says (":days T :time").
+const pad = (number) => String(number).padStart(2, '0');
+const tickUptimes = () => {
+    document.querySelectorAll('[data-ow-uptime]').forEach((element) => {
+        const since = Date.parse(element.dataset.owUptime);
+        if (Number.isNaN(since)) {
+            return;
+        }
+        const seconds = Math.max(0, Math.floor((Date.now() - since) / 1000));
+        const time = `${pad(Math.floor((seconds % 86400) / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
+        const days = Math.floor(seconds / 86400);
+        element.textContent = days > 0
+            ? (element.dataset.owUptimeDays ?? ':days d :time').replace(':days', String(days)).replace(':time', time)
+            : time;
+    });
+};
+tickUptimes();
+window.setInterval(tickUptimes, 1000);
+
 // Forms marked with data-ow-submit-on-change send themselves when a select
 // changes, e.g. the log source; the button stays for keyboards and no JS.
 document.querySelectorAll('form[data-ow-submit-on-change] select').forEach((select) => {

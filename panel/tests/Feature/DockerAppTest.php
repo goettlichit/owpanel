@@ -91,6 +91,7 @@ class DockerAppTest extends TestCase
         $this->actingAs($admin)->get("/apps/{$app->id}")->assertOk()
             ->assertSee('pocket-id')->assertSee(__('apps.statuses.running'))->assertSee('healthy')
             ->assertSee(__('apps.show.since'))->assertSee('datetime="2026-12-06T21:16:05+00:00"', false)
+            ->assertSee('data-ow-uptime="2026-12-06T21:16:05+00:00"', false)
             ->assertSee(trans_choice('apps.env.count', 2, ['count' => 2]))->assertDontSee('very-secret');
         $this->actingAs($admin)->get('/apps')->assertOk()->assertSeeInOrder([
             __('apps.fields.project'), __('apps.fields.status'), __('apps.fields.since'), __('apps.fields.services'), __('apps.fields.server'),
