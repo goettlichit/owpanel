@@ -178,7 +178,7 @@ join_hostname() {
 join_write_role() {
   install -d -o root -g root -m 0755 "$(dirname "$JOIN_ROLE_FILE")"
   {
-    printf '# Written by the OWPanel installer (E-196, E-215).\nROLE=%s\nPRIVATE_NETS=%s\nPANEL=%s\n' \
+    printf '# Written by the OWPanel installer (E-196, E-215, E-219).\nROLE=%s\nPRIVATE_NETS=%s\nPANEL=%s\n' \
       "$JOIN_MODE" "$JOIN_PRIVATE_NETS" "$JOIN_DOMAIN"
     [[ -z "$JOIN_MAILCOW_DIR" ]] || printf 'APP=mailcow\nMAILCOW_DIR=%s\n' "$JOIN_MAILCOW_DIR"
   } >"${JOIN_ROLE_FILE}.new"

@@ -203,7 +203,8 @@ class ServerApplicationTest extends TestCase
             ->assertDontSee(__('servers.system.php'))
             ->assertSee(__('servers.remove.text_application'));
         $page->assertSee(route('servers.firewall', $server))->assertDontSee(route('servers.mailcow', $server));
-        $this->actingAs($admin)->get("/servers/{$server->id}/firewall")->assertOk()->assertSee(__('firewall.fixed.docker_bridges'));
+        $this->actingAs($admin)->get("/servers/{$server->id}/firewall")->assertOk()->assertSee(__('firewall.fixed.docker_bridges'))
+            ->assertSee(__('firewall.fixed.ssh_only'))->assertDontSee(__('firewall.fixed.ssh'));
         $this->actingAs($admin)->get('/servers')->assertOk()->assertSee(__('servers.groups.application'));
         $this->actingAs(User::factory()->create())->get("/servers/{$server->id}")->assertForbidden();
     }
