@@ -88,6 +88,16 @@ class DockerApp extends Model
     }
 
     /**
+     * Its domains through the gateway (E-227).
+     *
+     * @return HasMany<AppDomain, $this>
+     */
+    public function domains(): HasMany
+    {
+        return $this->hasMany(AppDomain::class, 'app_id')->orderBy('domain');
+    }
+
+    /**
      * Whether a task of the app is still open; actions wait until it ends.
      */
     public function busy(): bool
@@ -101,7 +111,12 @@ class DockerApp extends Model
      */
     public function deployInput(): string
     {
-        return json_encode(['compose' => $this->compose, 'env' => (string) $this->env], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        // The ports of its domains on 127.0.0.1 (E-227); a domain being removed no longer.
+        $ports = $this->domains()->where('status', '!=', AppDomain::STATUS_REMOVING)->get()
+            ->map(fn (AppDomain $domain): array => ['service' => $domain->service, 'port' => $domain->port, 'host_port' => $domain->host_port])
+            ->values()->all();
+
+        return json_encode(['compose' => $this->compose, 'env' => (string) $this->env, 'ports' => $ports], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
     /**
@@ -169,8 +184,23 @@ class DockerApp extends Model
             return;
         }
 
+        if (in_array($task->script, [ServerScript::AppBackend, ServerScript::GatewaySite], true)) {
+            $this->domainTaskFinished($task, $succeeded);
+
+            return;
+        }
         if (! in_array($task->script, [ServerScript::AppDeploy, ServerScript::AppControl, ServerScript::AppStatus], true)) {
             return;
+        }
+        if ($task->script === ServerScript::AppDeploy) {
+            // Domains wait for the ports: being removed, they go now; a
+            // failed run leaves new and leaving ones failed (E-227).
+            if ($succeeded) {
+                $this->domains()->where('status', AppDomain::STATUS_REMOVING)->delete();
+            } else {
+                $this->domains()->whereIn('status', [AppDomain::STATUS_PENDING, AppDomain::STATUS_REMOVING])
+                    ->update(['status' => AppDomain::STATUS_FAILED, 'error' => $task->error]);
+            }
         }
         if ($task->script === ServerScript::AppStatus) {
             $result = ['services' => $result['apps'][0]['services'] ?? null];
@@ -187,6 +217,39 @@ class DockerApp extends Model
             },
             'error' => $succeeded ? null : $task->error,
         ])->save();
+    }
+
+    /**
+     * Backend and gateway of a domain (E-227): the gateway's answer says
+     * whether a certificate covers it.
+     */
+    private function domainTaskFinished(ServerTask $task, bool $succeeded): void
+    {
+        $arguments = (array) $task->arguments;
+        $flag = $task->script === ServerScript::GatewaySite ? '--user' : '--key';
+        $index = array_search($flag, $arguments, true);
+        $domain = $index !== false ? AppDomain::findByKey((string) ($arguments[$index + 1] ?? '')) : null;
+        if ($domain === null || $domain->app_id !== $this->getKey()) {
+            return;
+        }
+        $removing = in_array('--remove', $arguments, true);
+
+        if (! $succeeded) {
+            $domain->forceFill(['status' => AppDomain::STATUS_FAILED, 'error' => $task->error])->save();
+
+            return;
+        }
+        if ($task->script === ServerScript::GatewaySite && ! $removing) {
+            $result = is_array($task->result) ? $task->result : [];
+            // A Unix time, as for websites.
+            $expires = $result['certificate_expires'] ?? null;
+            $domain->forceFill([
+                'status' => AppDomain::STATUS_ACTIVE,
+                'error' => null,
+                'tls' => ($result['tls'] ?? false) === true,
+                'certificate_expires_at' => is_int($expires) && $expires > 0 ? Carbon::createFromTimestamp($expires) : null,
+            ])->save();
+        }
     }
 
     /**

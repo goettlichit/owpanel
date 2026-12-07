@@ -153,6 +153,7 @@ return [
         'app-status' => 'Zustand der Apps lesen',
         'app-logs' => 'Logs einer App lesen',
         'app-read' => 'Vorhandenes Verzeichnis einer App lesen',
+        'app-backend' => 'Backend einer App-Domain einrichten',
         'panel-backup-files' => 'Panel-Sicherung ansehen',
     ],
 

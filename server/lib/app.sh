@@ -92,11 +92,14 @@ owp_app_services_json() {
 # Reasons why a resolved Compose file may not run, one per line; nothing
 # if it may (E-222, docs/SICHERHEIT.md "Docker-Apps"). <data> is the only
 # directory bind mounts may come from, <dir> the app's directory, which
-# secrets and configs may come from.
-# Usage: owp_app_violations <resolved json> <data dir> <app dir>
+# secrets and configs may come from. <ports> lists the only ports allowed,
+# those of the app's domains on 127.0.0.1 (E-227); without it none.
+# Usage: owp_app_violations <resolved json> <data dir> <app dir> [<ports json>]
 owp_app_violations() {
+  local allowed='[]'
+  [[ -z "${4:-}" ]] || allowed="$(cat -- "$4")"
   # shellcheck disable=SC2016  # a jq program, not shell
-  "$OWP_JQ" -r --arg data "$2" --arg dir "$3" '
+  "$OWP_JQ" -r --arg data "$2" --arg dir "$3" --argjson allowed "$allowed" '
     def under($base): type == "string" and (. == $base or startswith($base + "/"));
     def forbidden_mode: type == "string" and (. == "host" or startswith("container:"));
     (.services // {} | to_entries[] | .key as $s | .value |
@@ -124,7 +127,11 @@ owp_app_violations() {
       (if (.volumes_from // []) | length > 0 then "\($s): volumes_from" else empty end),
       (if (.external_links // []) | length > 0 then "\($s): external_links" else empty end),
       (if ((.post_start // []) + (.pre_stop // [])) | map(.privileged == true) | any then "\($s): privileged hook" else empty end),
-      (if (.ports // []) | length > 0 then "\($s): ports" else empty end),
+      (.ports // [] | .[] | . as $p |
+        if any($allowed[]; .service == $s and .port == ($p.target | tonumber? // -1)
+            and (.host_port | tostring) == ($p.published | tostring) and $p.host_ip == "127.0.0.1"
+            and ($p.protocol // "tcp") == "tcp")
+        then empty else "\($s): port \($p.host_ip // "")\(if $p.host_ip then ":" else "" end)\($p.published // "")->\($p.target)" end),
       (.volumes // [] | .[] |
         if .type == "bind" then
           (if (.source | under($data)) then empty else "\($s): bind mount \(.source)" end)

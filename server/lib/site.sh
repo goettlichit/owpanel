@@ -29,6 +29,13 @@ owp_valid_site_user() {
   [[ "$1" =~ ^ow([1-5][0-9]{4})$ ]] && ((BASH_REMATCH[1] >= 10000))
 }
 
+# The gateway part of a domain of a Docker app (E-227): owa and its host
+# port on the application server, 20000 to 29999. Gateway files,
+# certificates and logs share the names of websites, so domains stay unique.
+owp_valid_app_key() {
+  [[ "$1" =~ ^owa(2[0-9]{4})$ ]]
+}
+
 # ow10000 is the panel itself on the first server (E-041). Site scripts never
 # create or delete it; the installer sets it up.
 owp_reserved_site_user() {

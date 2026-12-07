@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Apps\AppDomains;
 use App\Jobs\ReadAppDirectory;
 use App\Jobs\ReadLog;
 use App\Models\DockerApp;
@@ -221,7 +222,9 @@ class DockerAppController extends Controller
         $keep = (bool) ($data['keep_data'] ?? false);
         $app->forceFill(['status' => DockerApp::STATUS_REMOVING])->save();
         Audit::record('app.removed', $app, ['name' => $app->name, 'kept_data' => $keep], $request->user());
-        ServerTask::start($app->server, ScriptCall::appControl($app->name, 'remove', $keep), $request->user(), app: $app);
+        // Gateway and backend of its domains go first (E-227).
+        $after = app(AppDomains::class)->removeAll($app, $request->user());
+        ServerTask::start($app->server, ScriptCall::appControl($app->name, 'remove', $keep), $request->user(), after: $after, app: $app);
 
         // The app is deleted once the server is done, perhaps before the next
         // page loads; the list waits for the task instead.

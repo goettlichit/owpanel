@@ -2,7 +2,8 @@
 # Exact paths only: no directories, wildcards, shells, editors or package managers.
 Defaults:owpanel-agent env_reset
 
-Cmnd_Alias OWPANEL_SCRIPTS = /opt/owpanel/bin/app-control, \
+Cmnd_Alias OWPANEL_SCRIPTS = /opt/owpanel/bin/app-backend, \
+                             /opt/owpanel/bin/app-control, \
                              /opt/owpanel/bin/app-deploy, \
                              /opt/owpanel/bin/app-logs, \
                              /opt/owpanel/bin/app-read, \

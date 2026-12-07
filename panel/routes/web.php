@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AppDomainController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CustomerAccessController;
 use App\Http\Controllers\CustomerController;
@@ -13,9 +14,9 @@ use App\Http\Controllers\DockerAppController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\LogController;
+use App\Http\Controllers\MySitesController;
 use App\Http\Controllers\My\SiteLogController as MySiteLogController;
 use App\Http\Controllers\My\SiteSftpController as MySiteSftpController;
-use App\Http\Controllers\MySitesController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OidcController;
 use App\Http\Controllers\PackageController;
@@ -329,6 +330,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/apps/{app}', [DockerAppController::class, 'show'])->name('apps.show');
         Route::get('/apps/{app}/logs', [DockerAppController::class, 'logs'])->name('apps.logs');
         Route::get('/apps/{app}/env', [DockerAppController::class, 'env'])->middleware('throttle:30,1')->name('apps.env');
+        // Domains of an app through the gateway (E-227).
+        Route::get('/apps/{app}/domains', [AppDomainController::class, 'index'])->name('apps.domains');
         Route::middleware('throttle:10,1')->group(function () {
             Route::post('/apps', [DockerAppController::class, 'store'])->name('apps.store');
             // Takes over a directory that is already on the server (E-226).
@@ -337,6 +340,10 @@ Route::middleware('auth')->group(function () {
             Route::put('/apps/{app}/env', [DockerAppController::class, 'updateEnv'])->name('apps.env.update');
             Route::post('/apps/{app}/action', [DockerAppController::class, 'action'])->name('apps.action');
             Route::delete('/apps/{app}', [DockerAppController::class, 'destroy'])->name('apps.destroy');
+            Route::post('/apps/{app}/domains', [AppDomainController::class, 'store'])->name('apps.domains.store');
+            Route::post('/apps/{app}/domains/{domain}/connect', [AppDomainController::class, 'connect'])->name('apps.domains.connect');
+            Route::post('/apps/{app}/domains/{domain}/dns', [AppDomainController::class, 'dns'])->name('apps.domains.dns');
+            Route::delete('/apps/{app}/domains/{domain}', [AppDomainController::class, 'destroy'])->name('apps.domains.destroy');
         });
 
         Route::get('/servers', [ServerController::class, 'index'])->name('servers.index');

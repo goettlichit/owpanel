@@ -193,6 +193,19 @@ Umgesetzt mit E-222, E-223 und E-225 (Meilenstein 9, zweiter Schritt). Domains, 
 5. Die Logs liest der Abfrage-Worker (`ReadLog::APP`) wie Server-Logs.
 6. „Vorhandenes übernehmen“ (E-226) liest mit `app-read` über den Abfrage-Worker (`ReadAppDirectory`) Compose-Datei und Variablen eines vorhandenen Verzeichnisses und gibt sie dem Formular „Neues Projekt“ mit (verschlüsselte Sitzung, nur für die nächste Seite).
 
+## Ablauf: Domain einer Docker-App
+
+Umgesetzt mit E-227 (Meilenstein 9).
+
+```
+Besucher ─HTTPS/HTTP3─▶ Gateway owa<Port> ─TLS 1.3, gepinnt─▶ Backend owa<Port> :8443 ─HTTP─▶ 127.0.0.1:<Port> ─▶ <Dienst>:<Port im Container>
+```
+
+1. Apps → Projekt → Domains: Domain, Dienst, Port im Container, Uploadgröße, Timeout, Zertifikat, DNS. Das Panel legt `app_domains` mit dem nächsten freien Hostport an (`AppDomain::freePort`), setzt auf Wunsch fehlende A/AAAA-Einträge (`AppDomains::setDns`, wie E-116) und startet die Kette `app-deploy` → `app-backend` → `gateway-site` (`App\Apps\AppDomains`).
+2. `app-deploy` bekommt die Ports auf stdin (`DockerApp::deployInput`), schreibt sie als `compose.owpanel.json` und liest sie mit der Compose-Datei zusammen ein; `owp_app_violations` erlaubt nur genau diese Ports auf `127.0.0.1`.
+3. `app-backend` schreibt `/etc/nginx/owpanel-backend/owa<Port>.conf` aus `app-backend.conf`, `gateway-site --user owa<Port>` die Gateway-Datei mit Zertifikat wie bei Websites. Das Ergebnis des Gateways setzt den Zustand der Domain (`DockerApp::taskFinished`).
+4. Entfernen in umgekehrter Reihenfolge; die Domain verschwindet, wenn `app-deploy` ohne ihren Port fertig ist.
+
 ## Ablauf: Website umziehen
 
 Umgesetzt mit E-202 bis E-204 (Meilenstein 5.1). Die Schritte laufen als Aufgaben in einem gemeinsamen Stapel (`move:<…>`), `App\Sites\SiteMove` folgt ihnen.

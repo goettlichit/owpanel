@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# The backend of a domain of a Docker app on an application server (E-227):
+# NGINX on the private address, port 8443, with the pinned certificate of
+# this server, passes requests of the gateway to 127.0.0.1:<port>, where
+# app-deploy publishes the app (E-220). Repeatable.
+#
+#   app-backend --key owa20001 --domain id.example.de --port 20001
+#               --listen <private IPv4> --gateway <IPv4 of the gateway>
+#               [--body <MB>] [--timeout <s>]
+#   app-backend --key owa20001 --remove
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/site.sh
+source /opt/owpanel/lib/site.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+readonly TEMPLATES="${OWP_ROOT}/templates"
+readonly NGINX_BACKEND="/etc/nginx/owpanel-backend"
+readonly BACKEND_CERT="/etc/owpanel/backend/backend.crt"
+
+usage() {
+  owp_die "invalid_arguments" "usage: app-backend --key <owaNNNNN> --domain <domain> --port <port> --listen <IPv4> --gateway <IPv4> [--body <MB>] [--timeout <s>] | --key <owaNNNNN> --remove"
+}
+
+# The map for WebSockets; servers set up before it came get it here.
+ensure_websocket_map() {
+  [[ -f /etc/nginx/conf.d/owpanel-websocket.conf ]] && return 0
+  owp_apply_config "${TEMPLATES}/nginx/owpanel-websocket.conf" /etc/nginx/conf.d/owpanel-websocket.conf \
+    0644 nginx reload -- nginx -t || owp_die "nginx_config_invalid" "nginx rejected owpanel-websocket.conf"
+}
+
+main() {
+  local key="" domain="" port="" listen="" gateway="" body=100 timeout=300 remove=0
+  owp_init "app-backend"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --key | --domain | --port | --listen | --gateway | --body | --timeout)
+        [[ $# -ge 2 ]] || usage
+        case "$1" in
+          --key) key="$2" ;;
+          --domain) domain="$2" ;;
+          --port) port="$2" ;;
+          --listen) listen="$2" ;;
+          --gateway) gateway="$2" ;;
+          --body) body="$2" ;;
+          --timeout) timeout="$2" ;;
+        esac
+        shift 2
+        ;;
+      --remove) remove=1; shift ;;
+      *) usage ;;
+    esac
+  done
+  owp_valid_app_key "$key" || owp_die "invalid_arguments" "key must be owa20000 to owa29999"
+  owp_require_application
+  owp_require_root
+  owp_check_os
+
+  if [[ "$remove" -eq 1 ]]; then
+    [[ -z "$domain$port$listen$gateway" ]] || usage
+    owp_lock 120
+    owp_remove_config "${NGINX_BACKEND}/${key}.conf" nginx reload -- nginx -t \
+      || owp_die "nginx_config_invalid" "nginx did not let go of ${key}"
+    rm -f -- "/var/log/nginx/${key}.error.log"*
+    owp_result_ok "\"key\":\"${key}\",\"removed\":true"
+    return 0
+  fi
+
+  owp_valid_domain "$domain" || owp_die "invalid_domain" "invalid domain"
+  [[ "$port" == "${key#owa}" ]] || owp_die "invalid_arguments" "the port is the number of the key"
+  if ! owp_valid_ipv4 "$listen" || ! owp_valid_ipv4 "$gateway"; then
+    owp_die "invalid_arguments" "--listen and --gateway take IPv4 addresses"
+  fi
+  if [[ ! "$body" =~ ^[1-9][0-9]{0,3}$ || ! "$timeout" =~ ^[1-9][0-9]{0,4}$ ]] || ((timeout > 86400)); then
+    owp_die "invalid_arguments" "--body takes 1 to 9999 MB, --timeout 1 to 86400 s"
+  fi
+  [[ -f "$BACKEND_CERT" ]] || owp_die "server_not_provisioned" "the backend certificate is missing; run server-provision"
+
+  owp_lock 120
+  owp_tmpdir
+  ensure_websocket_map
+  install -d -o root -g root -m 0755 "$NGINX_BACKEND"
+  owp_render "${TEMPLATES}/nginx/backend-default.conf" "${OWP_TMPDIR}/default.conf" "LISTEN=${listen}" \
+    || owp_die "nginx_config_invalid" "the backend default could not be written"
+  if ! cmp -s "${OWP_TMPDIR}/default.conf" "${NGINX_BACKEND}/000-default.conf"; then
+    owp_apply_config "${OWP_TMPDIR}/default.conf" "${NGINX_BACKEND}/000-default.conf" \
+      0644 nginx reload -- nginx -t \
+      || owp_die "nginx_config_invalid" "nginx rejected the backend default"
+  fi
+  owp_render "${TEMPLATES}/nginx/app-backend.conf" "${OWP_TMPDIR}/app.conf" \
+    "KEY=${key}" "DOMAIN=${domain}" "PORT=${port}" "LISTEN=${listen}" "GATEWAY=${gateway}" \
+    "BODY=${body}" "TIMEOUT=${timeout}" \
+    || owp_die "nginx_config_invalid" "the backend configuration could not be written"
+  owp_apply_config "${OWP_TMPDIR}/app.conf" "${NGINX_BACKEND}/${key}.conf" 0644 nginx reload -- nginx -t \
+    || owp_die "nginx_config_invalid" "nginx rejected the backend configuration"
+  owp_result_ok "\"key\":\"${key}\",\"domain\":\"${domain}\",\"port\":${port}"
+}
+
+main "$@"

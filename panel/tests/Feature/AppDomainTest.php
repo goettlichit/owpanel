@@ -1,0 +1,216 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ServerScript;
+use App\Enums\TaskStatus;
+use App\Models\AppDomain;
+use App\Models\DockerApp;
+use App\Models\Server;
+use App\Models\ServerTask;
+use App\Models\Site;
+use App\Models\User;
+use App\Servers\ScriptCall;
+use App\Servers\ScriptRunner;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Tests\Fakes\ScriptedRunner;
+use Tests\TestCase;
+
+/**
+ * Domains of Docker apps (E-227): ports on 127.0.0.1, backend on the
+ * application server, gateway with certificate on the panel server.
+ */
+class AppDomainTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const CERT = "-----BEGIN CERTIFICATE-----\nMIIBpTCCAUugAwIBAgIUeas92\n-----END CERTIFICATE-----\n";
+
+    private Server $panel;
+
+    private Server $server;
+
+    private DockerApp $project;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->panel = Server::factory()->panel()->create(['name' => 'gw01', 'private_ipv4' => '10.0.0.2', 'checked_at' => now(), 'last_seen_at' => now()]);
+        $this->server = Server::factory()->application()->create(['name' => 'app1', 'host' => '10.0.0.6', 'private_ipv4' => '10.0.0.6', 'backend_cert' => self::CERT, 'checked_at' => now(), 'last_seen_at' => now()]);
+        $this->project = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'pocket-id', 'services' => [
+            ['service' => 'pocket-id', 'state' => 'running', 'health' => 'healthy', 'image' => 'ghcr.io/pocket-id/pocket-id:v1', 'exit_code' => 0, 'started_at' => null],
+        ]]);
+    }
+
+    private function admin(): User
+    {
+        return User::factory()->admin()->withTwoFactor()->create();
+    }
+
+    private function runner(array $answers = []): ScriptedRunner
+    {
+        $runner = new ScriptedRunner($answers);
+        $this->app->instance(ScriptRunner::class, $runner);
+
+        return $runner;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function answers(): array
+    {
+        return [
+            'app-deploy' => ['name' => 'pocket-id', 'services' => []],
+            'app-backend' => ['key' => 'owa20000', 'domain' => 'id.example.de', 'port' => 20000],
+            'gateway-site' => ['domain' => 'id.example.de', 'user' => 'owa20000', 'tls' => true, 'www' => false, 'www_tls' => false, 'certificate_expires' => 1798761600, 'suspended' => false],
+        ];
+    }
+
+    private function add(User $admin, array $data = []): TestResponse
+    {
+        return $this->actingAs($admin)->post("/apps/{$this->project->id}/domains", $data + [
+            'domain' => 'id.example.de', 'service' => 'pocket-id', 'port' => 1411, 'body' => 100, 'timeout' => 300, 'tls' => '1',
+        ]);
+    }
+
+    public function test_a_domain_publishes_the_port_then_backend_then_gateway(): void
+    {
+        $runner = $this->runner($this->answers());
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get("/apps/{$this->project->id}/domains")->assertOk()->assertSee(__('apps.domains.add'));
+        $this->add($admin)->assertRedirect(route('apps.domains', $this->project))->assertSessionHasNoErrors();
+
+        $domain = AppDomain::sole();
+        $this->assertSame('owa20000', $domain->key());
+        $this->assertSame(['app-deploy', 'app-backend', 'gateway-site'], $runner->scripts());
+        $this->assertSame([['service' => 'pocket-id', 'port' => 1411, 'host_port' => 20000]], json_decode((string) $runner->calls[0]->stdin, true)['ports']);
+        $this->assertSame(['--key', 'owa20000', '--domain', 'id.example.de', '--port', '20000', '--listen', '10.0.0.6', '--gateway', '10.0.0.2', '--body', '100', '--timeout', '300'], $runner->calls[1]->arguments);
+        $this->assertContains('--tls', $runner->calls[2]->arguments);
+        $this->assertSame(['--user', 'owa20000'], array_slice($runner->calls[2]->arguments, 2, 2));
+        $this->assertSame(self::CERT, $runner->calls[2]->stdin);
+
+        // Backend on the application server, gateway on the panel server.
+        $servers = ServerTask::orderBy('created_at')->orderBy('id')->get()->mapWithKeys(fn (ServerTask $task) => [$task->script->value => $task->server_id]);
+        $this->assertSame($this->server->id, $servers['app-backend']);
+        $this->assertSame($this->panel->id, $servers['gateway-site']);
+
+        $domain->refresh();
+        $this->assertSame(AppDomain::STATUS_ACTIVE, $domain->status);
+        $this->assertTrue($domain->tls);
+        $this->assertSame(1798761600, $domain->certificate_expires_at?->getTimestamp());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.domain_added']);
+        $this->actingAs($admin)->get("/apps/{$this->project->id}/domains")->assertOk()->assertSee('https://id.example.de')->assertSee('127.0.0.1:20000');
+    }
+
+    public function test_domains_are_unique_over_websites_and_apps(): void
+    {
+        $this->runner($this->answers());
+        Site::factory()->create(['server_id' => $this->panel->id, 'domain' => 'shop.example.de', 'system_user' => 'ow38217']);
+        $admin = $this->admin();
+
+        $this->add($admin, ['domain' => 'shop.example.de'])->assertSessionHasErrors('domain');
+        $this->add($admin, ['domain' => 'not a domain'])->assertSessionHasErrors('domain');
+        $this->add($admin, ['service' => 'bad service'])->assertSessionHasErrors('service');
+        $this->add($admin, ['port' => 70000])->assertSessionHasErrors('port');
+        $this->assertSame(0, AppDomain::count());
+
+        $this->add($admin)->assertSessionHasNoErrors();
+        $this->add($admin)->assertSessionHasErrors('domain');
+        // A website cannot take the domain of an app.
+        $this->assertTrue(Site::nameTaken('id.example.de'));
+    }
+
+    public function test_a_failed_backend_leaves_the_domain_failed_and_skips_the_gateway(): void
+    {
+        $answers = $this->answers();
+        unset($answers['app-backend']);
+        $runner = $this->runner($answers);
+
+        $this->add($this->admin());
+
+        $this->assertSame(['app-deploy', 'app-backend'], $runner->scripts());
+        $domain = AppDomain::sole();
+        $this->assertSame(AppDomain::STATUS_FAILED, $domain->status);
+        $this->assertSame('test_failed', $domain->error);
+        $gateway = ServerTask::where('script', ServerScript::GatewaySite->value)->sole();
+        $this->assertSame(TaskStatus::Failed, $gateway->status);
+        $this->assertSame(ServerTask::SKIPPED, $gateway->error);
+    }
+
+    public function test_removing_a_domain_goes_gateway_backend_then_port(): void
+    {
+        $runner = $this->runner($this->answers() + []);
+        $admin = $this->admin();
+        $this->add($admin);
+        $domain = AppDomain::sole();
+        $runner->calls = [];
+
+        $this->actingAs($admin)->delete("/apps/{$this->project->id}/domains/{$domain->id}")->assertSessionHas('status');
+
+        $this->assertSame(['gateway-site', 'app-backend', 'app-deploy'], $runner->scripts());
+        $this->assertSame(['--user', 'owa20000', '--remove'], $runner->calls[0]->arguments);
+        $this->assertSame(['--key', 'owa20000', '--remove'], $runner->calls[1]->arguments);
+        $this->assertSame([], json_decode((string) $runner->calls[2]->stdin, true)['ports']);
+        $this->assertSame(0, AppDomain::count());
+    }
+
+    public function test_removing_an_app_removes_its_domains_first(): void
+    {
+        $runner = $this->runner($this->answers() + ['app-control' => ['name' => 'pocket-id', 'removed' => true, 'kept_data' => false]]);
+        $admin = $this->admin();
+        $this->add($admin);
+        $runner->calls = [];
+
+        $this->actingAs($admin)->delete("/apps/{$this->project->id}", ['confirm' => 'pocket-id'])->assertRedirect(route('apps.index'));
+
+        $this->assertSame(['gateway-site', 'app-backend', 'app-control'], $runner->scripts());
+        $this->assertNull(DockerApp::find($this->project->id));
+        $this->assertSame(0, AppDomain::count());
+    }
+
+    public function test_customers_reach_no_domains(): void
+    {
+        $this->runner($this->answers());
+        $this->add($this->admin());
+        $domain = AppDomain::sole();
+        $customer = User::factory()->create();
+
+        $this->actingAs($customer)->get("/apps/{$this->project->id}/domains")->assertForbidden();
+        $this->add($customer)->assertForbidden();
+        $this->actingAs($customer)->delete("/apps/{$this->project->id}/domains/{$domain->id}")->assertForbidden();
+        $this->actingAs($customer)->post("/apps/{$this->project->id}/domains/{$domain->id}/connect")->assertForbidden();
+        $this->actingAs($customer)->post("/apps/{$this->project->id}/domains/{$domain->id}/dns")->assertForbidden();
+    }
+
+    public function test_a_domain_of_another_app_is_not_found(): void
+    {
+        $this->runner($this->answers());
+        $admin = $this->admin();
+        $this->add($admin);
+        $other = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'other']);
+
+        $this->actingAs($admin)->delete("/apps/{$other->id}/domains/".AppDomain::sole()->id)->assertNotFound();
+    }
+
+    public function test_script_calls_for_domains_check_their_arguments(): void
+    {
+        $this->assertSame(['--key', 'owa20001', '--remove'], ScriptCall::appBackendRemove('owa20001')->arguments);
+        $this->assertSame(['--user', 'owa20001', '--remove'], ScriptCall::gatewayRemove('owa20001')->arguments);
+        foreach ([
+            fn () => ScriptCall::appBackend('owa20001', 'id.example.de', 20002, '10.0.0.6', '10.0.0.2', 100, 300),
+            fn () => ScriptCall::appBackend('owa19999', 'id.example.de', 19999, '10.0.0.6', '10.0.0.2', 100, 300),
+            fn () => ScriptCall::appBackend('owa20001', 'x', 20001, '10.0.0.6', '10.0.0.2', 100, 300),
+            fn () => ScriptCall::gatewayRemove('owa30000'),
+        ] as $call) {
+            try {
+                $call();
+                $this->fail('accepted');
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+}

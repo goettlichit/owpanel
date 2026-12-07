@@ -85,6 +85,10 @@ return [
             'stop' => 'App angehalten',
             'restart' => 'App neu gestartet',
             'deploy' => 'App neu eingerichtet',
+            'domain_added' => 'Domain einer App hinzugefügt',
+            'domain_connected' => 'Domain einer App neu eingerichtet',
+            'domain_removed' => 'Domain einer App entfernt',
+            'dns_set' => 'DNS-Einträge einer App-Domain gesetzt',
             'removed' => 'App entfernt',
         ],
         'package' => [

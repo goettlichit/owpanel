@@ -331,7 +331,9 @@ class Site extends Model
         $query = self::query()->when($except, fn ($q) => $q->whereKeyNot($except->getKey()));
 
         return (clone $query)->where('domain', $name)->exists()
-            || (str_starts_with($name, 'www.') && (clone $query)->where('domain', substr($name, 4))->where('www', true)->exists());
+            || (str_starts_with($name, 'www.') && (clone $query)->where('domain', substr($name, 4))->where('www', true)->exists())
+            // Domains of Docker apps share the gateway (E-227).
+            || AppDomain::nameTaken($name);
     }
 
     /**
