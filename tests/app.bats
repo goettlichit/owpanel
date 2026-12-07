@@ -78,6 +78,12 @@ setup() {
   [ "${lines[-1]}" = '{"ok":false,"script":"app-control","error":"invalid_arguments"}' ]
   run bash "${BATS_TEST_TMPDIR}/app-control" --name pocket-id --action stop --keep-data
   [ "${lines[-1]}" = '{"ok":false,"script":"app-control","error":"invalid_arguments"}' ]
+  run bash "${BATS_TEST_TMPDIR}/app-control" --name pocket-id --action remove --service web
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-control","error":"invalid_arguments"}' ]
+  run bash "${BATS_TEST_TMPDIR}/app-control" --name pocket-id --action stop --service '../x'
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-control","error":"invalid_service"}' ]
+  run bash "${BATS_TEST_TMPDIR}/app-control" --name pocket-id --action stop --service ''
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-control","error":"invalid_arguments"}' ]
 }
 
 @test "the services of an app come from docker inspect, with since when they run" {

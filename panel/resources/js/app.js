@@ -230,9 +230,17 @@ if (openAlerts && 'setAppBadge' in navigator) {
 // Forms marked with data-ow-busy show that the panel is working once they
 // are sent: the submit button turns into a spinner with the given text and
 // cannot be pressed twice, and an optional [data-ow-busy-note] appears.
+// Buttons with only an icon (.btn-icon) keep their size and show only the
+// spinner; their title still says what they do.
 const showBusy = (form) => {
     const button = form.querySelector('button[type="submit"]');
-    if (button) {
+    if (button?.classList.contains('btn-icon')) {
+        button.disabled = true;
+        const spinner = document.createElement('span');
+        spinner.className = 'spinner-border spinner-border-sm';
+        spinner.setAttribute('role', 'status');
+        button.replaceChildren(spinner);
+    } else if (button) {
         button.disabled = true;
         // The spinner and text may be longer than the label: the button
         // grows instead of letting them run out of it (or out of the card).
@@ -245,8 +253,15 @@ const showBusy = (form) => {
     form.querySelector('[data-ow-busy-note]')?.classList.remove('d-none');
 };
 
-// A form is known by where it goes; the same page has each action once.
-const formKey = (form) => `${form.getAttribute('action')}|${form.querySelector('input[name="_method"]')?.value ?? form.method}`;
+// A form is known by where it goes and by its hidden fields, so several
+// forms to the same address (start, stop, a single container) stay apart.
+const formKey = (form) => [
+    form.getAttribute('action'),
+    form.querySelector('input[name="_method"]')?.value ?? form.method,
+    ...[...form.querySelectorAll('input[type="hidden"]')]
+        .filter((input) => !['_token', '_method'].includes(input.name))
+        .map((input) => `${input.name}=${input.value}`),
+].join('|');
 const PENDING = 'ow-pending-task';
 const readPending = () => {
     try {

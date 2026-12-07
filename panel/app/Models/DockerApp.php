@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\HtmlString;
 
 /**
  * A Docker app (E-222), called DockerApp so it is not mistaken for the
@@ -38,6 +39,9 @@ class DockerApp extends Model
     public const STATUS_RUNNING = 'running';
 
     public const STATUS_STOPPED = 'stopped';
+
+    /** A service name as app-control accepts it (E-229). */
+    public const SERVICE_PATTERN = '/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/';
 
     public const STATUS_FAILED = 'failed';
 
@@ -156,8 +160,8 @@ class DockerApp extends Model
     }
 
     /**
-     * The text colour for "x of y running": green when all run, orange when
-     * some, red when none; grey without containers.
+     * The colour of "x of y" in "x of y containers running": green when all
+     * run, orange when some, red when none.
      */
     public static function runningClass(int $running, int $total): string
     {
@@ -167,6 +171,20 @@ class DockerApp extends Model
             $running > 0 => 'text-warning',
             default => 'text-danger',
         };
+    }
+
+    /**
+     * "x of y" with both numbers in their colour and "of" in the normal
+     * text colour (E-229).
+     */
+    public static function runningText(int $running, int $total): HtmlString
+    {
+        $class = self::runningClass($running, $total);
+        $number = fn (int $value): string => '<span class="'.$class.'">'.$value.'</span>';
+
+        $text = e(__('apps.show.count', ['running' => '@R@', 'total' => '@T@']));
+
+        return new HtmlString(str_replace(['@R@', '@T@'], [$number($running), $number($total)], $text));
     }
 
     /**

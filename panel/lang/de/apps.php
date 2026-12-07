@@ -11,6 +11,18 @@ return [
 
     'uptime_days' => ':days T :time',
 
+    'service_toast' => [
+        'start' => 'Der Container :service wird gestartet.',
+        'stop' => 'Der Container :service wird angehalten.',
+        'restart' => 'Der Container :service wird neu gestartet.',
+    ],
+
+    'service_title' => [
+        'start' => ':service starten',
+        'stop' => ':service anhalten',
+        'restart' => ':service neu starten',
+    ],
+
     'busy_text' => [
         'deploy' => 'App wird eingerichtet …',
         'start' => 'App startet …',
@@ -58,7 +70,7 @@ return [
         'server' => 'Server',
         'directory' => 'Verzeichnis',
         'checked' => 'Zuletzt gelesen',
-        'running' => ':running von :total laufen',
+        'count' => ':running von :total',
         'no_services' => 'Noch keine Container.',
         'service' => 'Dienst',
         'since' => 'Läuft seit',
@@ -66,6 +78,7 @@ return [
         'state_col' => 'Zustand',
         'health' => 'Gesundheit',
         'exit_code' => 'Exit-Code :code',
+        'service_actions' => 'Aktionen',
         'last_task' => 'Letzte Aufgabe',
         'error' => 'Die letzte Aufgabe ist fehlgeschlagen: :error',
     ],

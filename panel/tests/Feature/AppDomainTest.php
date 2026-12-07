@@ -183,6 +183,7 @@ class AppDomainTest extends TestCase
         $this->assertSame('text-warning', DockerApp::runningClass(2, 4));
         $this->assertSame('text-danger', DockerApp::runningClass(0, 4));
         $this->assertSame('text-secondary', DockerApp::runningClass(0, 0));
+        $this->assertSame('<span class="text-warning">2</span> von <span class="text-warning">4</span>', (string) DockerApp::runningText(2, 4));
     }
 
     public function test_domains_are_unique_over_websites_and_apps(): void

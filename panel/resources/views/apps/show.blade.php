@@ -8,7 +8,7 @@
             @can('update', $dockerApp)
                 {{-- One form per action, so the spinner shows on the right button (E-152). --}}
                 @php($actions = $dockerApp->status === App\Models\DockerApp::STATUS_RUNNING
-                    ? ['restart' => ['refresh', 'btn-outline-primary', 'app-control'], 'stop' => ['player-stop', 'btn-outline-secondary', 'app-control']]
+                    ? ['restart' => ['refresh', 'btn-outline-primary', 'app-control'], 'stop' => ['player-stop', 'btn-outline-danger', 'app-control']]
                     : ['start' => ['player-play', 'btn-primary', 'app-control']])
                 <div class="d-flex flex-wrap gap-2">
                     @foreach ($actions + ['refresh' => ['activity', 'btn-outline-secondary', 'app-status']] as $action => [$icon, $class, $script])
@@ -68,6 +68,9 @@
                                     <th scope="col">{{ __('apps.show.state_col') }}</th>
                                     <th scope="col">{{ __('apps.show.since') }}</th>
                                     <th scope="col">{{ __('apps.show.image') }}</th>
+                                    @can('update', $dockerApp)
+                                        <th scope="col" class="w-1"><span class="visually-hidden">{{ __('apps.show.service_actions') }}</span></th>
+                                    @endcan
                                 </tr>
                             </thead>
                             <tbody>
@@ -85,6 +88,22 @@
                                         </td>
                                         <td class="text-nowrap">@include('apps._since', ['since' => ($service['started_at'] ?? null) ? \Illuminate\Support\Carbon::parse($service['started_at']) : null])</td>
                                         <td class="text-secondary small font-monospace text-break">{{ $service['image'] }}</td>
+                                        @can('update', $dockerApp)
+                                            {{-- One container on its own (E-229). --}}
+                                            <td class="text-nowrap">
+                                                <div class="d-flex gap-1 justify-content-end">
+                                                    @foreach ($service['state'] === 'running' ? ['restart' => ['refresh', 'btn-outline-primary'], 'stop' => ['player-stop', 'btn-outline-danger']] : ['start' => ['player-play', 'btn-primary']] as $serviceAction => [$icon, $buttonClass])
+                                                        {{-- Without data-ow-task: only the pressed button turns busy. --}}
+                                                        <form method="POST" action="{{ route('apps.action', $dockerApp) }}" data-ow-busy="{{ __('apps.busy_text.'.$serviceAction) }}">
+                                                            @csrf
+                                                            <input type="hidden" name="action" value="{{ $serviceAction }}">
+                                                            <input type="hidden" name="service" value="{{ $service['service'] }}">
+                                                            <button type="submit" class="btn btn-sm {{ $buttonClass }} btn-icon" title="{{ __('apps.service_title.'.$serviceAction, ['service' => $service['service']]) }}" aria-label="{{ __('apps.service_title.'.$serviceAction, ['service' => $service['service']]) }}" @disabled($busy)><x-icon :name="$icon" /></button>
+                                                        </form>
+                                                    @endforeach
+                                                </div>
+                                            </td>
+                                        @endcan
                                     </tr>
                                 @endforeach
                             </tbody>
