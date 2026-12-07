@@ -93,7 +93,8 @@
                                             <td class="text-nowrap">
                                                 <div class="d-flex gap-1 justify-content-end">
                                                     @foreach ($service['state'] === 'running' ? ['restart' => ['refresh', 'btn-outline-primary'], 'stop' => ['player-stop', 'btn-outline-danger']] : ['start' => ['player-play', 'btn-primary']] as $serviceAction => [$icon, $buttonClass])
-                                                        <form method="POST" action="{{ route('apps.action', $dockerApp) }}" data-ow-busy="{{ __('apps.busy_text.'.$serviceAction) }}" data-ow-task="app-control">
+                                                        {{-- Without data-ow-task: only the pressed button turns busy. --}}
+                                                        <form method="POST" action="{{ route('apps.action', $dockerApp) }}" data-ow-busy="{{ __('apps.busy_text.'.$serviceAction) }}">
                                                             @csrf
                                                             <input type="hidden" name="action" value="{{ $serviceAction }}">
                                                             <input type="hidden" name="service" value="{{ $service['service'] }}">
