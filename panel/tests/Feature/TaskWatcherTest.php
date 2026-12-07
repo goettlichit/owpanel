@@ -53,10 +53,10 @@ class TaskWatcherTest extends TestCase
         $task = $this->running($site, $admin);
 
         $watcher = Livewire::actingAs($admin)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $site->id]);
-        $watcher->call('check')->assertNoRedirect();
+        $watcher->call('check')->assertSet('reloading', false);
 
         $task->forceFill(['status' => TaskStatus::Succeeded])->save();
-        $watcher->call('check')->assertRedirect();
+        $watcher->call('check')->assertSet('reloading', true);
         $this->assertSame('„Webseite sperren“ ist erledigt.', session('status'));
     }
 
@@ -68,7 +68,7 @@ class TaskWatcherTest extends TestCase
 
         $watcher = Livewire::actingAs($admin)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $site->id]);
         $task->forceFill(['status' => TaskStatus::Failed])->save();
-        $watcher->call('check')->assertRedirect();
+        $watcher->call('check')->assertSet('reloading', true);
 
         $this->assertSame('„Webseite sperren“ ist fehlgeschlagen.', session('error'));
         $this->assertSame(route('tasks.show', $task), session('error_link'));
@@ -84,7 +84,7 @@ class TaskWatcherTest extends TestCase
 
         $watcher = Livewire::actingAs($user)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $site->id]);
         $task->forceFill(['status' => TaskStatus::Failed])->save();
-        $watcher->call('check')->assertRedirect();
+        $watcher->call('check')->assertSet('reloading', true);
         $this->assertStringContainsString('Bitte versuchen Sie es erneut', session('error'));
         $this->assertNull(session('error_link'));
 
@@ -101,7 +101,7 @@ class TaskWatcherTest extends TestCase
 
         $watcher = Livewire::actingAs($admin)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $site->id]);
         $task->forceFill(['status' => TaskStatus::Succeeded])->save();
-        $watcher->call('check')->assertRedirect();
+        $watcher->call('check')->assertSet('reloading', true);
         $this->assertNull(session('status'));
     }
 

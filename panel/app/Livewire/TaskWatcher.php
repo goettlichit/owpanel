@@ -10,6 +10,7 @@ use App\Models\ServerTask;
 use App\Models\Site;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Js;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -40,6 +41,10 @@ class TaskWatcher extends Component
     /** @var list<string> Open tasks this page waits for. */
     #[Locked]
     public array $watching = [];
+
+    /** The tasks are done and the page loads again; no more polls. */
+    #[Locked]
+    public bool $reloading = false;
 
     public function mount(string $type, ?string $subject = null): void
     {
@@ -103,7 +108,12 @@ class TaskWatcher extends Component
                 }
             });
 
-        $this->redirect($this->url);
+        // A finished task may have reloaded nginx on the panel's own server
+        // (gateway, certificates); a connection the browser still holds,
+        // above all over HTTP/3, can end then. The page first waits until
+        // the panel answers on a fresh request, then loads again.
+        $this->reloading = true;
+        $this->js('window.owpanelReloadWhenReachable('.Js::from($this->url).')');
     }
 
     public function render(): View
