@@ -41,6 +41,8 @@
                     </dd>
                     <dt class="col-sm-5">{{ __('apps.show.directory') }}</dt>
                     <dd class="col-sm-7"><code>/srv/owpanel/apps/{{ $dockerApp->name }}/</code></dd>
+                    <dt class="col-sm-5">{{ __('apps.fields.usage') }}</dt>
+                    <dd class="col-sm-7"><livewire:app-usage-cell :app="$dockerApp" :detailed="true" /></dd>
                     <dt class="col-sm-5">{{ __('apps.show.checked') }}</dt>
                     <dd class="col-sm-7">@if ($dockerApp->checked_at)<x-time :value="$dockerApp->checked_at" />@else – @endif</dd>
                     @if ($lastTask)

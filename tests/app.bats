@@ -59,8 +59,8 @@ setup() {
 @test "the app scripts refuse to run on other servers than application servers" {
   local script
   printf 'ROLE=web\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
-  local -A args=([app-deploy]="--name pocket-id" [app-control]="--name pocket-id --action stop" [app-status]="" [app-logs]="--name pocket-id")
-  for script in app-deploy app-control app-status app-logs; do
+  local -A args=([app-deploy]="--name pocket-id" [app-control]="--name pocket-id --action stop" [app-status]="" [app-logs]="--name pocket-id" [app-stats]="")
+  for script in app-deploy app-control app-status app-logs app-stats; do
     sed -e "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" "${ROOT}/server/bin/${script}" >"${BATS_TEST_TMPDIR}/${script}"
     # shellcheck disable=SC2086  # the arguments are words
     run bash "${BATS_TEST_TMPDIR}/${script}" ${args[$script]} </dev/null
@@ -140,6 +140,27 @@ read_copy() {
   [ "$(jq -r '.env' <<<"${lines[-1]}")" = "GREETING=Besucher" ]
   [ "$(jq -r '.containers' <<<"${lines[-1]}")" = 2 ]
   [ "$(jq -r '.data_bytes' <<<"${lines[-1]}")" -ge 2048 ]
+}
+
+@test "app-stats gives CPU and memory per container of the apps" {
+  sed -e "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" -e 's/^  owp_require_root$/  :/' \
+    "${ROOT}/server/bin/app-stats" >"${BATS_TEST_TMPDIR}/app-stats"
+  printf 'ROLE=application\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
+  mkdir -p "${BATS_TEST_TMPDIR}/bin"
+  cat >"${BATS_TEST_TMPDIR}/bin/docker" <<'STUB'
+#!/bin/bash
+case "$1" in
+  ps) printf 'a1b2c3d4e5f6\towpanel-demo\tweb\nf6e5d4c3b2a1\towpanel-demo\tredis\n111111111111\tforeign\tx\n222222222222\towpanel-../x\ty\n' ;;
+  stats) printf 'a1b2c3d4e5f6\t1.257%%\t12.5MiB / 3.8GiB\nf6e5d4c3b2a1\t0.00%%\t800kB / 3.8GiB\n111111111111\t50%%\t1GiB / 3.8GiB\n' ;;
+esac
+STUB
+  chmod +x "${BATS_TEST_TMPDIR}/bin/docker"
+  OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-stats"
+  [ "$status" -eq 0 ]
+  [ "$(jq -c '.containers' <<<"${lines[-1]}")" = '[{"app":"demo","service":"web","cpu":1.26,"memory_bytes":13107200},{"app":"demo","service":"redis","cpu":0,"memory_bytes":800000}]' ]
+  [ "$(jq -r '.cpus > 0 and .memory_bytes > 0' <<<"${lines[-1]}")" = true ]
+  OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-stats" --all
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-stats","error":"invalid_arguments"}' ]
 }
 
 @test "app-read reports a missing directory and refuses bad names" {

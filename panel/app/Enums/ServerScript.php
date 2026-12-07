@@ -65,6 +65,7 @@ enum ServerScript: string
     case AppStatus = 'app-status';
     case AppLogs = 'app-logs';
     case AppRead = 'app-read';
+    case AppStats = 'app-stats';
     case AppBackend = 'app-backend';
 
     public const DIRECTORY = '/opt/owpanel/bin';
@@ -89,7 +90,7 @@ enum ServerScript: string
             self::SiteBackup, self::SiteBackups, self::SiteBackupFiles,
             self::PanelBackup, self::PanelBackups, self::PanelBackupFiles,
             self::MailcowUpdateCheck, self::MailcowBackup, self::MailcowBackups,
-            self::AppStatus, self::AppLogs, self::AppRead,
+            self::AppStatus, self::AppLogs, self::AppRead, self::AppStats,
         ], true);
     }
 
@@ -127,7 +128,7 @@ enum ServerScript: string
             self::ServerStatus, self::ServerUpdates, self::ServerUpgrade, self::ServerReboot, self::ServerLogs, self::ServerTimezone,
             self::ServerProvision, self::FirewallRules, self::FirewallConfirm, self::ServerFail2ban, self::ServerBlocklist, self::ServerSsh,
             self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::BackupSetup,
-            self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend,
+            self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend, self::AppStats,
         ], true);
     }
 
@@ -137,7 +138,7 @@ enum ServerScript: string
      */
     public function forApps(): bool
     {
-        return in_array($this, [self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend], true);
+        return in_array($this, [self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend, self::AppStats], true);
     }
 
     /**
@@ -186,6 +187,7 @@ enum ServerScript: string
             self::AppControl => 600,
             self::AppBackend => 180,
             self::AppStatus, self::AppLogs, self::AppRead => 30,
+            self::AppStats => 45,
             // Returns at once, the reboot follows 15 seconds later.
             self::ServerReboot, self::ServerSsh => 60,
             // apt-get dist-upgrade, plus up to 10 minutes waiting for the apt lock (E-154).

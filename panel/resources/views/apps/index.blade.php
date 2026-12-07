@@ -31,6 +31,7 @@
                             <th scope="col">{{ __('apps.domains.dns') }}</th>
                             <th scope="col">{{ __('apps.fields.since') }}</th>
                             <th scope="col">{{ __('apps.fields.services') }}</th>
+                            <th scope="col">{{ __('apps.fields.usage') }}</th>
                             <th scope="col">{{ __('apps.fields.server') }}</th>
                         </tr>
                     </thead>
@@ -51,6 +52,7 @@
                                 </td>
                                 <td class="text-nowrap">@include('apps._since', ['since' => $dockerApp->runningSince()])</td>
                                 <td>{!! $total > 0 ? \App\Models\DockerApp::runningText($running, $total) : '–' !!}</td>
+                                <td><livewire:app-usage-cell :app="$dockerApp" :key="'usage-'.$dockerApp->id" /></td>
                                 <td><a href="{{ route('servers.show', $dockerApp->server) }}">{{ $dockerApp->server->display_name }}</a></td>
                             </tr>
                         @endforeach

@@ -39,8 +39,17 @@ return [
         'server' => 'Application server',
         'status' => 'State',
         'services' => 'Containers',
+        'usage' => 'Usage',
         'compose' => 'Compose file',
         'env' => 'Variables',
+    ],
+
+    'usage' => [
+        'cpu' => 'CPU :value',
+        'memory' => 'RAM :value',
+        'cpu_title' => 'Share of all cores of the server, from docker stats',
+        'memory_title' => ':percent of the memory of the server',
+        'waiting' => 'Reading …',
     ],
 
     'statuses' => [

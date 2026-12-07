@@ -153,6 +153,7 @@ return [
         'app-status' => 'Read the state of apps',
         'app-logs' => 'Read the logs of an app',
         'app-read' => 'Read the existing directory of an app',
+        'app-stats' => 'Read the usage of the apps',
         'app-backend' => 'Set up the backend of an app domain',
         'panel-backup-files' => 'View a panel backup',
     ],
