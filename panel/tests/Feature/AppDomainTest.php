@@ -70,8 +70,14 @@ class AppDomainTest extends TestCase
         return [
             'app-deploy' => ['name' => 'pocket-id', 'services' => []],
             'app-backend' => ['key' => 'owa20000', 'domain' => 'id.example.de', 'port' => 20000],
-            'gateway-site' => ['domain' => 'id.example.de', 'user' => 'owa20000', 'tls' => true, 'www' => false, 'www_tls' => false, 'certificate_expires' => 1798761600, 'suspended' => false],
+            // Without --tls the gateway answers without a certificate.
+            'gateway-site' => ['domain' => 'id.example.de', 'user' => 'owa20000', 'tls' => false, 'www' => false, 'www_tls' => false, 'certificate_expires' => null, 'suspended' => false],
         ];
+    }
+
+    private function certificateIssued(ScriptedRunner $runner): void
+    {
+        $runner->answers['gateway-site'] = ['tls' => true, 'certificate_expires' => 1798761600] + $runner->answers['gateway-site'];
     }
 
     private function add(User $admin, array $data = []): TestResponse
@@ -123,6 +129,7 @@ class AppDomainTest extends TestCase
         $this->add($this->admin());
         $domain = AppDomain::sole();
         $runner->calls = [];
+        $this->certificateIssued($runner);
 
         $this->partialMock(AppDomains::class, fn ($mock) => $mock->shouldReceive('recordDns')->andReturn(true));
         (new WaitForAppDomainCertificate($domain->id))->handle(app(AppDomains::class));
@@ -218,6 +225,7 @@ class AppDomainTest extends TestCase
         $this->add($admin);
         $domain = AppDomain::sole();
         $runner->calls = [];
+        $this->certificateIssued($runner);
 
         $this->actingAs($admin)->delete("/apps/{$this->project->id}/domains/{$domain->id}")->assertSessionHas('status');
 
