@@ -96,7 +96,7 @@ class DockerAppTest extends TestCase
             ->assertSee(trans_choice('apps.env.count', 2, ['count' => 2]))->assertDontSee('very-secret');
         $this->actingAs($admin)->get('/apps')->assertOk()->assertSeeInOrder([
             __('apps.fields.project'), __('apps.fields.status'), __('apps.fields.since'), __('apps.fields.services'), __('apps.fields.server'),
-            'pocket-id', __('apps.statuses.running'), 'datetime="2026-12-06T21:16:05+00:00"', __('apps.show.running', ['running' => 1, 'total' => 1]), 'app1',
+            'pocket-id', __('apps.statuses.running'), 'datetime="2026-12-06T21:16:05+00:00"', '<span class="text-success">'.__('apps.show.count', ['running' => 1, 'total' => 1]).'</span>', 'app1',
         ], false);
     }
 

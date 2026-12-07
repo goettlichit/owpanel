@@ -180,9 +180,10 @@ class AppDomainTest extends TestCase
     public function test_the_running_containers_are_coloured(): void
     {
         $this->assertSame('text-success', DockerApp::runningClass(4, 4));
-        $this->assertSame('', DockerApp::runningClass(2, 4));
-        $this->assertSame('', DockerApp::runningClass(0, 4));
-        $this->assertSame('', DockerApp::runningClass(0, 0));
+        $this->assertSame('text-warning', DockerApp::runningClass(2, 4));
+        $this->assertSame('text-danger', DockerApp::runningClass(0, 4));
+        $this->assertSame('text-secondary', DockerApp::runningClass(0, 0));
+        $this->assertSame('<span class="text-warning">'.__('apps.show.count', ['running' => 2, 'total' => 4]).'</span>', (string) DockerApp::runningCount(2, 4));
     }
 
     public function test_domains_are_unique_over_websites_and_apps(): void

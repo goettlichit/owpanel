@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\HtmlString;
 
 /**
  * A Docker app (E-222), called DockerApp so it is not mistaken for the
@@ -159,12 +160,27 @@ class DockerApp extends Model
     }
 
     /**
-     * The colour of "x of y containers running": green only when all run,
-     * otherwise the normal text colour.
+     * The colour of "x of y" in "x of y containers running": green when all
+     * run, orange when some, red when none.
      */
     public static function runningClass(int $running, int $total): string
     {
-        return $total > 0 && $running >= $total ? 'text-success' : '';
+        return match (true) {
+            $total === 0 => 'text-secondary',
+            $running >= $total => 'text-success',
+            $running > 0 => 'text-warning',
+            default => 'text-danger',
+        };
+    }
+
+    /**
+     * "x of y" in its colour, for the texts around it; only the numbers
+     * are coloured (E-229).
+     */
+    public static function runningCount(int $running, int $total): HtmlString
+    {
+        return new HtmlString('<span class="'.self::runningClass($running, $total).'">'
+            .e(__('apps.show.count', ['running' => $running, 'total' => $total])).'</span>');
     }
 
     /**

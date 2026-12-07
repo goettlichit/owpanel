@@ -199,7 +199,7 @@ class ServerApplicationTest extends TestCase
 
         $page = $this->actingAs($admin)->get("/servers/{$server->id}")->assertOk()
             ->assertSee(__('servers.groups.application'))
-            ->assertSee(__('servers.system.docker_version', ['version' => '29.1.2']))->assertSee(__('servers.system.docker_running', ['running' => 2, 'containers' => 3]))
+            ->assertSee(__('servers.system.docker_version', ['version' => '29.1.2']))->assertSee('<span class="text-warning">'.__('apps.show.count', ['running' => 2, 'total' => 3]).'</span>', false)
             ->assertDontSee(__('servers.system.php'))
             ->assertSee(__('servers.remove.text_application'));
         $page->assertSee(route('servers.firewall', $server))->assertDontSee(route('servers.mailcow', $server));
