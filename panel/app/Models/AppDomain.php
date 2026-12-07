@@ -27,6 +27,9 @@ class AppDomain extends Model
 
     public const STATUS_PENDING = 'pending';
 
+    /** Reachable over HTTP, waiting until DNS points to the gateway for the certificate. */
+    public const STATUS_WAITING_DNS = 'waiting_dns';
+
     public const STATUS_ACTIVE = 'active';
 
     public const STATUS_FAILED = 'failed';
@@ -51,6 +54,9 @@ class AppDomain extends Model
             'want_tls' => 'boolean',
             'tls' => 'boolean',
             'certificate_expires_at' => 'datetime',
+            'dns_wait_since' => 'datetime',
+            'dns_state' => 'array',
+            'dns_checked_at' => 'datetime',
         ];
     }
 
@@ -69,6 +75,14 @@ class AppDomain extends Model
     public function key(): string
     {
         return 'owa'.$this->host_port;
+    }
+
+    /**
+     * Whether something is still happening, so the page keeps reading.
+     */
+    public function settling(): bool
+    {
+        return in_array($this->status, [self::STATUS_PENDING, self::STATUS_WAITING_DNS, self::STATUS_REMOVING], true);
     }
 
     public function url(): string

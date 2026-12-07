@@ -26,13 +26,10 @@ class AppDomainController extends Controller
     public function index(DockerApp $app): View
     {
         Gate::authorize('view', $app);
-        $domains = $app->domains()->get();
 
+        // The list itself is App\Livewire\AppDomainList, which follows the progress.
         return view('apps.domains', [
             'dockerApp' => $app,
-            'domains' => $domains,
-            // DNS as the gateway expects it, per domain.
-            'dns' => $domains->mapWithKeys(fn (AppDomain $domain) => [$domain->id => $this->domains->dnsCheck($domain->domain)]),
             'services' => array_column(is_array($app->services) ? $app->services : [], 'service'),
             'hetzner' => HetznerCloud::dnsConfigured(),
             'busy' => $app->busy(),
@@ -69,13 +66,6 @@ class AppDomainController extends Controller
             return back()->withInput()->with('error', __('apps.domains.no_port'));
         }
 
-        // Records first, so the certificate can be requested (E-116).
-        $dns = null;
-        if ($request->boolean('dns') && HetznerCloud::dnsConfigured()) {
-            $dns = $this->domains->setDns($domain);
-            Audit::record('app.dns_set', $app, ['domain' => $domain, 'done' => $dns['done'] ?? 0], $request->user());
-        }
-
         $added = $this->domains->add($app, [
             'domain' => $domain,
             'service' => $data['service'],
@@ -85,6 +75,14 @@ class AppDomainController extends Controller
             'tls' => $request->boolean('tls'),
         ], $request->user());
         Audit::record('app.domain_added', $app, ['domain' => $added->domain, 'service' => $added->service, 'port' => $added->port], $request->user());
+
+        // Missing records, pointing to the gateway (E-116); the certificate
+        // waits for them (WaitForAppDomainCertificate).
+        $dns = null;
+        if ($request->boolean('dns') && HetznerCloud::dnsConfigured()) {
+            $dns = $this->domains->setDns($added);
+            Audit::record('app.dns_set', $app, ['domain' => $added->domain, 'done' => $dns['done'] ?? 0], $request->user());
+        }
 
         return redirect()->route('apps.domains', $app)->with('status', __('apps.domains.toast.adding', ['domain' => $added->domain])
             .($dns !== null && $dns['error'] !== null ? ' '.__('apps.domains.dns_failed', ['error' => $dns['error']]) : ''));
@@ -98,11 +96,16 @@ class AppDomainController extends Controller
     {
         Gate::authorize('update', $app);
         abort_unless($domain->app_id === $app->getKey(), 404);
-        if ($app->busy() || $domain->status === AppDomain::STATUS_REMOVING) {
+        if ($app->busy() || $domain->settling()) {
             return back()->with('error', __('apps.busy'));
         }
-        $domain->forceFill(['want_tls' => true])->save();
-        $this->domains->connect($domain, $request->user());
+        // A failed step sets up backend and gateway again; otherwise only the certificate.
+        if ($domain->status === AppDomain::STATUS_FAILED) {
+            $domain->forceFill(['want_tls' => true])->save();
+            $this->domains->connect($domain, $request->user());
+        } else {
+            $this->domains->requestCertificate($domain, $request->user());
+        }
         Audit::record('app.domain_connected', $app, ['domain' => $domain->domain], $request->user());
 
         return back()->with('status', __('apps.domains.toast.connecting', ['domain' => $domain->domain]));
@@ -112,7 +115,7 @@ class AppDomainController extends Controller
     {
         Gate::authorize('update', $app);
         abort_unless($domain->app_id === $app->getKey(), 404);
-        $result = $this->domains->setDns($domain->domain, all: true);
+        $result = $this->domains->setDns($domain, all: true);
         if ($result === null) {
             return back()->with('error', __('apps.domains.dns_no_zone'));
         }

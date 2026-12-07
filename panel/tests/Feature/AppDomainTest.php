@@ -2,8 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Apps\AppDomains;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
+use App\Gateway\SiteAddresses;
+use App\Jobs\WaitForAppDomainCertificate;
+use App\Livewire\AppDomainList;
 use App\Models\AppDomain;
 use App\Models\DockerApp;
 use App\Models\Server;
@@ -13,7 +17,9 @@ use App\Models\User;
 use App\Servers\ScriptCall;
 use App\Servers\ScriptRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
 use Tests\Fakes\ScriptedRunner;
 use Tests\TestCase;
 
@@ -75,8 +81,9 @@ class AppDomainTest extends TestCase
         ]);
     }
 
-    public function test_a_domain_publishes_the_port_then_backend_then_gateway(): void
+    public function test_a_domain_publishes_the_port_then_backend_then_gateway_and_waits_for_dns(): void
     {
+        Queue::fake([WaitForAppDomainCertificate::class]);
         $runner = $this->runner($this->answers());
         $admin = $this->admin();
 
@@ -88,7 +95,8 @@ class AppDomainTest extends TestCase
         $this->assertSame(['app-deploy', 'app-backend', 'gateway-site'], $runner->scripts());
         $this->assertSame([['service' => 'pocket-id', 'port' => 1411, 'host_port' => 20000]], json_decode((string) $runner->calls[0]->stdin, true)['ports']);
         $this->assertSame(['--key', 'owa20000', '--domain', 'id.example.de', '--port', '20000', '--listen', '10.0.0.6', '--gateway', '10.0.0.2', '--body', '100', '--timeout', '300'], $runner->calls[1]->arguments);
-        $this->assertContains('--tls', $runner->calls[2]->arguments);
+        // Over HTTP first; the certificate waits for DNS.
+        $this->assertNotContains('--tls', $runner->calls[2]->arguments);
         $this->assertSame(['--user', 'owa20000'], array_slice($runner->calls[2]->arguments, 2, 2));
         $this->assertSame(self::CERT, $runner->calls[2]->stdin);
 
@@ -98,15 +106,76 @@ class AppDomainTest extends TestCase
         $this->assertSame($this->panel->id, $servers['gateway-site']);
 
         $domain->refresh();
+        $this->assertSame(AppDomain::STATUS_WAITING_DNS, $domain->status);
+        $this->assertNotNull($domain->dns_wait_since);
+        Queue::assertPushed(WaitForAppDomainCertificate::class, fn ($job) => $job->domainId === $domain->id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.domain_added']);
+
+        // The list follows the progress and reads again while it waits.
+        Livewire::actingAs($admin)->test(AppDomainList::class, ['app' => $this->project])
+            ->assertSee(__('apps.domains.steps.dns'))->assertSee('127.0.0.1:20000')->assertSeeHtml('wire:poll.3s');
+    }
+
+    public function test_the_certificate_follows_once_dns_points_to_the_gateway(): void
+    {
+        Queue::fake([WaitForAppDomainCertificate::class]);
+        $runner = $this->runner($this->answers());
+        $this->add($this->admin());
+        $domain = AppDomain::sole();
+        $runner->calls = [];
+
+        $this->partialMock(AppDomains::class, fn ($mock) => $mock->shouldReceive('recordDns')->andReturn(true));
+        (new WaitForAppDomainCertificate($domain->id))->handle(app(AppDomains::class));
+
+        $this->assertSame(['gateway-site'], $runner->scripts());
+        $this->assertContains('--tls', $runner->calls[0]->arguments);
+        $domain->refresh();
         $this->assertSame(AppDomain::STATUS_ACTIVE, $domain->status);
         $this->assertTrue($domain->tls);
+        $this->assertNull($domain->error);
         $this->assertSame(1798761600, $domain->certificate_expires_at?->getTimestamp());
-        $this->assertDatabaseHas('audit_logs', ['action' => 'app.domain_added']);
-        $this->actingAs($admin)->get("/apps/{$this->project->id}/domains")->assertOk()->assertSee('https://id.example.de')->assertSee('127.0.0.1:20000');
+    }
+
+    public function test_waiting_for_dns_gives_up_after_a_while(): void
+    {
+        Queue::fake([WaitForAppDomainCertificate::class]);
+        $this->runner($this->answers());
+        $this->add($this->admin());
+        $domain = AppDomain::sole();
+
+        // Still within the time: looks again later.
+        (new WaitForAppDomainCertificate($domain->id))->handle(app(AppDomains::class));
+        Queue::assertPushed(WaitForAppDomainCertificate::class, 2);
+        $this->assertSame(AppDomain::STATUS_WAITING_DNS, $domain->fresh()->status);
+
+        $domain->forceFill(['dns_wait_since' => now()->subMinutes(AppDomains::DNS_WAIT_MINUTES + 1)])->save();
+        (new WaitForAppDomainCertificate($domain->id))->handle(app(AppDomains::class));
+        $domain->refresh();
+        $this->assertSame(AppDomain::STATUS_ACTIVE, $domain->status);
+        $this->assertSame('dns_timeout', $domain->error);
+        $this->assertFalse($domain->tls);
+    }
+
+    public function test_an_app_domain_gets_its_own_ipv6_like_websites(): void
+    {
+        $this->assertSame('2001:db8:1:2::a2:1', SiteAddresses::appAddressIn('2001:db8:1:2', 20001));
+        $this->assertSame('2001:db8:1:2::a2:9999', SiteAddresses::appAddressIn('2001:db8:1:2', 29999));
+        // Apart from websites (ow20001 is ::2:1).
+        $this->assertNotSame(SiteAddresses::addressIn('2001:db8:1:2', 'ow20001'), SiteAddresses::appAddressIn('2001:db8:1:2', 20001));
+        $this->assertTrue(SiteAddresses::validAddress(SiteAddresses::appAddressIn('2001:db8:1:2', 20001)));
+    }
+
+    public function test_the_running_containers_are_coloured(): void
+    {
+        $this->assertSame('text-success', DockerApp::runningClass(4, 4));
+        $this->assertSame('text-warning', DockerApp::runningClass(2, 4));
+        $this->assertSame('text-danger', DockerApp::runningClass(0, 4));
+        $this->assertSame('text-secondary', DockerApp::runningClass(0, 0));
     }
 
     public function test_domains_are_unique_over_websites_and_apps(): void
     {
+        Queue::fake([WaitForAppDomainCertificate::class]);
         $this->runner($this->answers());
         Site::factory()->create(['server_id' => $this->panel->id, 'domain' => 'shop.example.de', 'system_user' => 'ow38217']);
         $admin = $this->admin();
@@ -125,6 +194,7 @@ class AppDomainTest extends TestCase
 
     public function test_a_failed_backend_leaves_the_domain_failed_and_skips_the_gateway(): void
     {
+        Queue::fake([WaitForAppDomainCertificate::class]);
         $answers = $this->answers();
         unset($answers['app-backend']);
         $runner = $this->runner($answers);
@@ -142,6 +212,7 @@ class AppDomainTest extends TestCase
 
     public function test_removing_a_domain_goes_gateway_backend_then_port(): void
     {
+        Queue::fake([WaitForAppDomainCertificate::class]);
         $runner = $this->runner($this->answers() + []);
         $admin = $this->admin();
         $this->add($admin);
@@ -159,6 +230,7 @@ class AppDomainTest extends TestCase
 
     public function test_removing_an_app_removes_its_domains_first(): void
     {
+        Queue::fake([WaitForAppDomainCertificate::class]);
         $runner = $this->runner($this->answers() + ['app-control' => ['name' => 'pocket-id', 'removed' => true, 'kept_data' => false]]);
         $admin = $this->admin();
         $this->add($admin);
@@ -173,6 +245,7 @@ class AppDomainTest extends TestCase
 
     public function test_customers_reach_no_domains(): void
     {
+        Queue::fake([WaitForAppDomainCertificate::class]);
         $this->runner($this->answers());
         $this->add($this->admin());
         $domain = AppDomain::sole();
@@ -187,6 +260,7 @@ class AppDomainTest extends TestCase
 
     public function test_a_domain_of_another_app_is_not_found(): void
     {
+        Queue::fake([WaitForAppDomainCertificate::class]);
         $this->runner($this->answers());
         $admin = $this->admin();
         $this->add($admin);

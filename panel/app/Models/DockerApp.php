@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Apps\AppDomains;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -155,6 +156,20 @@ class DockerApp extends Model
     }
 
     /**
+     * The text colour for "x of y running": green when all run, orange when
+     * some, red when none; grey without containers.
+     */
+    public static function runningClass(int $running, int $total): string
+    {
+        return match (true) {
+            $total === 0 => 'text-secondary',
+            $running >= $total => 'text-success',
+            $running > 0 => 'text-warning',
+            default => 'text-danger',
+        };
+    }
+
+    /**
      * Running containers out of all, e.g. [1, 2].
      *
      * @return array{0: int, 1: int}
@@ -243,12 +258,19 @@ class DockerApp extends Model
             $result = is_array($task->result) ? $task->result : [];
             // A Unix time, as for websites.
             $expires = $result['certificate_expires'] ?? null;
+            $tls = ($result['tls'] ?? false) === true;
+            $asked = in_array('--tls', $arguments, true);
             $domain->forceFill([
                 'status' => AppDomain::STATUS_ACTIVE,
-                'error' => null,
-                'tls' => ($result['tls'] ?? false) === true,
+                // Let's Encrypt refused although DNS pointed here.
+                'error' => $asked && ! $tls ? 'certificate_refused' : null,
+                'tls' => $tls,
                 'certificate_expires_at' => is_int($expires) && $expires > 0 ? Carbon::createFromTimestamp($expires) : null,
             ])->save();
+            // Over HTTP first; the certificate once DNS points to the gateway.
+            if (! $asked && ! $tls && $domain->want_tls) {
+                app(AppDomains::class)->requestCertificate($domain, $task->user);
+            }
         }
     }
 

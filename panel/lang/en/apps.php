@@ -123,9 +123,21 @@ return [
         'no_certificate' => 'none',
         'statuses' => [
             'pending' => 'setting up',
+            'waiting_dns' => 'waiting for DNS',
             'active' => 'active',
             'failed' => 'error',
             'removing' => 'removing',
+        ],
+        'steps' => [
+            'ports' => 'Step 1 of 4: publishing the port on 127.0.0.1',
+            'backend' => 'Step 2 of 4: backend on the application server',
+            'gateway' => 'Step 3 of 4: gateway (HTTP)',
+            'dns' => 'Step 4 of 4: waiting until DNS points to the gateway',
+            'certificate' => 'Step 4 of 4: certificate from Let\'s Encrypt',
+        ],
+        'errors' => [
+            'dns_timeout' => 'After 30 minutes DNS did not point to the gateway yet; the domain runs without a certificate. Check the records and request it again.',
+            'certificate_refused' => 'Let\'s Encrypt issued no certificate; the domain runs without one. The log of the last gateway task says why.',
         ],
         'add' => 'Add domain',
         'service' => 'Container (service)',
@@ -145,7 +157,7 @@ return [
         'dns_done' => '{0} The DNS records were right already.|{1} One DNS record was set.|[2,*] :count DNS records were set.',
         'dns_failed' => 'DNS records could not be set: :error',
         'about_title' => 'How the app reaches the web',
-        'about' => 'The gateway on the panel server takes the domain with certificate and HTTP/3 and passes it encrypted to the backend of the application server, which reaches the container on 127.0.0.1. WebSockets pass. The DNS records point to the gateway as for websites. Without matching records there is no certificate at first; "Request certificate" fetches it later.',
+        'about' => 'The gateway on the panel server takes the domain with certificate and HTTP/3 and passes it encrypted to the backend of the application server, which reaches the container on 127.0.0.1. WebSockets pass. The DNS records point to the gateway as for websites. The domain is reachable over HTTP first; the panel requests the certificate as soon as the name servers point to the gateway (up to 30 minutes). "Request certificate" starts that again.',
         'toast' => [
             'adding' => 'Domain :domain is being set up.',
             'connecting' => 'Backend and gateway for :domain are being set up again.',

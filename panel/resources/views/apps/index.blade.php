@@ -40,7 +40,7 @@
                                 <td><a href="{{ route('apps.show', $dockerApp) }}" class="fw-medium">{{ $dockerApp->name }}</a></td>
                                 <td>@include('apps._status')</td>
                                 <td class="text-nowrap">@include('apps._since', ['since' => $dockerApp->runningSince()])</td>
-                                <td class="text-secondary">{{ $total > 0 ? __('apps.show.running', ['running' => $running, 'total' => $total]) : '–' }}</td>
+                                <td class="{{ \App\Models\DockerApp::runningClass($running, $total) }}">{{ $total > 0 ? __('apps.show.running', ['running' => $running, 'total' => $total]) : '–' }}</td>
                                 <td><a href="{{ route('servers.show', $dockerApp->server) }}">{{ $dockerApp->server->display_name }}</a></td>
                             </tr>
                         @endforeach

@@ -123,9 +123,21 @@ return [
         'no_certificate' => 'ohne',
         'statuses' => [
             'pending' => 'wird eingerichtet',
+            'waiting_dns' => 'wartet auf DNS',
             'active' => 'aktiv',
             'failed' => 'Fehler',
             'removing' => 'wird entfernt',
+        ],
+        'steps' => [
+            'ports' => 'Schritt 1 von 4: Port auf 127.0.0.1 veröffentlichen',
+            'backend' => 'Schritt 2 von 4: Backend auf dem Anwendungs-Server',
+            'gateway' => 'Schritt 3 von 4: Gateway (HTTP)',
+            'dns' => 'Schritt 4 von 4: wartet, bis DNS auf das Gateway zeigt',
+            'certificate' => 'Schritt 4 von 4: Zertifikat von Let\'s Encrypt',
+        ],
+        'errors' => [
+            'dns_timeout' => 'DNS zeigte nach 30 Minuten noch nicht auf das Gateway; die Domain läuft ohne Zertifikat. Prüfe die Einträge und fordere es erneut an.',
+            'certificate_refused' => 'Let\'s Encrypt hat kein Zertifikat ausgestellt; die Domain läuft ohne. Das Protokoll der letzten Gateway-Aufgabe nennt den Grund.',
         ],
         'add' => 'Domain hinzufügen',
         'service' => 'Container (Dienst)',
@@ -145,7 +157,7 @@ return [
         'dns_done' => '{0} Die DNS-Einträge waren schon richtig.|{1} Ein DNS-Eintrag wurde gesetzt.|[2,*] :count DNS-Einträge wurden gesetzt.',
         'dns_failed' => 'DNS-Einträge konnten nicht gesetzt werden: :error',
         'about_title' => 'So kommt die App ins Netz',
-        'about' => 'Das Gateway auf dem Panel-Server nimmt die Domain mit Zertifikat und HTTP/3 an und gibt sie verschlüsselt an das Backend des Anwendungs-Servers weiter. Dort erreicht sie den Container über 127.0.0.1. WebSockets gehen durch. Die DNS-Einträge zeigen wie bei Webseiten auf das Gateway. Ohne passende Einträge gibt es zunächst kein Zertifikat; „Zertifikat anfordern“ holt es nach.',
+        'about' => 'Das Gateway auf dem Panel-Server nimmt die Domain mit Zertifikat und HTTP/3 an und gibt sie verschlüsselt an das Backend des Anwendungs-Servers weiter. Dort erreicht sie den Container über 127.0.0.1. WebSockets gehen durch. Die DNS-Einträge zeigen wie bei Webseiten auf das Gateway. Die Domain ist zuerst über HTTP erreichbar; das Zertifikat fordert das Panel an, sobald die Nameserver auf das Gateway zeigen (bis zu 30 Minuten). „Zertifikat anfordern“ startet das erneut.',
         'toast' => [
             'adding' => 'Die Domain :domain wird eingerichtet.',
             'connecting' => 'Backend und Gateway für :domain werden neu eingerichtet.',

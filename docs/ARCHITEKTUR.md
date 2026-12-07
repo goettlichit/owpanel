@@ -203,7 +203,7 @@ Besucher ─HTTPS/HTTP3─▶ Gateway owa<Port> ─TLS 1.3, gepinnt─▶ Backen
 
 1. Apps → Projekt → Domains: Domain, Dienst, Port im Container, Uploadgröße, Timeout, Zertifikat, DNS. Das Panel legt `app_domains` mit dem nächsten freien Hostport an (`AppDomain::freePort`), setzt auf Wunsch fehlende A/AAAA-Einträge (`AppDomains::setDns`, wie E-116) und startet die Kette `app-deploy` → `app-backend` → `gateway-site` (`App\Apps\AppDomains`).
 2. `app-deploy` bekommt die Ports auf stdin (`DockerApp::deployInput`), schreibt sie als `compose.owpanel.json` und liest sie mit der Compose-Datei zusammen ein; `owp_app_violations` erlaubt nur genau diese Ports auf `127.0.0.1`.
-3. `app-backend` schreibt `/etc/nginx/owpanel-backend/owa<Port>.conf` aus `app-backend.conf`, `gateway-site --user owa<Port>` die Gateway-Datei mit Zertifikat wie bei Websites. Das Ergebnis des Gateways setzt den Zustand der Domain (`DockerApp::taskFinished`).
+3. `app-backend` schreibt `/etc/nginx/owpanel-backend/owa<Port>.conf` aus `app-backend.conf`, `gateway-site --user owa<Port>` die Gateway-Datei zuerst ohne Zertifikat, mit der eigenen IPv6 der Domain, wenn eingeschaltet (`SiteAddresses::appAddress`). Danach prüft `WaitForAppDomainCertificate` alle 15 s die Nameserver (`AppDomains::recordDns`, Ergebnis in `app_domains.dns_state`) und startet `gateway-site --tls`, sobald A und AAAA auf das Gateway zeigen; nach 30 Minuten gibt es auf. `App\Livewire\AppDomainList` zeigt den Schritt und liest alle 3 s neu, solange sich etwas bewegt.
 4. Entfernen in umgekehrter Reihenfolge; die Domain verschwindet, wenn `app-deploy` ohne ihren Port fertig ist.
 
 ## Ablauf: Website umziehen
