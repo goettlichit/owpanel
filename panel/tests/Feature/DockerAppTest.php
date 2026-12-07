@@ -82,7 +82,7 @@ class DockerAppTest extends TestCase
         $this->assertSame(ServerScript::AppDeploy, $task->script);
         $this->assertSame(['--name', 'pocket-id'], $task->arguments);
         $this->assertSame(['app-deploy'], $runner->scripts());
-        $this->assertSame(['compose' => self::COMPOSE, 'env' => $app->env], json_decode((string) $runner->calls[0]->stdin, true));
+        $this->assertSame(['compose' => self::COMPOSE, 'env' => $app->env, 'ports' => []], json_decode((string) $runner->calls[0]->stdin, true));
         $this->assertStringNotContainsString('very-secret', (string) $task->fresh()->output);
         $this->assertStringNotContainsString('very-secret', json_encode(AuditLog::all()->toArray()));
 
@@ -188,7 +188,7 @@ class DockerAppTest extends TestCase
 
         $this->actingAs($admin)->put("/apps/{$app->id}/env", ['env' => "SECRET=two\n"])->assertRedirect(route('apps.show', $app));
         $this->assertSame("SECRET=two\n", $app->fresh()->env);
-        $this->assertSame(['compose' => $app->compose, 'env' => "SECRET=two\n"], json_decode((string) $runner->calls[0]->stdin, true));
+        $this->assertSame(['compose' => $app->compose, 'env' => "SECRET=two\n", 'ports' => []], json_decode((string) $runner->calls[0]->stdin, true));
         $this->assertStringNotContainsString('two', json_encode(AuditLog::where('action', 'app.env_changed')->sole()->context));
     }
 
