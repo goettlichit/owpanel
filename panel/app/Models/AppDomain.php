@@ -131,5 +131,4 @@ class AppDomain extends Model
     {
         return $this->hasMany(AppDomainDnsRecord::class);
     }
-
 }
