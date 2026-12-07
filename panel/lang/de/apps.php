@@ -157,7 +157,7 @@ return [
         'dns_done' => '{0} Die DNS-Einträge waren schon richtig.|{1} Ein DNS-Eintrag wurde gesetzt.|[2,*] :count DNS-Einträge wurden gesetzt.',
         'dns_failed' => 'DNS-Einträge konnten nicht gesetzt werden: :error',
         'about_title' => 'So kommt die App ins Netz',
-        'about' => 'Das Gateway auf dem Panel-Server nimmt die Domain mit Zertifikat und HTTP/3 an und gibt sie verschlüsselt an das Backend des Anwendungs-Servers weiter. Dort erreicht sie den Container über 127.0.0.1. WebSockets gehen durch. Die DNS-Einträge zeigen wie bei Webseiten auf das Gateway. Die Domain ist zuerst über HTTP erreichbar; das Zertifikat fordert das Panel an, sobald die Nameserver auf das Gateway zeigen (bis zu 30 Minuten). „Zertifikat anfordern“ startet das erneut.',
+        'about' => 'Das Gateway auf dem Panel-Server nimmt die Domain mit Zertifikat und HTTP/3 an und gibt sie verschlüsselt an das Backend des Anwendungs-Servers weiter. Dort erreicht sie den Container über 127.0.0.1. WebSockets gehen durch. Die DNS-Einträge zeigen wie bei Webseiten auf das Gateway. Die Domain ist zuerst über HTTP erreichbar; das Zertifikat fordert das Panel an, sobald die Nameserver auf das Gateway zeigen (bis zu 30 Minuten). „Zertifikat anfordern“ startet das erneut. Beim Entfernen gehen Zertifikat und die vom Panel gesetzten DNS-Einträge mit, solange diese noch auf das Gateway zeigen.',
         'toast' => [
             'adding' => 'Die Domain :domain wird eingerichtet.',
             'connecting' => 'Backend und Gateway für :domain werden neu eingerichtet.',
@@ -167,7 +167,7 @@ return [
 
     'remove' => [
         'title' => 'App entfernen',
-        'text' => 'Hält die Container an und entfernt sie mit ihren Netzen und anonymen Volumes. Ohne Häkchen wird auch das Verzeichnis mit den Daten gelöscht. Images bleiben auf dem Server.',
+        'text' => 'Hält die Container an und entfernt sie mit ihren Netzen und anonymen Volumes. Ohne Häkchen wird auch das Verzeichnis mit den Daten gelöscht. Images bleiben auf dem Server. Die Domains gehen mit: ihre Zertifikate und die DNS-Einträge, die das Panel gesetzt hat, solange sie noch auf das Gateway zeigen; fremde oder geänderte Einträge bleiben.',
         'keep_data' => 'Verzeichnis mit den Daten auf dem Server behalten',
         'confirm' => 'Zur Bestätigung den Namen der App eingeben',
         'submit' => 'App entfernen',

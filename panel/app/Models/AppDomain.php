@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A domain of a Docker app (E-227): gateway (certificate, HTTP/3) →
@@ -120,4 +121,15 @@ class AppDomain extends Model
     {
         return preg_match('/^owa(2[0-9]{4})$/', $key, $match) === 1 ? self::query()->where('host_port', (int) $match[1])->first() : null;
     }
+
+    /**
+     * The DNS records the panel set for it (E-228).
+     *
+     * @return HasMany<AppDomainDnsRecord, $this>
+     */
+    public function dnsRecords(): HasMany
+    {
+        return $this->hasMany(AppDomainDnsRecord::class);
+    }
+
 }

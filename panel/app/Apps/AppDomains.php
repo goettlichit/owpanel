@@ -6,6 +6,8 @@ use App\Dns\SiteDns;
 use App\Dns\SiteDnsWriter;
 use App\Gateway\Ingress;
 use App\Gateway\SiteAddresses;
+use App\Hetzner\HetznerCloud;
+use App\Hetzner\HetznerException;
 use App\Jobs\WaitForAppDomainCertificate;
 use App\Models\AppDomain;
 use App\Models\DockerApp;
@@ -13,6 +15,7 @@ use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\User;
 use App\Servers\ScriptCall;
+use App\Support\Audit;
 
 /**
  * Domains of Docker apps (E-227), as chains of tasks:
@@ -22,7 +25,8 @@ use App\Servers\ScriptCall;
  *         then, if wanted, wait until DNS points to the gateway
  *         (WaitForAppDomainCertificate) → gateway-site --tls
  * remove: gateway-site --remove → app-backend --remove → app-deploy
- *         (without the port); the domain is deleted when that is done
+ *         (without the port); the domain is deleted when that is done,
+ *         with the DNS records the panel set for it (E-228)
  *
  * Each step runs only after the one before succeeded.
  */
@@ -225,7 +229,70 @@ class AppDomains
             return ['done' => 0, 'error' => null, 'pending' => false];
         }
 
-        return SiteDnsWriter::setRecords($check, array_column($changes, 'key'), SiteDnsWriter::DEFAULT_TTL, fn () => null);
+        return SiteDnsWriter::setRecords($check, array_column($changes, 'key'), SiteDnsWriter::DEFAULT_TTL,
+            function (array $change, array $zone) use ($domain): void {
+                $domain->dnsRecords()->updateOrCreate(
+                    ['name' => $change['name'], 'type' => $change['type']],
+                    ['zone_id' => $zone['id'], 'zone_name' => $zone['name'], 'value' => $change['expected'], 'ttl' => SiteDnsWriter::DEFAULT_TTL],
+                );
+            });
+    }
+
+    /**
+     * Removes the records the panel set for a domain that goes (E-228),
+     * each only while it still holds exactly the value the panel set;
+     * records changed or set by someone else stay. Errors are written to
+     * the audit log and never stop the removal.
+     */
+    public function removeOwnedDns(AppDomain $domain, ?User $user): void
+    {
+        $records = $domain->dnsRecords()->get();
+        if ($records->isEmpty()) {
+            return;
+        }
+        $cloud = HetznerCloud::dnsConfigured() ? HetznerCloud::forDns() : null;
+        $app = $domain->app;
+        foreach ($records as $record) {
+            $host = $record->name === '@' ? $record->zone_name : $record->name.'.'.$record->zone_name;
+            $context = ['host' => $host, 'type' => $record->type, 'value' => $record->value];
+            try {
+                $current = $cloud?->rrset($record->zone_id, $record->name, $record->type)['values'] ?? null;
+                if ($cloud === null || $current !== [$record->value]) {
+                    Audit::record('app.dns_record_kept', $app, [...$context, 'current' => implode(', ', $current ?? [])], $user);
+
+                    continue;
+                }
+                $cloud->deleteRrset($record->zone_id, $record->name, $record->type);
+                Audit::record('app.dns_record_deleted', $app, $context, $user);
+            } catch (HetznerException $e) {
+                Audit::record('app.dns_record_kept', $app, [...$context, 'error' => $e->errorCode], $user);
+            }
+        }
+    }
+
+    /**
+     * One DNS state over all domains of an app for the overview: the worst
+     * of them (wrong, missing, unknown, waiting, ok); null without domains.
+     * Uses the cached answers of the name servers and resolver.
+     */
+    public function dnsSummary(DockerApp $app): ?string
+    {
+        $states = [];
+        foreach ($app->domains as $domain) {
+            if ($domain->status === AppDomain::STATUS_REMOVING) {
+                continue;
+            }
+            $states[] = $domain->status === AppDomain::STATUS_WAITING_DNS && is_array($domain->dns_state)
+                ? ($domain->dns_state['state'] ?? 'unknown')
+                : $this->dnsCheck($domain, withZone: false)['state'];
+        }
+        foreach (['wrong', 'missing', 'unknown', 'waiting', 'ok'] as $state) {
+            if (in_array($state, $states, true)) {
+                return $state;
+            }
+        }
+
+        return null;
     }
 
     /**

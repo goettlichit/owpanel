@@ -157,7 +157,7 @@ return [
         'dns_done' => '{0} The DNS records were right already.|{1} One DNS record was set.|[2,*] :count DNS records were set.',
         'dns_failed' => 'DNS records could not be set: :error',
         'about_title' => 'How the app reaches the web',
-        'about' => 'The gateway on the panel server takes the domain with certificate and HTTP/3 and passes it encrypted to the backend of the application server, which reaches the container on 127.0.0.1. WebSockets pass. The DNS records point to the gateway as for websites. The domain is reachable over HTTP first; the panel requests the certificate as soon as the name servers point to the gateway (up to 30 minutes). "Request certificate" starts that again.',
+        'about' => 'The gateway on the panel server takes the domain with certificate and HTTP/3 and passes it encrypted to the backend of the application server, which reaches the container on 127.0.0.1. WebSockets pass. The DNS records point to the gateway as for websites. The domain is reachable over HTTP first; the panel requests the certificate as soon as the name servers point to the gateway (up to 30 minutes). "Request certificate" starts that again. On removal the certificate and the DNS records the panel set go with it, as long as they still point to the gateway.',
         'toast' => [
             'adding' => 'Domain :domain is being set up.',
             'connecting' => 'Backend and gateway for :domain are being set up again.',
@@ -167,7 +167,7 @@ return [
 
     'remove' => [
         'title' => 'Remove app',
-        'text' => 'Stops the containers and removes them with their networks and anonymous volumes. Without the tick the directory with the data is deleted too. Images stay on the server.',
+        'text' => 'Stops the containers and removes them with their networks and anonymous volumes. Without the tick the directory with the data is deleted too. Images stay on the server. The domains go with it: their certificates and the DNS records the panel set, as long as they still point to the gateway; records set or changed by someone else stay.',
         'keep_data' => 'Keep the directory with the data on the server',
         'confirm' => 'Enter the name of the app to confirm',
         'submit' => 'Remove app',

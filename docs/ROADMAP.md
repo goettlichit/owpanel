@@ -263,7 +263,7 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 
 - [x] Anwendungs-Server als eigene Art beim Hinzufügen (#64): Agent, Updates, fail2ban, Firewall mit Docker-Bridges, Backend-NGINX, restic, Docker aus der Docker-Paketquelle mit automatischen Updates; kein PHP, MariaDB, SFTP (E-219, E-221), nur amd64; auf einer Test-VM geprüft (Docker 29.10, Compose 5.8)
 - [x] (#65) App anlegen: Name, Anwendungs-Server, Compose-Datei einfügen, Geheimnisse verschlüsselt; Prüfung der normalisierten Form im Skript, Ports nur auf `127.0.0.1`, Daten nur unter `/srv/owpanel/apps/<name>/` (E-220, E-222, E-225); Starten, Stoppen, Zustand, Logs
-- [ ] (in Arbeit: Draft-PR `feature/app-domains`, E-227) Domains je App (Domain → Dienst:Port) über Gateway und Backend-NGINX mit Zertifikat, HTTP/3, WebSockets, Uploadgröße, Timeout und DNS über die Hetzner-API (E-222)
+- [ ] (in Arbeit: Draft-PR `feature/app-domains`, E-227, E-228) Domains je App (Domain → Dienst:Port) über Gateway und Backend-NGINX mit Zertifikat, HTTP/3, WebSockets, Uploadgröße, Timeout und DNS über die Hetzner-API (E-222); Zertifikat erst, wenn DNS zeigt; eigene IPv6 je Domain; vom Panel gesetzte DNS-Einträge gehen beim Entfernen mit
 - [ ] Neue Images melden und per Knopf mit Sicherung einspielen; Benachrichtigungen (E-223)
 - [ ] Sicherung des App-Verzeichnisses mit restic (je App anhalten oder laufend), Wiederherstellung, Umzug wie in Meilenstein 5.1, täglicher Abgleich (E-223)
 - [ ] Anleitung auf Deutsch und Englisch mit Beispiel für Pocket ID, auch für den Umstieg vom Nginx Proxy Manager

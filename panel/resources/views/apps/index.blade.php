@@ -28,6 +28,7 @@
                         <tr>
                             <th scope="col">{{ __('apps.fields.project') }}</th>
                             <th scope="col">{{ __('apps.fields.status') }}</th>
+                            <th scope="col">{{ __('apps.domains.dns') }}</th>
                             <th scope="col">{{ __('apps.fields.since') }}</th>
                             <th scope="col">{{ __('apps.fields.services') }}</th>
                             <th scope="col">{{ __('apps.fields.server') }}</th>
@@ -39,6 +40,15 @@
                             <tr>
                                 <td><a href="{{ route('apps.show', $dockerApp) }}" class="fw-medium">{{ $dockerApp->name }}</a></td>
                                 <td>@include('apps._status')</td>
+                                <td>
+                                    @if ($dns[$dockerApp->id] === null)
+                                        <span class="text-secondary">–</span>
+                                    @else
+                                        <a href="{{ route('apps.domains', $dockerApp) }}" class="text-reset text-decoration-none">
+                                            <x-badge :tone="['ok' => 'ok', 'waiting' => 'info', 'missing' => 'danger', 'wrong' => 'danger'][$dns[$dockerApp->id]] ?? 'neutral'">{{ __('dns.states.'.$dns[$dockerApp->id]) }}</x-badge>
+                                        </a>
+                                    @endif
+                                </td>
                                 <td class="text-nowrap">@include('apps._since', ['since' => $dockerApp->runningSince()])</td>
                                 <td class="{{ \App\Models\DockerApp::runningClass($running, $total) }}">{{ $total > 0 ? __('apps.show.running', ['running' => $running, 'total' => $total]) : '–' }}</td>
                                 <td><a href="{{ route('servers.show', $dockerApp->server) }}">{{ $dockerApp->server->display_name }}</a></td>

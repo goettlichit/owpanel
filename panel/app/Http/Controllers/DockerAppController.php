@@ -35,8 +35,12 @@ class DockerAppController extends Controller
     {
         Gate::authorize('viewAny', DockerApp::class);
 
+        $apps = DockerApp::with(['server', 'domains'])->orderBy('name')->get();
+        $domains = app(AppDomains::class);
+
         return view('apps.index', [
-            'apps' => DockerApp::with('server')->orderBy('name')->get(),
+            'apps' => $apps,
+            'dns' => $apps->mapWithKeys(fn (DockerApp $app) => [$app->id => $domains->dnsSummary($app)]),
             'servers' => $this->servers()->count(),
         ]);
     }

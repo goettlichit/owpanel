@@ -9,14 +9,19 @@ use App\Gateway\SiteAddresses;
 use App\Jobs\WaitForAppDomainCertificate;
 use App\Livewire\AppDomainList;
 use App\Models\AppDomain;
+use App\Models\AppDomainDnsRecord;
 use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\ServerTask;
+use App\Models\Setting;
 use App\Models\Site;
 use App\Models\User;
 use App\Servers\ScriptCall;
 use App\Servers\ScriptRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
@@ -234,6 +239,47 @@ class AppDomainTest extends TestCase
         $this->assertSame(['--key', 'owa20000', '--remove'], $runner->calls[1]->arguments);
         $this->assertSame([], json_decode((string) $runner->calls[2]->stdin, true)['ports']);
         $this->assertSame(0, AppDomain::count());
+    }
+
+    public function test_removing_an_app_removes_the_dns_records_the_panel_set(): void
+    {
+        Queue::fake([WaitForAppDomainCertificate::class]);
+        $this->runner($this->answers() + ['app-control' => ['name' => 'pocket-id', 'removed' => true, 'kept_data' => false]]);
+        $admin = $this->admin();
+        $this->add($admin);
+        $domain = AppDomain::sole();
+        $domain->dnsRecords()->create(['zone_id' => '42', 'zone_name' => 'example.de', 'name' => 'id', 'type' => 'A', 'value' => '203.0.113.10', 'ttl' => 3600]);
+        $domain->dnsRecords()->create(['zone_id' => '42', 'zone_name' => 'example.de', 'name' => 'id', 'type' => 'AAAA', 'value' => '2001:db8::a2:0', 'ttl' => 3600]);
+
+        // The overview shows one DNS state over the domains.
+        $this->actingAs($admin)->get('/apps')->assertOk()
+            ->assertSee(__('dns.states.'.app(AppDomains::class)->dnsSummary($this->project->fresh())));
+
+        // A still holds the panel's value, AAAA was changed by someone.
+        Setting::put(Setting::HETZNER_DNS_TOKEN, Crypt::encryptString(str_repeat('d', 64)));
+        Http::fake(function (Request $request) {
+            $url = urldecode($request->url());
+            if ($request->method() === 'DELETE') {
+                return Http::response(['action' => ['id' => 7, 'status' => 'success']], 201);
+            }
+            if (str_ends_with($url, '/zones/42/rrsets/id/A')) {
+                return Http::response(['rrset' => ['ttl' => 3600, 'records' => [['value' => '203.0.113.10']]]]);
+            }
+            if (str_ends_with($url, '/zones/42/rrsets/id/AAAA')) {
+                return Http::response(['rrset' => ['ttl' => 3600, 'records' => [['value' => '2001:db8::99']]]]);
+            }
+
+            return Http::response(['error' => ['code' => 'not_found']], 404);
+        });
+
+        $this->actingAs($admin)->delete("/apps/{$this->project->id}", ['confirm' => 'pocket-id'])->assertRedirect(route('apps.index'));
+
+        $this->assertNull(DockerApp::find($this->project->id));
+        Http::assertSent(fn (Request $request) => $request->method() === 'DELETE' && str_ends_with(urldecode($request->url()), '/zones/42/rrsets/id/A'));
+        Http::assertNotSent(fn (Request $request) => $request->method() === 'DELETE' && str_ends_with(urldecode($request->url()), '/AAAA'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.dns_record_deleted']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.dns_record_kept']);
+        $this->assertSame(0, AppDomainDnsRecord::count());
     }
 
     public function test_removing_an_app_removes_its_domains_first(): void

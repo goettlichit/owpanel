@@ -191,6 +191,9 @@ class DockerApp extends Model
 
         if ($task->script === ServerScript::AppControl && in_array('remove', (array) $task->arguments, true)) {
             if ($succeeded) {
+                foreach ($this->domains as $domain) {
+                    app(AppDomains::class)->removeOwnedDns($domain, $task->user);
+                }
                 $this->delete();
             } else {
                 $this->forceFill(['status' => self::STATUS_FAILED, 'error' => $task->error])->save();
@@ -211,7 +214,10 @@ class DockerApp extends Model
             // Domains wait for the ports: being removed, they go now; a
             // failed run leaves new and leaving ones failed (E-227).
             if ($succeeded) {
-                $this->domains()->where('status', AppDomain::STATUS_REMOVING)->delete();
+                foreach ($this->domains()->where('status', AppDomain::STATUS_REMOVING)->get() as $domain) {
+                    app(AppDomains::class)->removeOwnedDns($domain, $task->user);
+                    $domain->delete();
+                }
             } else {
                 $this->domains()->whereIn('status', [AppDomain::STATUS_PENDING, AppDomain::STATUS_REMOVING])
                     ->update(['status' => AppDomain::STATUS_FAILED, 'error' => $task->error]);
