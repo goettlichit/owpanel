@@ -259,8 +259,11 @@ class AppDomainTest extends TestCase
         Setting::put(Setting::HETZNER_DNS_TOKEN, Crypt::encryptString(str_repeat('d', 64)));
         Http::fake(function (Request $request) {
             $url = urldecode($request->url());
+            if (str_contains($url, '/actions/')) {
+                return Http::response(['action' => ['id' => 7, 'status' => 'success']]);
+            }
             if ($request->method() === 'DELETE') {
-                return Http::response(['action' => ['id' => 7, 'status' => 'success']], 201);
+                return Http::response(['action' => ['id' => 7, 'status' => 'running']], 201);
             }
             if (str_ends_with($url, '/zones/42/rrsets/id/A')) {
                 return Http::response(['rrset' => ['ttl' => 3600, 'records' => [['value' => '203.0.113.10']]]]);
