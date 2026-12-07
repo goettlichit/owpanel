@@ -7,7 +7,9 @@ use App\Enums\TaskStatus;
 use App\Jobs\DeliverNotification;
 use App\Mail\NotificationMail;
 use App\Models\Alert;
+use App\Models\AppDomain;
 use App\Models\Customer;
+use App\Models\DockerApp;
 use App\Models\PendingNotification;
 use App\Models\PushDelivery;
 use App\Models\PushSubscription;
@@ -330,8 +332,8 @@ class NotificationTest extends TestCase
         $this->assertTrue(Notifier::isOpen("server_offline:{$server->id}"));
         // The message names the websites on the server (E-168).
         $alert = Alert::firstWhere('key', "server_offline:{$server->id}");
-        $this->assertSame(2, $alert->data['params']['sites']);
-        $this->assertStringContainsString('Betroffene Webseiten: 2.', MessageText::body(['event' => 'server_offline', 'state' => 'raised', 'params' => $alert->data['params']]));
+        $this->assertSame('2 Webseiten', $alert->data['params']['sites']);
+        $this->assertStringContainsString('Betroffen: 2 Webseiten.', MessageText::body(['event' => 'server_offline', 'state' => 'raised', 'params' => $alert->data['params']]));
 
         $server->forceFill(['last_seen_at' => now()])->save();
         (new AlertChecker)->run();
@@ -566,6 +568,115 @@ class NotificationTest extends TestCase
             ->filter(fn ($job) => $job->messages[0]['event'] === $event)->values();
     }
 
+    // Docker apps (E-230) ------------------------------------------------
+
+    /**
+     * @param  list<array{0: string, 1: string, 2?: string}>  $services  name, state, health
+     */
+    private function dockerApp(Server $server, array $services, array $attributes = []): DockerApp
+    {
+        return DockerApp::factory()->create([
+            'server_id' => $server->id, 'name' => 'demo', 'status' => DockerApp::STATUS_RUNNING, 'checked_at' => now(),
+            'services' => array_map(fn (array $service) => [
+                'service' => $service[0], 'state' => $service[1], 'health' => $service[2] ?? '', 'image' => 'nginx:alpine', 'exit_code' => 0, 'started_at' => null,
+            ], $services),
+            ...$attributes,
+        ]);
+    }
+
+    public function test_an_offline_application_server_names_its_projects(): void
+    {
+        Queue::fake();
+        $server = Server::factory()->application()->create(['name' => 'app1', 'checked_at' => now(), 'last_seen_at' => now()->subMinutes(10)]);
+        $this->dockerApp($server, [['web', 'running']]);
+
+        (new AlertChecker)->run();
+        $alert = Alert::firstWhere('key', "server_offline:{$server->id}");
+        $this->assertSame('Projekt demo', $alert->data['params']['sites']);
+        // Its own alert speaks; the project waits.
+        $this->assertFalse(Notifier::isOpen('app_down:'.DockerApp::sole()->id));
+    }
+
+    public function test_a_project_not_fully_running_raises_and_resolves(): void
+    {
+        Queue::fake();
+        $this->device($this->admin());
+        $server = Server::factory()->application()->create(['name' => 'app1', 'checked_at' => now(), 'last_seen_at' => now()]);
+        $app = $this->dockerApp($server, [['web', 'running'], ['redis', 'running', 'unhealthy'], ['worker', 'exited']]);
+        $key = "app_down:{$app->id}";
+
+        (new AlertChecker)->run();
+        $this->assertTrue(Notifier::isOpen($key));
+        $message = $this->pushed('app_down')[0]->messages[0];
+        $this->assertSame('Projekt demo auf app1 läuft nicht vollständig', MessageText::title($message));
+        $this->assertStringContainsString('redis, worker', MessageText::body($message));
+
+        // Stopped by hand: does not count.
+        $app->forceFill(['services' => [
+            ['service' => 'web', 'state' => 'running', 'health' => '', 'image' => 'nginx', 'exit_code' => 0, 'started_at' => null],
+            ['service' => 'worker', 'state' => 'exited', 'health' => '', 'image' => 'nginx', 'exit_code' => 0, 'started_at' => null],
+        ], 'stopped_services' => ['worker']])->save();
+        (new AlertChecker)->run();
+        $this->assertFalse(Notifier::isOpen($key));
+        $this->assertCount(2, $this->pushed('app_down'));
+
+        // An old state says nothing.
+        $app->forceFill(['stopped_services' => [], 'checked_at' => now()->subHour()])->save();
+        (new AlertChecker)->run();
+        $this->assertFalse(Notifier::isOpen($key));
+    }
+
+    public function test_containers_stopped_by_hand_are_remembered(): void
+    {
+        $server = Server::factory()->application()->create();
+        $app = $this->dockerApp($server, [['web', 'running'], ['db', 'running']]);
+        $finish = function (array $arguments, TaskStatus $status = TaskStatus::Succeeded, ServerScript $script = ServerScript::AppControl) use ($app, $server) {
+            $app->taskFinished(ServerTask::factory()->create([
+                'server_id' => $server->id, 'app_id' => $app->id, 'script' => $script, 'arguments' => $arguments,
+                'status' => $status, 'result' => ['services' => $app->services], 'finished_at' => now(),
+            ]));
+
+            return $app->fresh()->stopped_services;
+        };
+
+        $this->assertSame(['web'], $finish(['--name', 'demo', '--action', 'stop', '--service', 'web']));
+        $this->assertSame(['web'], $finish(['--name', 'demo', '--action', 'stop', '--service', 'db'], TaskStatus::Failed));
+        $this->assertSame([], $finish(['--name', 'demo', '--action', 'start', '--service', 'web']));
+        $this->assertSame(['web', 'db'], $finish(['--name', 'demo', '--action', 'stop']));
+        $this->assertSame([], $finish(['--name', 'demo', '--action', 'restart']));
+        $this->assertSame(['db'], $finish(['--name', 'demo', '--action', 'stop', '--service', 'db']));
+        $this->assertSame([], $finish(['--name', 'demo'], script: ServerScript::AppDeploy));
+    }
+
+    public function test_certificate_and_dns_of_an_app_domain_raise_and_resolve(): void
+    {
+        Queue::fake();
+        $this->device($this->admin());
+        $server = Server::factory()->application()->create(['name' => 'app1']);
+        $app = $this->dockerApp($server, [['web', 'running']]);
+        $domain = $app->domains()->forceCreate(['domain' => 'id.example.de', 'service' => 'web', 'port' => 80, 'host_port' => 20000]);
+        $domain->forceFill(['status' => AppDomain::STATUS_ACTIVE, 'tls' => true, 'certificate_expires_at' => now()->addDays(5)])->save();
+
+        (new AlertChecker)->run();
+        $this->assertTrue(Notifier::isOpen("certificate_expiring:app:{$domain->id}"));
+        $this->assertStringContainsString('id.example.de', MessageText::title($this->pushed('certificate_expiring')[0]->messages[0]));
+        $this->assertFalse(Notifier::isOpen("app_domain_dns:{$domain->id}"));
+
+        $domain->forceFill(['certificate_expires_at' => now()->addDays(80)])->save();
+        (new AlertChecker)->run();
+        $this->assertFalse(Notifier::isOpen("certificate_expiring:app:{$domain->id}"));
+
+        // The panel gave up waiting for DNS (E-227).
+        $domain->forceFill(['tls' => false, 'certificate_expires_at' => null, 'error' => 'dns_timeout'])->save();
+        (new AlertChecker)->run();
+        $this->assertTrue(Notifier::isOpen("app_domain_dns:{$domain->id}"));
+        $this->assertSame('Kein Zertifikat für id.example.de', MessageText::title($this->pushed('app_domain_dns')[0]->messages[0]));
+
+        $domain->forceFill(['tls' => true, 'error' => null, 'certificate_expires_at' => now()->addDays(90)])->save();
+        (new AlertChecker)->run();
+        $this->assertFalse(Notifier::isOpen("app_domain_dns:{$domain->id}"));
+    }
+
     public function test_failed_tasks_are_reported_but_not_scheduled_backups_or_reads(): void
     {
         Queue::fake();
@@ -580,6 +691,7 @@ class NotificationTest extends TestCase
         Events::taskFinished($failed(ServerScript::SiteCertificates));
         Events::taskFinished($failed(ServerScript::SiteBackup, ['--user', 'ow10001']));
         Events::taskFinished($failed(ServerScript::ServerUpdates));
+        Events::taskFinished($failed(ServerScript::AppStatus));
 
         $jobs = $this->pushed('task_failed');
         $this->assertCount(1, $jobs);

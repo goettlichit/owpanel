@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Lists the Let's Encrypt certificates of the websites and of the panel for
-# the panel (E-076): name (the site user), domains, validity, issuer, key
-# and whether certbot has a renewal configuration for it; also whether
-# certbot.timer renews them and when it runs next. It only reads.
+# Lists the Let's Encrypt certificates of the websites, app domains (E-230)
+# and the panel for the panel (E-076): name (site user or app key), domains,
+# validity, issuer, key and whether certbot has a renewal configuration for
+# it; also whether certbot.timer renews them and when it runs next. It only
+# reads.
 #
 #   site-certificates
 set -euo pipefail
@@ -76,7 +77,8 @@ certificates_json() {
   for dir in "$OWP_CERT_LIVE"/ow*; do
     [[ -d "$dir" ]] || continue
     name="${dir##*/}"
-    owp_valid_site_user "$name" || continue
+    # Websites and domains of Docker apps (E-230).
+    owp_valid_site_user "$name" || owp_valid_app_key "$name" || continue
     cert="${dir}/cert.pem"
     [[ -f "$cert" ]] || continue
     end="$(openssl x509 -in "$cert" -noout -enddate 2>/dev/null)" || continue

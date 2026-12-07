@@ -12,6 +12,12 @@ return [
         'push' => 'Push',
     ],
 
+    'affected' => [
+        'sites' => '{0} keine Webseiten|{1} 1 Webseite|[2,*] :count Webseiten',
+        'projects' => '{1} Projekt :names|[2,*] Projekte :names',
+        'no_projects' => 'keine Projekte',
+    ],
+
     'groups' => [
         'backup' => 'Sicherungen',
         'availability' => 'Erreichbarkeit',
@@ -41,7 +47,7 @@ return [
             'label' => 'Server nicht erreichbar',
             'hint' => 'Die minütliche Prüfung erreicht den Server seit drei Minuten nicht',
             'raised' => ':server ist nicht erreichbar',
-            'raised_body' => 'Das Panel erreicht den Server seit einigen Minuten nicht. Betroffene Webseiten: :sites.',
+            'raised_body' => 'Das Panel erreicht den Server seit einigen Minuten nicht. Betroffen: :sites.',
             'resolved' => ':server ist wieder erreichbar',
             'resolved_body' => 'Die Prüfung erreicht den Server wieder.',
         ],
@@ -208,6 +214,22 @@ return [
             'raised_body' => 'GitHub hat einen neueren Stand als :installed. Das Update machst du von Hand, am besten nach einem Snapshot; Anleitung unter Server → Updates.',
             'resolved' => 'Mailcow auf :server ist aktuell',
             'resolved_body' => 'Installiert ist :installed.',
+        ],
+        'app_down' => [
+            'label' => 'Projekt läuft nicht vollständig',
+            'hint' => 'Docker-Apps: ein Container läuft nicht oder ist unhealthy; von Hand angehaltene zählen nicht',
+            'raised' => 'Projekt :app auf :server läuft nicht vollständig',
+            'raised_body' => 'Nicht laufend oder unhealthy: :services. Log und Zustand stehen beim Projekt.',
+            'resolved' => 'Projekt :app auf :server läuft wieder',
+            'resolved_body' => 'Alle Container laufen wieder.',
+        ],
+        'app_domain_dns' => [
+            'label' => 'DNS einer App-Domain fehlt',
+            'hint' => 'Docker-Apps: das Panel hat 30 Minuten gewartet, ohne dass DNS auf das Gateway zeigte',
+            'raised' => 'Kein Zertifikat für :site',
+            'raised_body' => 'Die Domain des Projekts :app zeigt nicht auf das Gateway, deshalb gibt es kein Zertifikat. DNS prüfen und unter Apps → :app → Domains „Zertifikat anfordern“ drücken.',
+            'resolved' => ':site hat ein Zertifikat',
+            'resolved_body' => 'DNS zeigt auf das Gateway, das Zertifikat ist eingerichtet.',
         ],
         'server_leftovers' => [
             'label' => 'Unbekannte Reste auf einem Server',
