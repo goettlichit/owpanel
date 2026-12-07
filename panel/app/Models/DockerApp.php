@@ -27,6 +27,7 @@ use Illuminate\Support\HtmlString;
  * @property string $status
  * @property string|null $error
  * @property list<array{service: string, state: string, health: string, image: string, exit_code: int, started_at: string|null}>|null $services
+ * @property list<string>|null $stopped_services
  */
 class DockerApp extends Model
 {
@@ -71,6 +72,7 @@ class DockerApp extends Model
             // Secrets of the app (E-222), encrypted with APP_KEY.
             'env' => 'encrypted',
             'services' => 'array',
+            'stopped_services' => 'array',
             'checked_at' => 'datetime',
             'backup_stop' => 'boolean',
         ];
@@ -248,6 +250,7 @@ class DockerApp extends Model
 
         $this->forceFill([
             'services' => $services ?? $this->services,
+            'stopped_services' => $this->stoppedAfter($task, $succeeded, $services),
             'checked_at' => $services !== null ? now() : $this->checked_at,
             'status' => match (true) {
                 ! $succeeded && $task->script !== ServerScript::AppStatus => self::STATUS_FAILED,
@@ -256,6 +259,58 @@ class DockerApp extends Model
             },
             'error' => $succeeded ? null : $task->error,
         ])->save();
+    }
+
+    /**
+     * The services stopped on purpose after a task (E-230): stopping one
+     * adds it, stopping the app adds all; starting or restarting one takes
+     * it out, starting, restarting or deploying the app clears the list.
+     *
+     * @param  list<array{service: string}>|null  $services
+     * @return list<string>
+     */
+    private function stoppedAfter(ServerTask $task, bool $succeeded, ?array $services): array
+    {
+        $stopped = is_array($this->stopped_services) ? $this->stopped_services : [];
+        if (! $succeeded || ! in_array($task->script, [ServerScript::AppControl, ServerScript::AppDeploy], true)) {
+            return $stopped;
+        }
+        if ($task->script === ServerScript::AppDeploy) {
+            return [];
+        }
+        $arguments = array_values((array) $task->arguments);
+        $value = fn (string $flag): ?string => ($index = array_search($flag, $arguments, true)) === false ? null : ($arguments[$index + 1] ?? null);
+        $action = $value('--action');
+        $service = $value('--service');
+
+        return match (true) {
+            $service !== null && $action === 'stop' => array_values(array_unique([...$stopped, $service])),
+            $service !== null => array_values(array_diff($stopped, [$service])),
+            $action === 'stop' => array_column($services ?? (array) $this->services, 'service'),
+            default => [],
+        };
+    }
+
+    /**
+     * Services that should run and do not, or are unhealthy (E-230);
+     * those stopped on purpose do not count.
+     *
+     * @return list<string>
+     */
+    public function servicesDown(): array
+    {
+        $stopped = is_array($this->stopped_services) ? $this->stopped_services : [];
+        $down = [];
+        foreach (is_array($this->services) ? $this->services : [] as $service) {
+            if (in_array($service['service'], $stopped, true)) {
+                continue;
+            }
+            if ($service['state'] !== 'running' || $service['health'] === 'unhealthy') {
+                $down[] = $service['service'];
+            }
+        }
+
+        return $down;
     }
 
     /**

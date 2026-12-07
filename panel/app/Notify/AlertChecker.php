@@ -2,13 +2,16 @@
 
 namespace App\Notify;
 
+use App\Apps\AppDomains;
 use App\Backups\StorageBoxUsage;
 use App\Customers\StorageQuota;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Models\Alert;
+use App\Models\AppDomain;
 use App\Models\Blocklist;
 use App\Models\Customer;
+use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\ServerSnapshot;
 use App\Models\ServerTask;
@@ -58,6 +61,8 @@ final class AlertChecker
     {
         Server::with('latestMetric')->each(fn (Server $server) => $this->checkServer($server));
         Site::with('server')->where('tls', true)->each(fn (Site $site) => $this->checkCertificate($site));
+        DockerApp::with('server')->each(fn (DockerApp $app) => $this->checkApp($app));
+        AppDomain::with('app.server')->where('status', '!=', AppDomain::STATUS_REMOVING)->each(fn (AppDomain $domain) => $this->checkAppDomain($domain));
         Customer::with(['package', 'sites'])->whereHas('package', fn ($query) => $query->whereNotNull('storage_mb'))
             ->each(fn (Customer $customer) => $this->checkStorage($customer));
 
@@ -78,13 +83,10 @@ final class AlertChecker
         $params = ['server' => $server->name];
 
         $state = $server->onlineState();
-        // The websites the outage takes down (E-168): those on the server;
-        // for the panel server all of them, because it is their gateway.
-        $sites = $server->hostsPanel() ? Site::count() : $server->sites()->count();
         $this->apply(
             NotificationEvent::ServerOffline, "server_offline:{$id}",
             $state === 'unknown' ? null : $state === 'offline',
-            $params + ['sites' => $sites], route('servers.show', $server),
+            $params + ['sites' => $this->affected($server)], route('servers.show', $server),
         );
 
         // State values from an offline server are old; they wait.
@@ -421,6 +423,83 @@ final class AlertChecker
      * @param  bool|list<string>|null  $problem  true or a non-empty list: raise; false: resolve; null: unknown, keep as is
      * @param  array<string, string|int>  $params
      */
+    /**
+     * What an outage takes down (E-168, E-230): the websites of the server,
+     * the projects of an application server; the panel server is the
+     * gateway of all websites and of the projects with a domain.
+     */
+    private function affected(Server $server): string
+    {
+        $sites = $server->hostsPanel() ? Site::count() : $server->sites()->count();
+        $apps = match (true) {
+            $server->hostsPanel() => DockerApp::whereHas('domains')->orderBy('name')->pluck('name')->all(),
+            $server->application() => DockerApp::where('server_id', $server->getKey())->orderBy('name')->pluck('name')->all(),
+            default => [],
+        };
+        $parts = [];
+        if (! $server->application() || $sites > 0) {
+            $parts[] = trans_choice('notifications.affected.sites', $sites, ['count' => $sites]);
+        }
+        if ($apps !== [] || $server->application()) {
+            $parts[] = $apps === []
+                ? __('notifications.affected.no_projects')
+                : trans_choice('notifications.affected.projects', count($apps), ['names' => implode(', ', array_slice($apps, 0, 10)).(count($apps) > 10 ? ', …' : '')]);
+        }
+
+        return implode('; ', $parts);
+    }
+
+    /**
+     * A project whose containers do not all run or are unhealthy (E-230).
+     * Containers stopped on purpose do not count; while the server is not
+     * reachable or the state is old, the server's own alert speaks.
+     */
+    private function checkApp(DockerApp $app): void
+    {
+        $known = $app->server?->onlineState() === 'online'
+            && $app->checked_at !== null && $app->checked_at->greaterThan(now()->subMinutes(30))
+            && is_array($app->services) && $app->services !== []
+            && ! in_array($app->status, [DockerApp::STATUS_DEPLOYING, DockerApp::STATUS_REMOVING], true);
+        $down = $app->servicesDown();
+        $this->apply(
+            NotificationEvent::AppDown, "app_down:{$app->getKey()}",
+            $known ? $down !== [] : null,
+            ['app' => $app->name, 'server' => (string) $app->server?->name, 'services' => implode(', ', $down)],
+            route('apps.show', $app),
+        );
+    }
+
+    /**
+     * Certificate and DNS of a domain of a project (E-230): the certificate
+     * as for websites; DNS when the panel gave up waiting for it (E-227).
+     */
+    private function checkAppDomain(AppDomain $domain): void
+    {
+        $app = $domain->app;
+        // The certificate lives at the gateway, which renews it.
+        $params = ['site' => $domain->domain, 'server' => AppDomains::gatewayServer($app)->name, 'app' => $app->name];
+        $url = route('apps.domains', $app);
+
+        if ($domain->tls && $domain->certificate_expires_at !== null) {
+            $this->apply(
+                NotificationEvent::CertificateExpiring, "certificate_expiring:app:{$domain->getKey()}",
+                $domain->certificate_expires_at->lessThan(now()->addDays(Site::CERTIFICATE_WARNING_DAYS)),
+                $params + ['date' => $domain->certificate_expires_at->copy()->setTimezone((string) config('owpanel.timezone'))->isoFormat('L')],
+                $url,
+            );
+        }
+
+        $this->apply(
+            NotificationEvent::AppDomainDns, "app_domain_dns:{$domain->getKey()}",
+            match (true) {
+                $domain->error === 'dns_timeout' => true,
+                $domain->status === AppDomain::STATUS_ACTIVE && $domain->tls => false,
+                default => null,
+            },
+            $params, $url,
+        );
+    }
+
     private function apply(NotificationEvent $event, string $key, bool|array|null $problem, array $params, string $url): void
     {
         $this->seen[] = $key;

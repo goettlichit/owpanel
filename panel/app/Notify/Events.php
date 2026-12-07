@@ -22,7 +22,7 @@ final class Events
     private const QUIET_SCRIPTS = [
         ServerScript::ServerStatus, ServerScript::ServerUpdates, ServerScript::ServerLogs, ServerScript::SiteLogs,
         ServerScript::DbQuery, ServerScript::PanelTest, ServerScript::SiteBackups, ServerScript::SiteBackupFiles,
-        ServerScript::PanelBackups, ServerScript::PanelBackupFiles,
+        ServerScript::PanelBackups, ServerScript::PanelBackupFiles, ServerScript::AppStatus,
     ];
 
     public static function taskFinished(ServerTask $task): void

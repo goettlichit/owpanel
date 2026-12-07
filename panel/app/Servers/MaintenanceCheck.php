@@ -2,6 +2,7 @@
 
 namespace App\Servers;
 
+use App\Models\AppDomain;
 use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\Site;
@@ -280,7 +281,7 @@ class MaintenanceCheck
         foreach (is_array($json['certificates'] ?? null) ? $json['certificates'] : [] as $certificate) {
             $user = $certificate['user'] ?? null;
             $expires = $certificate['expires'] ?? null;
-            if (is_string($user) && preg_match('/^ow[1-5][0-9]{4}$/', $user) && is_int($expires) && $expires > 0) {
+            if (is_string($user) && preg_match('/^(ow[1-5][0-9]{4}|owa2[0-9]{4})$/', $user) && is_int($expires) && $expires > 0) {
                 $expiry[$user] = Carbon::createFromTimestamp($expires);
                 $details[$user] = $this->certificateDetails($certificate);
             }
@@ -300,6 +301,16 @@ class MaintenanceCheck
                 'certificate' => $details[$site->system_user] ?? null,
             ])->save();
         });
+
+        // So do those of the domains of Docker apps (E-230); certbot renews
+        // them, the panel learns the new date here.
+        if (Server::panelHost()?->is($server)) {
+            AppDomain::where('tls', true)->where('status', AppDomain::STATUS_ACTIVE)->each(function (AppDomain $domain) use ($expiry) {
+                if (isset($expiry[$domain->key()])) {
+                    $domain->forceFill(['certificate_expires_at' => $expiry[$domain->key()]])->save();
+                }
+            });
+        }
     }
 
     /**

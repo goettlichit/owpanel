@@ -56,10 +56,12 @@ json() {
   certificate example.de 30 example.de
   certificate ow9999 30 old.example.de
   certificate ow12345 30 'Bad_Domain.example.de' good.example.de
+  certificate owa20001 30 id.example.de
+  certificate owa1234 30 bad.example.de
   run bash "$SCRIPT"
   [ "$status" -eq 0 ]
-  [ "$(json '[c["user"] for c in d["certificates"]]')" = "['ow12345']" ]
-  [ "$(json 'd["certificates"][0]["domains"]')" = "['good.example.de']" ]
+  [ "$(json 'sorted(c["user"] for c in d["certificates"])')" = "['ow12345', 'owa20001']" ]
+  [ "$(json '[c["domains"] for c in d["certificates"] if c["user"] == "ow12345"][0]')" = "['good.example.de']" ]
 }
 
 @test "site-certificates works without certificates" {

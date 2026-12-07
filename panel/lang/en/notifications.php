@@ -12,6 +12,12 @@ return [
         'push' => 'Push',
     ],
 
+    'affected' => [
+        'sites' => '{0} no websites|{1} 1 website|[2,*] :count websites',
+        'projects' => '{1} project :names|[2,*] projects :names',
+        'no_projects' => 'no projects',
+    ],
+
     'groups' => [
         'backup' => 'Backups',
         'availability' => 'Availability',
@@ -41,7 +47,7 @@ return [
             'label' => 'Server unreachable',
             'hint' => 'The check every minute has not reached the server for three minutes',
             'raised' => ':server is unreachable',
-            'raised_body' => 'The panel has not reached the server for a few minutes. Websites affected: :sites.',
+            'raised_body' => 'The panel has not reached the server for a few minutes. Affected: :sites.',
             'resolved' => ':server is reachable again',
             'resolved_body' => 'The check reaches the server again.',
         ],
@@ -208,6 +214,22 @@ return [
             'raised_body' => 'GitHub has a newer state than :installed. You update by hand, best after a snapshot; see Server → Updates.',
             'resolved' => 'Mailcow on :server is up to date',
             'resolved_body' => 'Installed is :installed.',
+        ],
+        'app_down' => [
+            'label' => 'Project not fully running',
+            'hint' => 'Docker apps: a container does not run or is unhealthy; containers stopped by hand do not count',
+            'raised' => 'Project :app on :server is not fully running',
+            'raised_body' => 'Not running or unhealthy: :services. Log and state are on the project page.',
+            'resolved' => 'Project :app on :server runs again',
+            'resolved_body' => 'All containers run again.',
+        ],
+        'app_domain_dns' => [
+            'label' => 'DNS of an app domain missing',
+            'hint' => 'Docker apps: the panel waited 30 minutes without DNS pointing to the gateway',
+            'raised' => 'No certificate for :site',
+            'raised_body' => 'The domain of the project :app does not point to the gateway, so there is no certificate. Check DNS and press “Request certificate” under Apps → :app → Domains.',
+            'resolved' => ':site has a certificate',
+            'resolved_body' => 'DNS points to the gateway, the certificate is set up.',
         ],
         'server_leftovers' => [
             'label' => 'Unknown leftovers on a server',
