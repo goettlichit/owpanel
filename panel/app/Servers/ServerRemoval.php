@@ -6,6 +6,7 @@ use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Hetzner\HetznerCloud;
 use App\Models\Database;
+use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\Site;
@@ -46,6 +47,8 @@ final class ServerRemoval
                 ->orWhere('move_target_id', $server->getKey())
                 ->orWhere('move_source_id', $server->getKey())->exists() => 'sites',
             Database::query()->where('server_id', $server->getKey())->exists() => 'databases',
+            // Docker apps go first (E-222).
+            DockerApp::query()->where('server_id', $server->getKey())->exists() => 'apps',
             ServerTask::query()->where('server_id', $server->getKey())
                 ->whereIn('status', [TaskStatus::Pending->value, TaskStatus::Running->value])->exists() => 'busy',
             default => null,

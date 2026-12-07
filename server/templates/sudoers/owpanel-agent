@@ -2,7 +2,12 @@
 # Exact paths only: no directories, wildcards, shells, editors or package managers.
 Defaults:owpanel-agent env_reset
 
-Cmnd_Alias OWPANEL_SCRIPTS = /opt/owpanel/bin/backup-copy, \
+Cmnd_Alias OWPANEL_SCRIPTS = /opt/owpanel/bin/app-control, \
+                             /opt/owpanel/bin/app-deploy, \
+                             /opt/owpanel/bin/app-logs, \
+                             /opt/owpanel/bin/app-read, \
+                             /opt/owpanel/bin/app-status, \
+                             /opt/owpanel/bin/backup-copy, \
                              /opt/owpanel/bin/backup-setup, \
                              /opt/owpanel/bin/db-create, \
                              /opt/owpanel/bin/db-delete, \

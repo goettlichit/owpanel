@@ -75,6 +75,18 @@ return [
             'deleted' => 'Kunde gelöscht',
             'package_changed' => 'Paket eines Kunden geändert',
         ],
+        'app' => [
+            'created' => 'App angelegt',
+            'directory_read' => 'Vorhandenes Verzeichnis einer App gelesen',
+            'compose_changed' => 'Compose-Datei einer App geändert',
+            'env_viewed' => 'Variablen einer App angezeigt',
+            'env_changed' => 'Variablen einer App geändert',
+            'start' => 'App gestartet',
+            'stop' => 'App angehalten',
+            'restart' => 'App neu gestartet',
+            'deploy' => 'App neu eingerichtet',
+            'removed' => 'App entfernt',
+        ],
         'package' => [
             'created' => 'Paket angelegt',
             'updated' => 'Paket geändert',

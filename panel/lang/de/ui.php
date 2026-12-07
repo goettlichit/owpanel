@@ -24,6 +24,7 @@ return [
         'sites' => 'Webseiten',
         'customers' => 'Kunden',
         'servers' => 'Server',
+        'apps' => 'Apps',
         'system' => 'System',
         'account' => 'Mein Konto',
     ],

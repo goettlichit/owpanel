@@ -72,13 +72,14 @@ class ServerTask extends Model
      * succeeded; if it failed, this one is skipped (E-106). $batch marks
      * tasks started together, e.g. one run of scheduled backups.
      */
-    public static function start(Server $server, ScriptCall $call, ?User $user, ?Site $site = null, ?Database $database = null, ?string $transferFile = null, ?self $after = null, ?string $batch = null): self
+    public static function start(Server $server, ScriptCall $call, ?User $user, ?Site $site = null, ?Database $database = null, ?string $transferFile = null, ?self $after = null, ?string $batch = null, ?DockerApp $app = null): self
     {
         $task = new self;
         $task->forceFill([
             'server_id' => $server->getKey(),
             'site_id' => $site?->getKey(),
             'database_id' => $database?->getKey(),
+            'app_id' => $app?->getKey(),
             'after_task_id' => $after?->getKey(),
             'batch' => $batch,
             'user_id' => $user?->getKey(),
@@ -90,6 +91,7 @@ class ServerTask extends Model
         Audit::record('server.task_started', $task, array_filter([
             'server' => $server->getKey(),
             'site' => $site?->getKey(),
+            'app' => $app?->getKey(),
             'script' => $call->script->value,
         ], fn ($value) => $value !== null), $user);
 
@@ -215,6 +217,13 @@ class ServerTask extends Model
                 $this->arguments,
                 $this->backendServer()?->backend_cert ?? throw new \RuntimeException('The certificate of the backend is not known yet.'),
             ),
+            // The Compose file and variables of the app as they are now, on
+            // stdin only (E-222).
+            $this->script === ServerScript::AppDeploy => new ScriptCall(
+                $this->script,
+                $this->arguments,
+                $this->app?->deployInput() ?? throw new \RuntimeException('The app of this task no longer exists.'),
+            ),
             // All blocklists and exceptions as they are now (E-170).
             $this->script === ServerScript::ServerBlocklist => $this->server->blocklistCall(),
             default => new ScriptCall(
@@ -287,7 +296,16 @@ class ServerTask extends Model
         $database = $this->database;
         $server = $this->server;
 
+        $app = $this->app;
+
         return match (true) {
+            // Tasks of a Docker app lead back to it, to the list once it is gone (E-222).
+            $app !== null => ['url' => route('apps.show', $app), 'name' => $app->name],
+            // app-status without a name reads the whole server.
+            $this->script->forApps() && ($this->script !== ServerScript::AppStatus || in_array('--name', (array) $this->arguments, true)) => [
+                'url' => route('apps.index'),
+                'name' => __('tasks.back.apps'),
+            ],
             // Steps of a move lead back to it (E-203).
             $this->isMoveTask() && $site !== null => [
                 'url' => route('sites.move', $site),
@@ -410,6 +428,16 @@ class ServerTask extends Model
     public function site(): BelongsTo
     {
         return $this->belongsTo(Site::class);
+    }
+
+    /**
+     * The Docker app of the task (E-222).
+     *
+     * @return BelongsTo<DockerApp, $this>
+     */
+    public function app(): BelongsTo
+    {
+        return $this->belongsTo(DockerApp::class, 'app_id');
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatabaseController;
 use App\Http\Controllers\DatabaseToolController;
 use App\Http\Controllers\DatabaseTransferController;
+use App\Http\Controllers\DockerAppController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\JoinController;
 use App\Http\Controllers\LogController;
@@ -320,6 +321,22 @@ Route::middleware('auth')->group(function () {
             Route::post('/databases/{database}/password', [DatabaseController::class, 'changePassword'])->name('databases.password');
             Route::delete('/databases/{database}', [DatabaseController::class, 'destroy'])->name('databases.destroy');
             Route::delete('/sites/{site}', [SiteController::class, 'destroy'])->name('sites.destroy');
+        });
+
+        // Docker apps on application servers (E-222).
+        Route::get('/apps', [DockerAppController::class, 'index'])->name('apps.index');
+        Route::get('/apps/create', [DockerAppController::class, 'create'])->name('apps.create');
+        Route::get('/apps/{app}', [DockerAppController::class, 'show'])->name('apps.show');
+        Route::get('/apps/{app}/logs', [DockerAppController::class, 'logs'])->name('apps.logs');
+        Route::get('/apps/{app}/env', [DockerAppController::class, 'env'])->middleware('throttle:30,1')->name('apps.env');
+        Route::middleware('throttle:10,1')->group(function () {
+            Route::post('/apps', [DockerAppController::class, 'store'])->name('apps.store');
+            // Takes over a directory that is already on the server (E-226).
+            Route::post('/apps/adopt', [DockerAppController::class, 'adopt'])->name('apps.adopt');
+            Route::put('/apps/{app}/compose', [DockerAppController::class, 'update'])->name('apps.compose');
+            Route::put('/apps/{app}/env', [DockerAppController::class, 'updateEnv'])->name('apps.env.update');
+            Route::post('/apps/{app}/action', [DockerAppController::class, 'action'])->name('apps.action');
+            Route::delete('/apps/{app}', [DockerAppController::class, 'destroy'])->name('apps.destroy');
         });
 
         Route::get('/servers', [ServerController::class, 'index'])->name('servers.index');

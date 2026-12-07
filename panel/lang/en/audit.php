@@ -75,6 +75,18 @@ return [
             'deleted' => 'Customer deleted',
             'package_changed' => 'Package of a customer changed',
         ],
+        'app' => [
+            'created' => 'App added',
+            'directory_read' => 'Existing directory of an app read',
+            'compose_changed' => 'Compose file of an app changed',
+            'env_viewed' => 'Variables of an app shown',
+            'env_changed' => 'Variables of an app changed',
+            'start' => 'App started',
+            'stop' => 'App stopped',
+            'restart' => 'App restarted',
+            'deploy' => 'App set up again',
+            'removed' => 'App removed',
+        ],
         'package' => [
             'created' => 'Package created',
             'updated' => 'Package changed',

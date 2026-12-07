@@ -209,6 +209,7 @@ class RunServerTask implements ShouldQueue
         } else {
             $task->site?->taskFinished($task);
             $task->database?->taskFinished($task);
+            $task->app?->taskFinished($task);
         }
         if ($task->script === ServerScript::BackupSetup) {
             $task->server->backupSetupFinished($task);

@@ -1,0 +1,242 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ServerScript;
+use App\Enums\TaskStatus;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * A Docker app (E-222), called DockerApp so it is not mistaken for the
+ * application itself (App, $app): the Compose project owpanel-<name> in
+ * /srv/owpanel/apps/<name>/ on one application server (E-219). Only
+ * administrators see and change apps.
+ *
+ * @property string $id
+ * @property string $server_id
+ * @property string $name
+ * @property string $compose
+ * @property string|null $env
+ * @property string $status
+ * @property string|null $error
+ * @property list<array{service: string, state: string, health: string, image: string, exit_code: int, started_at: string|null}>|null $services
+ */
+class DockerApp extends Model
+{
+    use HasFactory, HasUlids;
+
+    protected $table = 'apps';
+
+    public const STATUS_DEPLOYING = 'deploying';
+
+    public const STATUS_RUNNING = 'running';
+
+    public const STATUS_STOPPED = 'stopped';
+
+    public const STATUS_FAILED = 'failed';
+
+    public const STATUS_REMOVING = 'removing';
+
+    /**
+     * Lowercase letters, digits and hyphens, 2 to 32 characters, as
+     * owp_valid_app_name in server/lib/app.sh.
+     */
+    public const NAME_PATTERN = '/^(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$/';
+
+    /** The panel keeps a pasted file up to this size; the script takes 256 KiB for both. */
+    public const MAX_COMPOSE_BYTES = 131072;
+
+    public const MAX_ENV_BYTES = 65536;
+
+    /**
+     * NAME=value lines, comments and empty lines, as app-deploy checks them.
+     */
+    public const ENV_LINE_PATTERN = '/^([A-Za-z_][A-Za-z0-9_]{0,127}=.*|\s*#.*|\s*)$/';
+
+    protected $hidden = ['env'];
+
+    protected function casts(): array
+    {
+        return [
+            // Secrets of the app (E-222), encrypted with APP_KEY.
+            'env' => 'encrypted',
+            'services' => 'array',
+            'checked_at' => 'datetime',
+            'backup_stop' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Server, $this>
+     */
+    public function server(): BelongsTo
+    {
+        return $this->belongsTo(Server::class);
+    }
+
+    /**
+     * @return HasMany<ServerTask, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(ServerTask::class, 'app_id');
+    }
+
+    /**
+     * Whether a task of the app is still open; actions wait until it ends.
+     */
+    public function busy(): bool
+    {
+        return $this->tasks()->whereIn('status', [TaskStatus::Pending->value, TaskStatus::Running->value])->exists();
+    }
+
+    /**
+     * What the server takes on stdin for app-deploy: the file and the
+     * variables as they are when the task runs.
+     */
+    public function deployInput(): string
+    {
+        return json_encode(['compose' => $this->compose, 'env' => (string) $this->env], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * How many variables the app has, without showing them.
+     */
+    public function variableCount(): int
+    {
+        return count(array_filter(preg_split('/\R/', (string) $this->env) ?: [], fn (string $line): bool => preg_match('/^[A-Za-z_][A-Za-z0-9_]*=/', $line) === 1));
+    }
+
+    /**
+     * Since when the app runs: the start of its longest running container,
+     * null while none runs.
+     */
+    public function runningSince(): ?Carbon
+    {
+        $starts = array_filter(array_map(
+            fn (array $service): ?string => $service['state'] === 'running' ? ($service['started_at'] ?? null) : null,
+            is_array($this->services) ? $this->services : [],
+        ));
+
+        return $starts === [] ? null : Carbon::parse(min($starts));
+    }
+
+    /**
+     * How long since $since, as hours, minutes and seconds, with days in
+     * front once it is longer: "03:04:05", "2 T 03:04:05".
+     */
+    public static function uptime(Carbon $since, ?Carbon $now = null): string
+    {
+        $seconds = max(0, (int) $since->diffInSeconds($now ?? now(), true));
+        $time = sprintf('%02d:%02d:%02d', intdiv($seconds % 86400, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
+        $days = intdiv($seconds, 86400);
+
+        return $days > 0 ? __('apps.uptime_days', ['days' => $days, 'time' => $time]) : $time;
+    }
+
+    /**
+     * Running containers out of all, e.g. [1, 2].
+     *
+     * @return array{0: int, 1: int}
+     */
+    public function runningCount(): array
+    {
+        $services = is_array($this->services) ? $this->services : [];
+
+        return [count(array_filter($services, fn (array $service): bool => $service['state'] === 'running')), count($services)];
+    }
+
+    /**
+     * Follows the outcome of its scripts.
+     */
+    public function taskFinished(ServerTask $task): void
+    {
+        $succeeded = $task->status === TaskStatus::Succeeded;
+        $result = is_array($task->result) ? $task->result : [];
+
+        if ($task->script === ServerScript::AppControl && in_array('remove', (array) $task->arguments, true)) {
+            if ($succeeded) {
+                $this->delete();
+            } else {
+                $this->forceFill(['status' => self::STATUS_FAILED, 'error' => $task->error])->save();
+            }
+
+            return;
+        }
+
+        if (! in_array($task->script, [ServerScript::AppDeploy, ServerScript::AppControl, ServerScript::AppStatus], true)) {
+            return;
+        }
+        if ($task->script === ServerScript::AppStatus) {
+            $result = ['services' => $result['apps'][0]['services'] ?? null];
+        }
+        $services = self::parseServices($result['services'] ?? null);
+
+        $this->forceFill([
+            'services' => $services ?? $this->services,
+            'checked_at' => $services !== null ? now() : $this->checked_at,
+            'status' => match (true) {
+                ! $succeeded && $task->script !== ServerScript::AppStatus => self::STATUS_FAILED,
+                $services !== null => self::statusOf($services),
+                default => $this->status,
+            },
+            'error' => $succeeded ? null : $task->error,
+        ])->save();
+    }
+
+    /**
+     * The state of the app from its services: running while one runs,
+     * stopped once none does.
+     *
+     * @param  list<array{service: string, state: string, health: string, image: string, exit_code: int, started_at: string|null}>  $services
+     */
+    public static function statusOf(array $services): string
+    {
+        foreach ($services as $service) {
+            if ($service['state'] === 'running') {
+                return self::STATUS_RUNNING;
+            }
+        }
+
+        return self::STATUS_STOPPED;
+    }
+
+    /**
+     * The services as a script reports them, checked; null if unusable.
+     *
+     * @return list<array{service: string, state: string, health: string, image: string, exit_code: int, started_at: string|null}>|null
+     */
+    public static function parseServices(mixed $value): ?array
+    {
+        if (! is_array($value) || ! array_is_list($value) || count($value) > 100) {
+            return null;
+        }
+        $services = [];
+        foreach ($value as $service) {
+            if (! is_array($service)) {
+                return null;
+            }
+            $text = fn (string $key, int $max): string => is_string($service[$key] ?? null) && mb_strlen($service[$key]) <= $max && ! preg_match('/[\x00-\x1f\x7f]/', $service[$key]) ? $service[$key] : '';
+            $name = $text('service', 64);
+            if ($name === '') {
+                return null;
+            }
+            $services[] = [
+                'service' => $name,
+                'state' => $text('state', 32),
+                'health' => $text('health', 32),
+                'image' => $text('image', 255),
+                'exit_code' => is_int($service['exit_code'] ?? null) ? $service['exit_code'] : 0,
+                // Since when it runs, in UTC (E-223).
+                'started_at' => is_string($service['started_at'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $service['started_at']) ? $service['started_at'] : null,
+            ];
+        }
+
+        return $services;
+    }
+}

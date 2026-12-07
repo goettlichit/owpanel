@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
+use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\Site;
@@ -59,6 +60,12 @@ class TaskWatcher extends Component
         if ($this->type === 'server' && auth()->user()?->isAdmin() && ! Server::whereKey($this->subject)->exists()) {
             session()->flash('status', __('servers.remove.done', ['name' => (string) $this->serverName]));
             $this->redirectRoute('servers.index');
+
+            return;
+        }
+        // Removing an app deletes it at the end (E-222).
+        if ($this->type === 'app' && auth()->user()?->isAdmin() && ! DockerApp::whereKey($this->subject)->exists()) {
+            $this->redirectRoute('apps.index');
 
             return;
         }
@@ -119,6 +126,7 @@ class TaskWatcher extends Component
 
         return match ($this->type) {
             'site' => $query->where('site_id', $this->subject),
+            'app' => $query->where('app_id', $this->subject),
             'server' => $query->where('server_id', $this->subject),
             default => $query->where('user_id', auth()->id()),
         };
@@ -129,6 +137,7 @@ class TaskWatcher extends Component
         match ($this->type) {
             'site' => Gate::authorize('view', Site::findOrFail($this->subject)),
             'server' => abort_unless(auth()->user()?->isAdmin() && Server::whereKey($this->subject)->exists(), 403),
+            'app' => abort_unless(auth()->user()?->isAdmin() && DockerApp::whereKey($this->subject)->exists(), 403),
             'user' => abort_unless(auth()->check(), 403),
             default => abort(403),
         };

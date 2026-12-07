@@ -2,8 +2,10 @@
     The end of a log as a card (E-086, E-087). Expects $log, $lines,
     $answer (null when there is nothing to read yet, ['error' => …] or
     lines with size and modified) and $url (callable: log, lines => URL).
+    Optional $title, $empty and $hint replace the texts of the kind of log,
+    e.g. for the services of a Docker app (E-223).
 --}}
-<x-card :title="__('logs.kinds.'.$log)" :flush="true">
+<x-card :title="$title ?? __('logs.kinds.'.$log)" :flush="true">
     <x-slot:actions>
         <div class="d-flex flex-wrap align-items-center gap-2">
             @if (is_array($answer) && ! isset($answer['error']) && ($answer['size'] ?? null) !== null)
@@ -42,13 +44,13 @@
             </div>
         </div>
     @elseif ($answer['lines'] === [])
-        <div class="card-body text-secondary">{{ __('logs.empty.'.$log) }}</div>
+        <div class="card-body text-secondary">{{ $empty ?? __('logs.empty.'.$log) }}</div>
     @else
-        <div class="ow-log" data-ow-scroll-end tabindex="0" aria-label="{{ __('logs.kinds.'.$log) }}">
+        <div class="ow-log" data-ow-scroll-end tabindex="0" aria-label="{{ $title ?? __('logs.kinds.'.$log) }}">
             <pre>{{ implode("\n", $answer['lines']) }}</pre>
         </div>
     @endif
     <x-slot:footer>
-        <span class="text-secondary small">{{ __('logs.hints.'.$log) }}</span>
+        <span class="text-secondary small">{{ $hint ?? __('logs.hints.'.$log) }}</span>
     </x-slot:footer>
 </x-card>

@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Shows the end of the logs of a Docker app for the panel (E-223). Only
+# reads; Docker keeps the logs with a size limit (daemon.json, E-221).
+#
+#   app-logs --name <name> [--service <service>] [--lines 200]
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+usage() {
+  owp_die "invalid_arguments" "usage: app-logs --name <name> [--service <service>] [--lines <1-1000>]"
+}
+
+main() {
+  local name="" service="" count=200
+  local -a services=()
+  owp_init "app-logs"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name | --service | --lines)
+        [[ $# -ge 2 ]] || usage
+        case "$1" in
+          --name) name="$2" ;;
+          --service) service="$2" ;;
+          --lines) count="$2" ;;
+        esac
+        shift 2
+        ;;
+      *) usage ;;
+    esac
+  done
+  owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
+  [[ -z "$service" || "$service" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$ ]] || owp_die "invalid_arguments" "invalid service"
+  if [[ ! "$count" =~ ^[1-9][0-9]{0,3}$ ]] || ((count > 1000)); then
+    usage
+  fi
+  owp_require_application
+  owp_require_root
+  [[ -f "$(owp_app_dir "$name")/compose.resolved.json" ]] || owp_die "app_not_found" "app ${name} is not installed"
+  [[ -z "$service" ]] || services=("$service")
+
+  owp_result_ok "$(printf '"name":"%s","lines":%s' "$name" "$(
+    owp_app_compose "$name" logs --no-color --timestamps --tail "$count" "${services[@]}" 2>/dev/null \
+      | tail -n "$count" \
+      | LC_ALL=C awk '{ sub(/\r$/, ""); if (length($0) > 4096) $0 = substr($0, 1, 4096) " …"; print }' \
+      | "$OWP_JQ" -Rnc '[inputs]'
+  )")"
+}
+
+main "$@"

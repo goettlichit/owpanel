@@ -1,0 +1,28 @@
+{
+  "name": "owpanel-bad",
+  "services": {
+    "a": {
+      "image": "x",
+      "privileged": true,
+      "cap_add": ["SYS_ADMIN"],
+      "devices": [{"source": "/dev/kvm", "target": "/dev/kvm", "permissions": "rwm"}],
+      "network_mode": "host",
+      "pid": "host",
+      "ipc": "container:other",
+      "userns_mode": "host",
+      "security_opt": ["seccomp:unconfined"],
+      "sysctls": {"net.ipv4.ip_forward": "1"},
+      "ports": [{"mode": "ingress", "host_ip": "0.0.0.0", "target": 80, "published": "8080", "protocol": "tcp"}],
+      "volumes": [
+        {"type": "bind", "source": "/var/run/docker.sock", "target": "/var/run/docker.sock"},
+        {"type": "bind", "source": "/srv/owpanel/apps/bad/compose.yaml", "target": "/c"},
+        {"type": "bind", "source": "/srv/owpanel/apps/bad/data-other", "target": "/d"},
+        {"type": "volume", "source": "db", "target": "/var/lib/db"}
+      ]
+    },
+    "b": {"build": {"context": "/root"}, "container_name": "fixed", "volumes_from": ["c"]}
+  },
+  "volumes": {"db": {"name": "owpanel-bad_db"}},
+  "networks": {"default": {"name": "owpanel-bad_default"}, "outside": {"name": "outside", "external": true}, "lan": {"name": "lan", "driver": "macvlan"}},
+  "secrets": {"ssh": {"name": "ssh", "file": "/root/.ssh/id_ed25519"}}
+}
