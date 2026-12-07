@@ -8,6 +8,8 @@
 #                [--previous-domain old.example.de] [--suspended]
 #                [--body <MB>] [--timeout <s>] [--ipv6 <address>]
 #   gateway-site --user ow10042 --remove
+#
+# For a domain of a Docker app (E-227) --user is its key owa<port>.
 #   gateway-site --backend-id <id> --remove-backend
 set -euo pipefail
 
@@ -294,7 +296,8 @@ main() {
     return 0
   fi
   [[ -n "$user" ]] || usage
-  owp_valid_site_user "$user" || owp_die "invalid_user" "user must be ow10000 to ow59999"
+  # A website, or a domain of a Docker app (E-227).
+  owp_valid_site_user "$user" || owp_valid_app_key "$user" || owp_die "invalid_user" "user must be ow10000 to ow59999 or owa20000 to owa29999"
   ! owp_reserved_site_user "$user" || owp_die "reserved_user" "${user} is reserved for the panel"
   if [[ "$remove" -eq 1 ]]; then
     [[ -z "$domain$previous$address$BACKEND_ID$IPV6" && "$want_tls$www$SUSPENDED$cert_stdin" == 0000 ]] \

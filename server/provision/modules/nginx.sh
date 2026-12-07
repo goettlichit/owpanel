@@ -53,6 +53,10 @@ provision_nginx() {
 
   install -d -o root -g root -m 0755 /etc/nginx/owpanel /etc/nginx/owpanel-sites
   local file
+  # Before gateway-proxy.conf, which uses its variable (E-227).
+  owp_apply_config "${TEMPLATES}/nginx/owpanel-websocket.conf" \
+    /etc/nginx/conf.d/owpanel-websocket.conf 0644 nginx reload -- nginx -t \
+    || owp_die "nginx_config_invalid" "nginx rejected owpanel-websocket.conf"
   provision_backend
   for file in fastcgi-php headers gateway-headers gateway-proxy backend-tls backend-headers \
     fastcgi-backend-params fastcgi-backend; do

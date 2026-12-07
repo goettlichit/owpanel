@@ -34,7 +34,7 @@ setup() {
   [ "$status" -eq 0 ]
   local expected
   for expected in "a: privileged" "a: cap_add" "a: devices" "a: network_mode host" "a: pid host" \
-    "a: ipc container:other" "a: userns_mode host" "a: security_opt" "a: sysctls" "a: ports" \
+    "a: ipc container:other" "a: userns_mode host" "a: security_opt" "a: sysctls" "a: port 0.0.0.0:8080->80" \
     "a: bind mount /var/run/docker.sock" "a: bind mount /srv/owpanel/apps/bad/compose.yaml" \
     "a: bind mount /srv/owpanel/apps/bad/data-other" "a: volume volume" \
     "b: build" "b: no image" "b: container_name" "b: volumes_from" \
@@ -142,4 +142,48 @@ read_copy() {
   [ "${lines[-1]}" = '{"ok":true,"script":"app-read","name":"nothing","exists":false}' ]
   run bash "${BATS_TEST_TMPDIR}/app-read" --name ../etc
   [ "${lines[-1]}" = '{"ok":false,"script":"app-read","error":"invalid_name"}' ]
+}
+
+@test "only the ports of the domains are allowed, on 127.0.0.1" {
+  local ports="${BATS_TEST_TMPDIR}/ports.json" resolved="${BATS_TEST_TMPDIR}/r.json"
+  printf '[{"service":"web","port":80,"host_port":20001}]' >"$ports"
+  cat >"$resolved" <<'JSON'
+{"services":{
+  "web":{"image":"nginx","ports":[{"mode":"ingress","host_ip":"127.0.0.1","target":80,"published":"20001","protocol":"tcp"}]},
+  "db":{"image":"postgres","ports":[{"mode":"ingress","host_ip":"127.0.0.1","target":5432,"published":"20002","protocol":"tcp"}]},
+  "dns":{"image":"x","ports":[{"mode":"ingress","host_ip":"127.0.0.1","target":80,"published":"20001","protocol":"udp"}]},
+  "pub":{"image":"x","ports":[{"mode":"ingress","host_ip":"0.0.0.0","target":80,"published":"20001","protocol":"tcp"}]}}}
+JSON
+  run owp_app_violations "$resolved" /srv/owpanel/apps/x/data /srv/owpanel/apps/x "$ports"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"web:"* ]]
+  [[ "$output" == *"db: port 127.0.0.1:20002->5432"* ]]
+  [[ "$output" == *"dns: port 127.0.0.1:20001->80"* ]]
+  [[ "$output" == *"pub: port 0.0.0.0:20001->80"* ]]
+  # Without domains no port at all.
+  run owp_app_violations "$resolved" /srv/owpanel/apps/x/data /srv/owpanel/apps/x
+  [[ "$output" == *"web: port 127.0.0.1:20001->80"* ]]
+}
+
+@test "the gateway takes the keys of app domains besides website users" {
+  # shellcheck source=server/lib/site.sh
+  source "${ROOT}/server/lib/site.sh"
+  owp_valid_app_key owa20001
+  owp_valid_app_key owa29999
+  local key
+  for key in owa19999 owa30000 ow20001 owa2000; do
+    ! owp_valid_app_key "$key" || { echo "accepted: $key"; return 1; }
+  done
+}
+
+@test "the gateway lets WebSockets through and keeps the connection for other requests" {
+  # shellcheck disable=SC2016  # nginx variables, not shell
+  grep -qF 'proxy_set_header Connection $owpanel_connection;' "${ROOT}/server/templates/nginx/gateway-proxy.conf"
+  # shellcheck disable=SC2016
+  grep -qF 'proxy_set_header Upgrade $http_upgrade;' "${ROOT}/server/templates/nginx/gateway-proxy.conf"
+  # shellcheck disable=SC2016
+  grep -qF 'map $http_upgrade $owpanel_connection' "${ROOT}/server/templates/nginx/owpanel-websocket.conf"
+  # The map comes before the file that uses it.
+  [ "$(grep -n 'conf.d/owpanel-websocket.conf' "${ROOT}/server/provision/modules/nginx.sh" | head -1 | cut -d: -f1)" -lt \
+    "$(grep -n 'for file in fastcgi-php headers gateway-headers gateway-proxy' "${ROOT}/server/provision/modules/nginx.sh" | cut -d: -f1)" ]
 }

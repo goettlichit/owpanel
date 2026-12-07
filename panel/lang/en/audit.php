@@ -85,6 +85,10 @@ return [
             'stop' => 'App stopped',
             'restart' => 'App restarted',
             'deploy' => 'App set up again',
+            'domain_added' => 'Domain of an app added',
+            'domain_connected' => 'Domain of an app set up again',
+            'domain_removed' => 'Domain of an app removed',
+            'dns_set' => 'DNS records of an app domain set',
             'removed' => 'App removed',
         ],
         'package' => [

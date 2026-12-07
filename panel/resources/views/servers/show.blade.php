@@ -63,7 +63,9 @@
                         <dt class="col-sm-5">{{ __('servers.system.docker') }}</dt>
                         <dd class="col-sm-7">
                             @if (is_array($server->docker))
-                                {{ __('servers.system.docker_state', ['version' => $server->docker['version'], 'running' => $server->docker['running'], 'containers' => $server->docker['containers']]) }}
+                                {{-- The count green when all run, orange when some, red when none. --}}
+                                {{ __('servers.system.docker_version', ['version' => $server->docker['version']]) }},
+                                <span class="{{ \App\Models\DockerApp::runningClass($server->docker['running'], $server->docker['containers']) }}">{{ __('servers.system.docker_running', ['running' => $server->docker['running'], 'containers' => $server->docker['containers']]) }}</span>
                             @else
                                 –
                             @endif

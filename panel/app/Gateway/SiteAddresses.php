@@ -2,11 +2,14 @@
 
 namespace App\Gateway;
 
+use App\Apps\AppDomains;
 use App\Enums\ServerScript;
 use App\Enums\SiteStatus;
 use App\Enums\TaskStatus;
 use App\Hetzner\HetznerCloud;
+use App\Jobs\RetargetAppDomainDns;
 use App\Jobs\RetargetSiteDns;
+use App\Models\AppDomain;
 use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\Setting;
@@ -88,6 +91,27 @@ final class SiteAddresses
     }
 
     /**
+     * The own address of a domain of a Docker app (E-227), or null.
+     */
+    public static function appAddress(AppDomain $domain): ?string
+    {
+        $active = self::active();
+
+        return $active !== null && $active === self::wanted() ? self::appAddressIn($active, $domain->host_port) : null;
+    }
+
+    /**
+     * Port 20001 in 2001:db8:1:2 is 2001:db8:1:2::a2:1: "a" before the
+     * first digit keeps app domains apart from websites (::3:8217).
+     */
+    public static function appAddressIn(string $prefix, int $port): string
+    {
+        $number = (string) $port;
+
+        return (string) inet_ntop((string) inet_pton($prefix.':0:0:a'.$number[0].':'.substr($number, 1)));
+    }
+
+    /**
      * ow38217 in 2001:db8:1:2 is 2001:db8:1:2::3:8217.
      */
     public static function addressIn(string $prefix, string $user): string
@@ -157,7 +181,7 @@ final class SiteAddresses
         $from = fn (Site $site) => self::addressIn((string) $active, $site->system_user);
         Setting::put(Setting::SITE_IPV6_ACTIVE, null);
         Audit::record('system.site_ipv6_changed', null, ['before' => $active, 'after' => null], $user);
-        self::refresh($user, $from);
+        self::refresh($user, $from, $active);
 
         return ServerTask::start($panel, ScriptCall::gatewayIpv6(null), $user);
     }
@@ -178,7 +202,7 @@ final class SiteAddresses
         $before = self::active();
         Setting::put(Setting::SITE_IPV6_ACTIVE, $prefix);
         Audit::record('system.site_ipv6_changed', null, ['before' => $before, 'after' => $prefix], $task->user);
-        self::refresh($task->user, fn (Site $site) => $before !== null ? self::addressIn($before, $site->system_user) : Ingress::ipv6());
+        self::refresh($task->user, fn (Site $site) => $before !== null ? self::addressIn($before, $site->system_user) : Ingress::ipv6(), $before);
     }
 
     /**
@@ -187,8 +211,9 @@ final class SiteAddresses
      * their gateway: the move writes it with the address itself.
      *
      * @param  callable(Site): ?string  $from  the address the AAAA records pointed to
+     * @param  string|null  $before  the prefix before, for the domains of Docker apps
      */
-    private static function refresh(?User $user, callable $from): void
+    private static function refresh(?User $user, callable $from, ?string $before): void
     {
         $dns = HetznerCloud::dnsConfigured();
         Site::where('status', SiteStatus::Active->value)->whereNull('move_target_id')->with('server')->orderBy('domain')
@@ -197,6 +222,15 @@ final class SiteAddresses
                 $old = $from($site);
                 if ($dns && $old !== null) {
                     RetargetSiteDns::dispatch($site->getKey(), $old, $user?->getKey());
+                }
+            });
+        // Domains of Docker apps the same way (E-227).
+        AppDomain::where('status', AppDomain::STATUS_ACTIVE)->with('app.server')->orderBy('domain')
+            ->each(function (AppDomain $domain) use ($user, $before, $dns) {
+                app(AppDomains::class)->gatewayOnly($domain, $user);
+                $old = $before !== null ? self::appAddressIn($before, $domain->host_port) : Ingress::ipv6();
+                if ($dns && $old !== null) {
+                    RetargetAppDomainDns::dispatch($domain->getKey(), $old);
                 }
             });
     }

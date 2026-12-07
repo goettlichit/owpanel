@@ -65,6 +65,7 @@ enum ServerScript: string
     case AppStatus = 'app-status';
     case AppLogs = 'app-logs';
     case AppRead = 'app-read';
+    case AppBackend = 'app-backend';
 
     public const DIRECTORY = '/opt/owpanel/bin';
 
@@ -126,7 +127,7 @@ enum ServerScript: string
             self::ServerStatus, self::ServerUpdates, self::ServerUpgrade, self::ServerReboot, self::ServerLogs, self::ServerTimezone,
             self::ServerProvision, self::FirewallRules, self::FirewallConfirm, self::ServerFail2ban, self::ServerBlocklist, self::ServerSsh,
             self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::BackupSetup,
-            self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead,
+            self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend,
         ], true);
     }
 
@@ -136,7 +137,7 @@ enum ServerScript: string
      */
     public function forApps(): bool
     {
-        return in_array($this, [self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead], true);
+        return in_array($this, [self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend], true);
     }
 
     /**
@@ -183,6 +184,7 @@ enum ServerScript: string
             // Pulls the images of an app (E-222); stopping waits 30 s per container.
             self::AppDeploy => 1800,
             self::AppControl => 600,
+            self::AppBackend => 180,
             self::AppStatus, self::AppLogs, self::AppRead => 30,
             // Returns at once, the reboot follows 15 seconds later.
             self::ServerReboot, self::ServerSsh => 60,

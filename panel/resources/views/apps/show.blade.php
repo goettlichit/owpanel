@@ -31,6 +31,14 @@
                     <dd class="col-sm-7">@include('apps._status')</dd>
                     <dt class="col-sm-5">{{ __('apps.show.server') }}</dt>
                     <dd class="col-sm-7"><a href="{{ route('servers.show', $dockerApp->server) }}">{{ $dockerApp->server->display_name }}</a></dd>
+                    <dt class="col-sm-5">{{ __('apps.domains.title') }}</dt>
+                    <dd class="col-sm-7">
+                        @forelse ($dockerApp->domains as $domain)
+                            <div><a href="{{ $domain->status === App\Models\AppDomain::STATUS_ACTIVE ? $domain->url() : route('apps.domains', $dockerApp) }}" @if ($domain->status === App\Models\AppDomain::STATUS_ACTIVE) target="_blank" rel="noopener" @endif>{{ $domain->domain }}</a></div>
+                        @empty
+                            <a href="{{ route('apps.domains', $dockerApp) }}">{{ __('apps.domains.add') }}</a>
+                        @endforelse
+                    </dd>
                     <dt class="col-sm-5">{{ __('apps.show.directory') }}</dt>
                     <dd class="col-sm-7"><code>/srv/owpanel/apps/{{ $dockerApp->name }}/</code></dd>
                     <dt class="col-sm-5">{{ __('apps.show.checked') }}</dt>

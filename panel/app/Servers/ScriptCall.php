@@ -422,7 +422,7 @@ final readonly class ScriptCall
             || ($previousDomain !== null && (! Domain::isValid($previousDomain) || $previousDomain === $domain))) {
             throw new InvalidArgumentException('Invalid domain.');
         }
-        self::assertSiteUser($user);
+        self::assertGatewayKey($user);
         self::assertIpv4($backendAddress);
         if (preg_match('/^[0-9a-z]{1,40}$/', $backendId) !== 1 || $body < 1 || $body > 9999 || $timeout < 1 || $timeout > 9999) {
             throw new InvalidArgumentException('Invalid gateway argument.');
@@ -455,7 +455,7 @@ final readonly class ScriptCall
      */
     public static function gatewayRemove(string $user): self
     {
-        self::assertSiteUser($user);
+        self::assertGatewayKey($user);
 
         return new self(ServerScript::GatewaySite, ['--user', $user, '--remove']);
     }
@@ -949,6 +949,49 @@ final readonly class ScriptCall
         self::assertAppName($name);
 
         return new self(ServerScript::AppRead, ['--name', $name]);
+    }
+
+    /**
+     * The backend of an app domain on its application server
+     * (server/bin/app-backend, E-227).
+     */
+    public static function appBackend(string $key, string $domain, int $port, string $listen, string $gateway, int $body, int $timeout): self
+    {
+        self::assertAppKey($key);
+        self::assertIpv4($listen);
+        self::assertIpv4($gateway);
+        if (! Domain::isValid($domain) || $key !== 'owa'.$port || $body < 1 || $body > 9999 || $timeout < 1 || $timeout > 86400) {
+            throw new InvalidArgumentException('Invalid app backend argument.');
+        }
+
+        return new self(ServerScript::AppBackend, [
+            '--key', $key, '--domain', $domain, '--port', (string) $port,
+            '--listen', $listen, '--gateway', $gateway, '--body', (string) $body, '--timeout', (string) $timeout,
+        ]);
+    }
+
+    public static function appBackendRemove(string $key): self
+    {
+        self::assertAppKey($key);
+
+        return new self(ServerScript::AppBackend, ['--key', $key, '--remove']);
+    }
+
+    /**
+     * A website user, or the key of an app domain (E-227).
+     */
+    private static function assertGatewayKey(string $key): void
+    {
+        if (preg_match('/^owa2[0-9]{4}$/', $key) !== 1) {
+            self::assertSiteUser($key);
+        }
+    }
+
+    private static function assertAppKey(string $key): void
+    {
+        if (preg_match('/^owa2[0-9]{4}$/', $key) !== 1) {
+            throw new InvalidArgumentException('Invalid app domain key.');
+        }
     }
 
     private static function assertAppName(string $name): void

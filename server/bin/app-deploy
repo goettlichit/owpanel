@@ -2,7 +2,10 @@
 # Installs or changes a Docker app on an application server and starts it
 # (E-222, E-225). Repeatable: the same input gives the same app.
 #
-#   app-deploy --name <name>      reads {"compose":"…","env":"…"} on stdin
+#   app-deploy --name <name>      reads {"compose":"…","env":"…","ports":[…]} on stdin
+#
+# ports (E-227): [{"service":"web","port":80,"host_port":20001}], the
+# domains of the app; published on 127.0.0.1 only, through compose.owpanel.json.
 #
 # Compose file and variables (owpanel.env) come from the panel on stdin only.
 # Docker Compose reads them first as nobody with a clean environment, so
@@ -17,7 +20,7 @@ source /opt/owpanel/lib/common.sh
 source /opt/owpanel/lib/app.sh
 
 readonly MAX_INPUT_BYTES=262144
-readonly FILES=(compose.yaml owpanel.env compose.resolved.json)
+readonly FILES=(compose.yaml owpanel.env compose.owpanel.json compose.resolved.json)
 
 usage() {
   owp_die "invalid_arguments" "usage: app-deploy --name <name> (input on stdin)"
@@ -33,6 +36,18 @@ read_input() {
   "$OWP_JQ" -j '.compose' "$input" >"${dir}/compose.yaml"
   "$OWP_JQ" -j '.env' "$input" >"${dir}/owpanel.env"
   printf '\n' >>"${dir}/owpanel.env"
+  # The ports of the domains, checked, as an extra Compose file.
+  "$OWP_JQ" -e '(.ports // []) | type == "array" and length <= 50 and all(.[];
+      type == "object" and (.service | type == "string" and test("^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$"))
+      and (.port | type == "number" and . == floor and . >= 1 and . <= 65535)
+      and (.host_port | type == "number" and . == floor and . >= 20000 and . <= 29999))
+      and ([.[].host_port] | length == (unique | length))' "$input" >/dev/null 2>&1 \
+    || owp_die "invalid_input" "invalid ports"
+  "$OWP_JQ" -c '(.ports // []) | map({service, port, host_port})' "$input" >"${dir}/ports.json"
+  # shellcheck disable=SC2016  # a jq program, not shell
+  "$OWP_JQ" '{services: (reduce .[] as $p ({}; .[$p.service].ports += [{
+      target: $p.port, published: ($p.host_port | tostring), host_ip: "127.0.0.1", protocol: "tcp"}]))}' \
+    "${dir}/ports.json" >"${dir}/compose.owpanel.json"
   # Only NAME=value lines, comments and empty lines.
   if grep -vqE '^([A-Za-z_][A-Za-z0-9_]{0,127}=.*|[[:space:]]*#.*|[[:space:]]*)$' "${dir}/owpanel.env"; then
     owp_die "invalid_env" "every variable is one line NAME=value"
@@ -45,10 +60,13 @@ read_input() {
 # Usage: resolve <stage> <name> <output>
 resolve() {
   local stage="$1" name="$2" output="$3"
+  local -a files=(--file "${stage}/compose.yaml")
+  # Without domains there is nothing to publish.
+  [[ "$("$OWP_JQ" 'length' "${stage}/ports.json")" -eq 0 ]] || files+=(--file "${stage}/compose.owpanel.json")
   chown -R "$OWP_COMPOSE_READER" "$stage"
   if ! runuser -u "$OWP_COMPOSE_READER" -- env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/nonexistent DOCKER_CONFIG=/nonexistent \
     "$OWP_DOCKER" compose --project-name "$(owp_app_project "$name")" --project-directory "$(owp_app_dir "$name")" \
-    --file "${stage}/compose.yaml" --env-file "${stage}/owpanel.env" \
+    "${files[@]}" --env-file "${stage}/owpanel.env" \
     config --format json >"${stage}/resolved.json" 2>"${stage}/resolve.err"; then
     # Docker's own message, without the paths of the stage.
     sed -e "s#${stage}/##g" "${stage}/resolve.err" | head -n 20 >&2
@@ -105,9 +123,9 @@ main() {
   read_input "${OWP_TMPDIR}/input.json" "$stage"
   rm -f -- "${OWP_TMPDIR}/input.json"
   resolve "$stage" "$name" "${OWP_TMPDIR}/compose.resolved.json"
-  cp "${stage}/compose.yaml" "${stage}/owpanel.env" "$OWP_TMPDIR/"
+  cp "${stage}/compose.yaml" "${stage}/owpanel.env" "${stage}/compose.owpanel.json" "${stage}/ports.json" "$OWP_TMPDIR/"
 
-  violations="$(owp_app_violations "${OWP_TMPDIR}/compose.resolved.json" "$data" "$dir")" \
+  violations="$(owp_app_violations "${OWP_TMPDIR}/compose.resolved.json" "$data" "$dir" "${OWP_TMPDIR}/ports.json")" \
     || owp_die "compose_invalid" "the resolved file could not be checked"
   if [[ -n "$violations" ]]; then
     printf 'not allowed: %s\n' "$violations" >&2
