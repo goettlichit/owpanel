@@ -39,6 +39,9 @@ class DockerApp extends Model
 
     public const STATUS_STOPPED = 'stopped';
 
+    /** A service name as app-control accepts it (E-229). */
+    public const SERVICE_PATTERN = '/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/';
+
     public const STATUS_FAILED = 'failed';
 
     public const STATUS_REMOVING = 'removing';
@@ -156,17 +159,12 @@ class DockerApp extends Model
     }
 
     /**
-     * The text colour for "x of y running": green when all run, orange when
-     * some, red when none; grey without containers.
+     * The colour of "x of y containers running": green only when all run,
+     * otherwise the normal text colour.
      */
     public static function runningClass(int $running, int $total): string
     {
-        return match (true) {
-            $total === 0 => 'text-secondary',
-            $running >= $total => 'text-success',
-            $running > 0 => 'text-warning',
-            default => 'text-danger',
-        };
+        return $total > 0 && $running >= $total ? 'text-success' : '';
     }
 
     /**

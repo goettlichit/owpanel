@@ -906,14 +906,22 @@ final readonly class ScriptCall
     /**
      * Starts, stops, restarts or removes a Docker app (server/bin/app-control).
      */
-    public static function appControl(string $name, string $action, bool $keepData = false): self
+    public static function appControl(string $name, string $action, bool $keepData = false, ?string $service = null): self
     {
         self::assertAppName($name);
         if (! in_array($action, ['start', 'stop', 'restart', 'remove'], true) || ($keepData && $action !== 'remove')) {
             throw new InvalidArgumentException('Invalid app action.');
         }
+        // One service of the app (E-229).
+        if ($service !== null && ($action === 'remove' || ! preg_match(DockerApp::SERVICE_PATTERN, $service))) {
+            throw new InvalidArgumentException('Invalid service.');
+        }
 
-        return new self(ServerScript::AppControl, ['--name', $name, '--action', $action, ...($keepData ? ['--keep-data'] : [])]);
+        return new self(ServerScript::AppControl, [
+            '--name', $name, '--action', $action,
+            ...($keepData ? ['--keep-data'] : []),
+            ...($service !== null ? ['--service', $service] : []),
+        ]);
     }
 
     /**

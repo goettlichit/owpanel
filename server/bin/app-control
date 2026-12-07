@@ -2,8 +2,12 @@
 # Starts, stops, restarts or removes an installed Docker app (E-222, E-223).
 # Repeatable.
 #
-#   app-control --name <name> --action start|stop|restart
+#   app-control --name <name> --action start|stop|restart [--service <service>]
 #   app-control --name <name> --action remove [--keep-data]
+#
+# With --service only that service of the app is started, stopped or
+# restarted (E-229); it must be one of the app's services. Starting a
+# single service does not start the services it depends on.
 #
 # remove takes the containers, networks and anonymous volumes down and
 # deletes the app's directory; with --keep-data the directory stays, so the
@@ -17,17 +21,21 @@ source /opt/owpanel/lib/common.sh
 source /opt/owpanel/lib/app.sh
 
 usage() {
-  owp_die "invalid_arguments" "usage: app-control --name <name> --action start|stop|restart|remove [--keep-data]"
+  owp_die "invalid_arguments" "usage: app-control --name <name> --action start|stop|restart [--service <service>] | remove [--keep-data]"
 }
 
 main() {
-  local name="" action="" keep=0 dir
+  local name="" action="" service="" keep=0 dir
   owp_init "app-control"
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --name | --action)
+      --name | --action | --service)
         [[ $# -ge 2 ]] || usage
-        if [[ "$1" == --name ]]; then name="$2"; else action="$2"; fi
+        case "$1" in
+          --name) name="$2" ;;
+          --action) action="$2" ;;
+          *) service="$2"; [[ -n "$service" ]] || usage ;;
+        esac
         shift 2
         ;;
       --keep-data) keep=1; shift ;;
@@ -37,6 +45,10 @@ main() {
   owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
   [[ "$action" =~ ^(start|stop|restart|remove)$ ]] || usage
   [[ "$keep" -eq 0 || "$action" == remove ]] || usage
+  if [[ -n "$service" ]]; then
+    [[ "$action" != remove ]] || usage
+    [[ "$service" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$ ]] || owp_die "invalid_service" "invalid service name"
+  fi
   owp_require_application
   owp_require_root
   owp_check_os
@@ -58,6 +70,19 @@ main() {
   fi
 
   [[ -f "${dir}/compose.resolved.json" ]] || owp_die "app_not_found" "app ${name} is not installed"
+  if [[ -n "$service" ]]; then
+    # shellcheck disable=SC2016 # jq variable
+    "$OWP_JQ" -e --arg s "$service" '.services // {} | has($s)' "${dir}/compose.resolved.json" >/dev/null 2>&1 \
+      || owp_die "service_not_found" "app ${name} has no service ${service}"
+    case "$action" in
+      start) owp_app_compose "$name" up --detach --no-deps --quiet-pull "$service" || owp_die "app_start_failed" "the service did not start" ;;
+      stop) owp_app_compose "$name" stop --timeout 30 "$service" || owp_die "app_stop_failed" "the service did not stop" ;;
+      restart) owp_app_compose "$name" restart --timeout 30 "$service" || owp_die "app_start_failed" "the service did not restart" ;;
+    esac
+    owp_log "${action} ${service} of ${name}"
+    owp_result_ok "\"name\":\"${name}\",\"service\":\"${service}\",\"services\":$(owp_app_services_json "$name")"
+    return 0
+  fi
   case "$action" in
     start) owp_app_compose "$name" up --detach --remove-orphans --quiet-pull || owp_die "app_start_failed" "the app did not start" ;;
     stop) owp_app_compose "$name" stop --timeout 30 || owp_die "app_stop_failed" "the app did not stop" ;;

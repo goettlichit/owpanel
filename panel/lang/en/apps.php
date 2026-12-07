@@ -11,6 +11,18 @@ return [
 
     'uptime_days' => ':days d :time',
 
+    'service_toast' => [
+        'start' => 'The container :service is being started.',
+        'stop' => 'The container :service is being stopped.',
+        'restart' => 'The container :service is being restarted.',
+    ],
+
+    'service_title' => [
+        'start' => 'Start :service',
+        'stop' => 'Stop :service',
+        'restart' => 'Restart :service',
+    ],
+
     'busy_text' => [
         'deploy' => 'Setting up the app …',
         'start' => 'Starting the app …',
@@ -66,6 +78,7 @@ return [
         'state_col' => 'State',
         'health' => 'Health',
         'exit_code' => 'exit code :code',
+        'service_actions' => 'Actions',
         'last_task' => 'Last task',
         'error' => 'The last task failed: :error',
     ],

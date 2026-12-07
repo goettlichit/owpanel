@@ -324,10 +324,39 @@ class DockerAppTest extends TestCase
         $this->assertDatabaseMissing('audit_logs', ['action' => 'app.directory_read']);
     }
 
+    public function test_a_single_container_is_started_stopped_or_restarted(): void
+    {
+        $runner = $this->runner([
+            'app-control' => ['name' => 'web', 'service' => 'pocket-id', 'services' => self::SERVICES],
+        ]);
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'web', 'services' => self::SERVICES, 'status' => DockerApp::STATUS_RUNNING]);
+        $admin = $this->admin();
+
+        // A button per container on the page.
+        $this->actingAs($admin)->get("/apps/{$app->id}")->assertOk()
+            ->assertSee(__('apps.service_title.restart', ['service' => 'pocket-id']))
+            ->assertSee(__('apps.service_title.stop', ['service' => 'pocket-id']));
+
+        $this->actingAs($admin)->post("/apps/{$app->id}/action", ['action' => 'restart', 'service' => 'pocket-id'])
+            ->assertSessionHas('status', __('apps.service_toast.restart', ['service' => 'pocket-id']));
+        $this->assertSame(['--name', 'web', '--action', 'restart', '--service', 'pocket-id'], $runner->calls[0]->arguments);
+        $this->assertSame(DockerApp::STATUS_RUNNING, $app->fresh()->status);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.restart']);
+
+        // Only services the app has, and not for refresh or deploy.
+        $this->actingAs($admin)->post("/apps/{$app->id}/action", ['action' => 'stop', 'service' => 'other'])->assertSessionHasErrors('service');
+        $this->actingAs($admin)->post("/apps/{$app->id}/action", ['action' => 'refresh', 'service' => 'pocket-id'])->assertSessionHasErrors('service');
+        $this->assertCount(1, $runner->calls);
+
+        // Customers cannot.
+        $customer = User::factory()->create();
+        $this->actingAs($customer)->post("/apps/{$app->id}/action", ['action' => 'stop', 'service' => 'pocket-id'])->assertForbidden();
+    }
+
     public function test_script_calls_check_their_arguments(): void
     {
         $this->assertSame(['--name', 'pocket-id', '--service', 'db', '--lines', '200'], ScriptCall::appLogs('pocket-id', 'db', 200)->arguments);
-        foreach ([fn () => ScriptCall::appDeploy('../x'), fn () => ScriptCall::appControl('web', 'kill'), fn () => ScriptCall::appControl('web', 'stop', true), fn () => ScriptCall::appLogs('web', 'a b', 10)] as $call) {
+        foreach ([fn () => ScriptCall::appDeploy('../x'), fn () => ScriptCall::appControl('web', 'kill'), fn () => ScriptCall::appControl('web', 'stop', true), fn () => ScriptCall::appLogs('web', 'a b', 10), fn () => ScriptCall::appControl('web', 'remove', service: 'db'), fn () => ScriptCall::appControl('web', 'stop', service: '../x')] as $call) {
             try {
                 $call();
                 $this->fail('accepted');

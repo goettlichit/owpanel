@@ -68,6 +68,9 @@
                                     <th scope="col">{{ __('apps.show.state_col') }}</th>
                                     <th scope="col">{{ __('apps.show.since') }}</th>
                                     <th scope="col">{{ __('apps.show.image') }}</th>
+                                    @can('update', $dockerApp)
+                                        <th scope="col" class="w-1"><span class="visually-hidden">{{ __('apps.show.service_actions') }}</span></th>
+                                    @endcan
                                 </tr>
                             </thead>
                             <tbody>
@@ -85,6 +88,21 @@
                                         </td>
                                         <td class="text-nowrap">@include('apps._since', ['since' => ($service['started_at'] ?? null) ? \Illuminate\Support\Carbon::parse($service['started_at']) : null])</td>
                                         <td class="text-secondary small font-monospace text-break">{{ $service['image'] }}</td>
+                                        @can('update', $dockerApp)
+                                            {{-- One container on its own (E-229). --}}
+                                            <td class="text-nowrap">
+                                                <div class="d-flex gap-1 justify-content-end">
+                                                    @foreach ($service['state'] === 'running' ? ['restart' => 'refresh', 'stop' => 'player-stop'] : ['start' => 'player-play'] as $serviceAction => $icon)
+                                                        <form method="POST" action="{{ route('apps.action', $dockerApp) }}" data-ow-busy="{{ __('apps.busy_text.'.$serviceAction) }}" data-ow-task="app-control">
+                                                            @csrf
+                                                            <input type="hidden" name="action" value="{{ $serviceAction }}">
+                                                            <input type="hidden" name="service" value="{{ $service['service'] }}">
+                                                            <button type="submit" class="btn btn-sm btn-outline-secondary btn-icon" title="{{ __('apps.service_title.'.$serviceAction, ['service' => $service['service']]) }}" aria-label="{{ __('apps.service_title.'.$serviceAction, ['service' => $service['service']]) }}" @disabled($busy)><x-icon :name="$icon" /></button>
+                                                        </form>
+                                                    @endforeach
+                                                </div>
+                                            </td>
+                                        @endcan
                                     </tr>
                                 @endforeach
                             </tbody>

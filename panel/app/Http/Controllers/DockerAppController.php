@@ -187,7 +187,15 @@ class DockerAppController extends Controller
     public function action(Request $request, DockerApp $app): RedirectResponse
     {
         Gate::authorize('update', $app);
-        $action = $request->validate(['action' => ['required', Rule::in([...self::ACTIONS, 'refresh', 'deploy'])]])['action'];
+        // A single service only for start, stop and restart, and only one
+        // the app has (E-229).
+        $names = array_column((array) $app->services, 'service');
+        $data = $request->validate([
+            'action' => ['required', Rule::in([...self::ACTIONS, 'refresh', 'deploy'])],
+            'service' => ['nullable', 'string', Rule::in($names), Rule::prohibitedIf(! in_array($request->input('action'), self::ACTIONS, true))],
+        ]);
+        $action = $data['action'];
+        $service = $data['service'] ?? null;
         if ($app->busy()) {
             return back()->with('error', __('apps.busy'));
         }
@@ -195,17 +203,19 @@ class DockerAppController extends Controller
         $call = match ($action) {
             'refresh' => ScriptCall::appStatus($app->name),
             'deploy' => ScriptCall::appDeploy($app->name),
-            default => ScriptCall::appControl($app->name, $action),
+            default => ScriptCall::appControl($app->name, $action, service: $service),
         };
         if ($action === 'deploy') {
             $app->forceFill(['status' => DockerApp::STATUS_DEPLOYING])->save();
         }
         if ($action !== 'refresh') {
-            Audit::record('app.'.$action, $app, ['name' => $app->name], $request->user());
+            Audit::record('app.'.$action, $app, ['name' => $app->name, ...($service !== null ? ['service' => $service] : [])], $request->user());
         }
         ServerTask::start($app->server, $call, $request->user(), app: $app);
 
-        return redirect()->route('apps.show', $app)->with('status', __('apps.toast.'.$action));
+        return redirect()->route('apps.show', $app)->with('status', $service !== null
+            ? __('apps.service_toast.'.$action, ['service' => $service])
+            : __('apps.toast.'.$action));
     }
 
     /**
