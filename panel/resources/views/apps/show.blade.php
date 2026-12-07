@@ -8,7 +8,7 @@
             @can('update', $dockerApp)
                 {{-- One form per action, so the spinner shows on the right button (E-152). --}}
                 @php($actions = $dockerApp->status === App\Models\DockerApp::STATUS_RUNNING
-                    ? ['restart' => ['refresh', 'btn-outline-primary', 'app-control'], 'stop' => ['player-stop', 'btn-outline-secondary', 'app-control']]
+                    ? ['restart' => ['refresh', 'btn-outline-primary', 'app-control'], 'stop' => ['player-stop', 'btn-outline-danger', 'app-control']]
                     : ['start' => ['player-play', 'btn-primary', 'app-control']])
                 <div class="d-flex flex-wrap gap-2">
                     @foreach ($actions + ['refresh' => ['activity', 'btn-outline-secondary', 'app-status']] as $action => [$icon, $class, $script])
@@ -92,7 +92,7 @@
                                             {{-- One container on its own (E-229). --}}
                                             <td class="text-nowrap">
                                                 <div class="d-flex gap-1 justify-content-end">
-                                                    @foreach ($service['state'] === 'running' ? ['restart' => ['refresh', 'btn-outline-primary'], 'stop' => ['player-stop', 'btn-outline-secondary']] : ['start' => ['player-play', 'btn-primary']] as $serviceAction => [$icon, $buttonClass])
+                                                    @foreach ($service['state'] === 'running' ? ['restart' => ['refresh', 'btn-outline-primary'], 'stop' => ['player-stop', 'btn-outline-danger']] : ['start' => ['player-play', 'btn-primary']] as $serviceAction => [$icon, $buttonClass])
                                                         <form method="POST" action="{{ route('apps.action', $dockerApp) }}" data-ow-busy="{{ __('apps.busy_text.'.$serviceAction) }}" data-ow-task="app-control">
                                                             @csrf
                                                             <input type="hidden" name="action" value="{{ $serviceAction }}">
