@@ -57,7 +57,11 @@ class TaskWatcherTest extends TestCase
 
         $task->forceFill(['status' => TaskStatus::Succeeded])->save();
         $watcher->call('check')->assertSet('reloading', true);
-        $this->assertSame('„Webseite sperren“ ist erledigt.', session('status'));
+        $this->assertSame('„Webseite sperren“ ist erledigt.', session('task_feedback')['status'] ?? null);
+
+        // The next page shows the message once.
+        $this->actingAs($admin)->get('/sites')->assertOk()->assertSee('„Webseite sperren“ ist erledigt.');
+        $this->actingAs($admin)->get('/sites')->assertOk()->assertDontSee('„Webseite sperren“ ist erledigt.');
     }
 
     public function test_a_failed_task_links_administrators_to_its_log(): void
@@ -70,8 +74,8 @@ class TaskWatcherTest extends TestCase
         $task->forceFill(['status' => TaskStatus::Failed])->save();
         $watcher->call('check')->assertSet('reloading', true);
 
-        $this->assertSame('„Webseite sperren“ ist fehlgeschlagen.', session('error'));
-        $this->assertSame(route('tasks.show', $task), session('error_link'));
+        $this->assertSame('„Webseite sperren“ ist fehlgeschlagen.', session('task_feedback')['error'] ?? null);
+        $this->assertSame(route('tasks.show', $task), session('task_feedback')['error_link'] ?? null);
     }
 
     public function test_customers_get_no_link_and_see_only_their_own_websites(): void
@@ -85,8 +89,8 @@ class TaskWatcherTest extends TestCase
         $watcher = Livewire::actingAs($user)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $site->id]);
         $task->forceFill(['status' => TaskStatus::Failed])->save();
         $watcher->call('check')->assertSet('reloading', true);
-        $this->assertStringContainsString('Bitte versuchen Sie es erneut', session('error'));
-        $this->assertNull(session('error_link'));
+        $this->assertStringContainsString('Bitte versuchen Sie es erneut', session('task_feedback')['error'] ?? null);
+        $this->assertNull(session('task_feedback')['error_link'] ?? null);
 
         Livewire::actingAs($user)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $foreign->id])->assertForbidden();
         Livewire::actingAs($user)->test(TaskWatcher::class, ['type' => 'server', 'subject' => $site->server_id])->assertForbidden();
@@ -102,7 +106,7 @@ class TaskWatcherTest extends TestCase
         $watcher = Livewire::actingAs($admin)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $site->id]);
         $task->forceFill(['status' => TaskStatus::Succeeded])->save();
         $watcher->call('check')->assertSet('reloading', true);
-        $this->assertNull(session('status'));
+        $this->assertNull(session('task_feedback')['status'] ?? null);
     }
 
     public function test_the_suspension_page_keeps_the_button_that_runs(): void
