@@ -174,13 +174,17 @@ class DockerApp extends Model
     }
 
     /**
-     * "x of y" in its colour, for the texts around it; only the numbers
-     * are coloured (E-229).
+     * "x of y" with both numbers in their colour and "of" in the normal
+     * text colour (E-229).
      */
     public static function runningText(int $running, int $total): HtmlString
     {
-        return new HtmlString('<span class="'.self::runningClass($running, $total).'">'
-            .e(__('apps.show.count', ['running' => $running, 'total' => $total])).'</span>');
+        $class = self::runningClass($running, $total);
+        $number = fn (int $value): string => '<span class="'.$class.'">'.$value.'</span>';
+
+        $text = e(__('apps.show.count', ['running' => '@R@', 'total' => '@T@']));
+
+        return new HtmlString(str_replace(['@R@', '@T@'], [$number($running), $number($total)], $text));
     }
 
     /**

@@ -180,7 +180,7 @@ return [
         'php' => 'PHP für Webseiten',
         'docker' => 'Docker',
         'docker_version' => 'Version :version',
-        'docker_running' => ':count Containern laufen',
+        'docker_running' => ':count Container',
         'release_key' => 'Release-Schlüssel',
         'release_key_none' => 'Kein Schlüssel hinterlegt',
         'release_key_ok' => 'Stimmt mit dem Schlüssel des Panels überein.',

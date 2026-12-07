@@ -92,12 +92,12 @@
                                             {{-- One container on its own (E-229). --}}
                                             <td class="text-nowrap">
                                                 <div class="d-flex gap-1 justify-content-end">
-                                                    @foreach ($service['state'] === 'running' ? ['restart' => 'refresh', 'stop' => 'player-stop'] : ['start' => 'player-play'] as $serviceAction => $icon)
+                                                    @foreach ($service['state'] === 'running' ? ['restart' => ['refresh', 'btn-outline-primary'], 'stop' => ['player-stop', 'btn-outline-secondary']] : ['start' => ['player-play', 'btn-primary']] as $serviceAction => [$icon, $buttonClass])
                                                         <form method="POST" action="{{ route('apps.action', $dockerApp) }}" data-ow-busy="{{ __('apps.busy_text.'.$serviceAction) }}" data-ow-task="app-control">
                                                             @csrf
                                                             <input type="hidden" name="action" value="{{ $serviceAction }}">
                                                             <input type="hidden" name="service" value="{{ $service['service'] }}">
-                                                            <button type="submit" class="btn btn-sm btn-outline-secondary btn-icon" title="{{ __('apps.service_title.'.$serviceAction, ['service' => $service['service']]) }}" aria-label="{{ __('apps.service_title.'.$serviceAction, ['service' => $service['service']]) }}" @disabled($busy)><x-icon :name="$icon" /></button>
+                                                            <button type="submit" class="btn btn-sm {{ $buttonClass }} btn-icon" title="{{ __('apps.service_title.'.$serviceAction, ['service' => $service['service']]) }}" aria-label="{{ __('apps.service_title.'.$serviceAction, ['service' => $service['service']]) }}" @disabled($busy)><x-icon :name="$icon" /></button>
                                                         </form>
                                                     @endforeach
                                                 </div>

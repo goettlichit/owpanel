@@ -70,7 +70,6 @@ return [
         'server' => 'Server',
         'directory' => 'Verzeichnis',
         'checked' => 'Zuletzt gelesen',
-        'running' => ':count laufen',
         'count' => ':running von :total',
         'no_services' => 'Noch keine Container.',
         'service' => 'Dienst',

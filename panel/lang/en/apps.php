@@ -70,7 +70,6 @@ return [
         'server' => 'Server',
         'directory' => 'Directory',
         'checked' => 'Last read',
-        'running' => ':count running',
         'count' => ':running of :total',
         'no_services' => 'No containers yet.',
         'service' => 'Service',
