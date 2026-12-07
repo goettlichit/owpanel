@@ -1,5 +1,5 @@
 {{-- CPU and memory of a project (E-231); reads again while visible. --}}
-<div wire:poll.5s.visible class="text-nowrap">
+<div wire:init="poll" wire:poll.5s.visible="poll" class="text-nowrap">
     @if ($usage === null)
         <span class="text-secondary" title="{{ __('apps.usage.waiting') }}">–</span>
     @else

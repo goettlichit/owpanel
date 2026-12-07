@@ -53,9 +53,10 @@ class AppUsageTest extends TestCase
         $admin = $this->admin();
 
         // Before the first reading: a dash, and one reading on its way.
-        Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project])
-            ->assertSee('–')->assertSeeHtml('wire:poll.5s.visible');
-        Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project]);
+        $cell = Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project])
+            ->assertSee('–')->assertSeeHtml('wire:poll.5s.visible="poll"');
+        Queue::assertNothingPushed();
+        $cell->call('poll')->call('poll');
         Queue::assertPushed(ReadAppUsage::class, 1);
 
         $runner = $this->runner(['app-stats' => ['cpus' => 2, 'memory_bytes' => 4 * 1024 ** 3, 'containers' => [
@@ -75,7 +76,8 @@ class AppUsageTest extends TestCase
         Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project, 'detailed' => true])
             ->assertSee(__('apps.usage.cpu', ['value' => Units::percent(0.73)]))
             ->assertSee(__('apps.usage.memory', ['value' => Units::bytes(13907200)]))
-            ->assertSee('redis');
+            ->assertSee('redis')
+            ->call('poll');
         // Fresh: no new reading.
         Queue::assertPushed(ReadAppUsage::class, 1);
 
@@ -105,5 +107,11 @@ class AppUsageTest extends TestCase
     public function test_customers_see_no_usage(): void
     {
         Livewire::actingAs(User::factory()->create())->test(AppUsageCell::class, ['app' => $this->project])->assertForbidden();
+        Queue::fake();
+        $this->actingAs($this->admin());
+        $cell = Livewire::test(AppUsageCell::class, ['app' => $this->project]);
+        $this->actingAs(User::factory()->create());
+        $cell->call('poll')->assertForbidden();
+        Queue::assertNothingPushed();
     }
 }
