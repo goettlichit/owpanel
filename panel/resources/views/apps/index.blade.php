@@ -50,7 +50,7 @@
                                     @endif
                                 </td>
                                 <td class="text-nowrap">@include('apps._since', ['since' => $dockerApp->runningSince()])</td>
-                                <td>{!! $total > 0 ? __('apps.show.running', ['count' => \App\Models\DockerApp::runningCount($running, $total)]) : '–' !!}</td>
+                                <td>{!! $total > 0 ? __('apps.show.running', ['count' => \App\Models\DockerApp::runningText($running, $total)]) : '–' !!}</td>
                                 <td><a href="{{ route('servers.show', $dockerApp->server) }}">{{ $dockerApp->server->display_name }}</a></td>
                             </tr>
                         @endforeach

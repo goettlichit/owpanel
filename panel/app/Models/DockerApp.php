@@ -177,7 +177,7 @@ class DockerApp extends Model
      * "x of y" in its colour, for the texts around it; only the numbers
      * are coloured (E-229).
      */
-    public static function runningCount(int $running, int $total): HtmlString
+    public static function runningText(int $running, int $total): HtmlString
     {
         return new HtmlString('<span class="'.self::runningClass($running, $total).'">'
             .e(__('apps.show.count', ['running' => $running, 'total' => $total])).'</span>');
