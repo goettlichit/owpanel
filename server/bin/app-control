@@ -1,18 +1,11 @@
 #!/usr/bin/env bash
-# Starts, stops, restarts or removes an installed Docker app (E-222, E-223).
-# Repeatable.
-#
-#   app-control --name <name> --action start|stop|restart [--service <service>]
+# Starts, stops, restarts or removes a Docker app (E-222, E-223). Repeatable.
+#   app-control --name <name> --action start|stop|restart [--service <svc>]
 #   app-control --name <name> --action remove [--keep-data]
-#
-# With --service only that service of the app is started, stopped or
-# restarted (E-229); it must be one of the app's services. Starting a
-# single service does not start the services it depends on.
-#
-# remove takes the containers, networks and anonymous volumes down and
-# deletes the app's directory; with --keep-data the directory stays, so the
-# data can be fetched or the app set up again. Images stay; Docker removes
-# unused ones itself only when asked (docker image prune).
+# --service acts on one service of the app only (E-229); a start of one
+# service leaves its dependencies alone (--no-deps).
+# remove takes containers, networks and anonymous volumes down and deletes
+# the directory; --keep-data keeps it. Images stay.
 set -euo pipefail
 
 # shellcheck source=server/lib/common.sh
