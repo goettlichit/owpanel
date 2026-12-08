@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-# Lists the restic backups of one Docker app (E-233), newest first, like
-# mailcow-backups. Read-only.
-#
-#   app-backups --name <name>
-#
-# Output: {"ok":true,"script":"app-backups","snapshots":[{"id":"1a2b3c4d",
-#          "time":"…","size":123,"added":45,"kind":"schedule"},…]}
+# Lists the restic backups of one Docker app (E-233), newest first, or with
+# --all every app that has backups (E-234). Read-only.
+#   app-backups --name <name>  -> "snapshots":[{"id","time","size","added","kind"}]
+#   app-backups --all          -> "apps":[{"name","count","latest"}]
 set -euo pipefail
 
 # shellcheck source=server/lib/common.sh
@@ -29,10 +26,30 @@ readonly LIST_FILTER='
   | sort_by(.time // "") | reverse | .[0:200]
 '
 
+# shellcheck disable=SC2016 # jq program
+readonly APPS_FILTER='
+  [ .[]? | select(type == "object") | . as $s
+    | ((.tags // [])[] | select(type == "string" and test("^app:[a-z][a-z0-9-]{0,30}[a-z0-9]$")) | ltrimstr("app:"))
+    | {name: ., time: ($s.time // "")} ]
+  | group_by(.name)
+  | map({name: .[0].name, count: length, latest: (map(.time) | max)})
+  | sort_by(.name) | .[0:500]
+'
+
 main() {
   local name=""
   owp_init "app-backups"
-  [[ $# -eq 2 && "$1" == --name ]] || owp_die "invalid_arguments" "usage: app-backups --name <name>"
+  if [[ $# -eq 1 && "$1" == --all ]]; then
+    owp_require_application
+    owp_require_root
+    owp_require_backup
+    owp_tmpdir
+    owp_restic snapshots --json --no-lock --tag app >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" \
+      || owp_die "list_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+    owp_result_ok "\"apps\":$("$OWP_JQ" -c "$APPS_FILTER" <"${OWP_TMPDIR}/snapshots.json")"
+    return 0
+  fi
+  [[ $# -eq 2 && "$1" == --name ]] || owp_die "invalid_arguments" "usage: app-backups --name <name> | --all"
   name="$2"
   owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
   owp_require_application

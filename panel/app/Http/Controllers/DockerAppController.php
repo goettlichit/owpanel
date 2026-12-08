@@ -228,17 +228,24 @@ class DockerAppController extends Controller
         $data = $request->validate([
             'confirm' => ['required', 'string', Rule::in([$app->name])],
             'keep_data' => ['nullable', 'boolean'],
+            'delete_backups' => ['nullable', 'boolean'],
         ], ['confirm.in' => __('apps.remove.mismatch')]);
         if ($app->busy()) {
             return back()->with('error', __('apps.busy'));
         }
 
         $keep = (bool) ($data['keep_data'] ?? false);
+        $deleteBackups = (bool) ($data['delete_backups'] ?? false) && $app->server->backupActive();
         $app->forceFill(['status' => DockerApp::STATUS_REMOVING])->save();
-        Audit::record('app.removed', $app, ['name' => $app->name, 'kept_data' => $keep], $request->user());
+        Audit::record('app.removed', $app, ['name' => $app->name, 'kept_data' => $keep, 'deleted_backups' => $deleteBackups], $request->user());
         // Gateway and backend of its domains go first (E-227).
         $after = app(AppDomains::class)->removeAll($app, $request->user());
-        ServerTask::start($app->server, ScriptCall::appControl($app->name, 'remove', $keep), $request->user(), after: $after, app: $app);
+        $removed = ServerTask::start($app->server, ScriptCall::appControl($app->name, 'remove', $keep), $request->user(), after: $after, app: $app);
+        // The backups last, and only once the app is gone (E-234); a task of
+        // the server, as the app is deleted by then.
+        if ($deleteBackups) {
+            ServerTask::start($app->server, ScriptCall::appBackupDelete($app->name), $request->user(), after: $removed);
+        }
 
         // The app is deleted once the server is done, perhaps before the next
         // page loads; the list waits for the task instead.

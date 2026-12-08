@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Deletes all backups of a Docker app from the restic repository of the
+# server and frees the space (E-234): forget with the tag app:<name>, then
+# prune. For apps that are gone or are being removed; the panel decides.
+#
+#   app-backup-delete --name <name>
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/backup.sh
+source /opt/owpanel/lib/backup.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+main() {
+  local name count ids=()
+  owp_init "app-backup-delete"
+  [[ $# -eq 2 && "$1" == --name ]] || owp_die "invalid_arguments" "usage: app-backup-delete --name <name>"
+  name="$2"
+  owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
+  owp_require_application
+  owp_require_root
+  owp_require_backup
+  owp_tmpdir
+
+  owp_restic snapshots --json --no-lock --tag "app:${name}" >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" \
+    || owp_die "list_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+  count="$("$OWP_JQ" 'length' "${OWP_TMPDIR}/snapshots.json")"
+  if [[ "$count" -gt 0 ]]; then
+    owp_log "deleting ${count} backups of ${name}"
+    # By id: forget with a tag alone and no keep rule removes nothing.
+    mapfile -t ids < <("$OWP_JQ" -r '.[].id | select(test("^[0-9a-f]{64}$"))' "${OWP_TMPDIR}/snapshots.json")
+    owp_restic forget --quiet --prune "${ids[@]}" >/dev/null 2>"${OWP_TMPDIR}/restic.err" \
+      || owp_die "delete_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+  fi
+  owp_result_ok "\"name\":\"${name}\",\"deleted\":${count}"
+}
+
+main "$@"

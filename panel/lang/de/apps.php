@@ -217,6 +217,8 @@ return [
         'title' => 'App entfernen',
         'text' => 'Hält die Container an und entfernt sie mit ihren Netzen und anonymen Volumes. Ohne Häkchen wird auch das Verzeichnis mit den Daten gelöscht. Images bleiben auf dem Server. Die Domains gehen mit: ihre Zertifikate und die DNS-Einträge, die das Panel gesetzt hat, solange sie noch auf das Gateway zeigen; fremde oder geänderte Einträge bleiben.',
         'keep_data' => 'Verzeichnis mit den Daten auf dem Server behalten',
+        'delete_backups' => 'Sicherungen ebenfalls löschen',
+        'delete_backups_hint' => 'Ohne Häkchen bleiben sie und stehen unter Server → Sicherungen bei „Sicherungen ohne Projekt“.',
         'confirm' => 'Zur Bestätigung den Namen der App eingeben',
         'submit' => 'App entfernen',
         'mismatch' => 'Der Name stimmt nicht.',

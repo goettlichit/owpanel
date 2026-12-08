@@ -157,6 +157,7 @@ return [
         'app-backup' => 'App sichern',
         'app-backups' => 'Sicherungen einer App lesen',
         'app-restore' => 'App wiederherstellen',
+        'app-backup-delete' => 'Sicherungen einer App löschen',
         'app-backend' => 'Backend einer App-Domain einrichten',
         'panel-backup-files' => 'Panel-Sicherung ansehen',
     ],

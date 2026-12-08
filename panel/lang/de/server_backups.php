@@ -20,6 +20,20 @@ return [
         'started' => 'Neuaufbau gestartet: :sites.',
         'none' => 'Auf dem Server fehlt keine Webseite.',
     ],
+    'orphans' => [
+        'title' => 'Sicherungen ohne Projekt',
+        'text' => 'Sicherungen von Projekten, die es auf diesem Server nicht mehr gibt. Ein neues Projekt mit demselben Namen sieht sie wieder und kann daraus wiederherstellen.',
+        'empty' => 'Keine.',
+        'count' => 'Sicherungen',
+        'latest' => 'Letzte',
+        'delete' => 'Löschen',
+        'deleting' => 'Wird gelöscht …',
+        'confirm' => 'Zum Löschen aller Sicherungen von :name den Namen eingeben',
+        'mismatch' => 'Der Name stimmt nicht.',
+        'exists' => 'Das Projekt gibt es noch. Seine Sicherungen gehen mit, wenn es mit Häkchen entfernt wird.',
+        'started' => 'Die Sicherungen von :name werden gelöscht.',
+    ],
+
     'apps' => [
         'title' => 'Docker-Apps',
         'empty' => 'Auf diesem Server gibt es noch keine Projekte.',

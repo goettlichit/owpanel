@@ -157,6 +157,7 @@ return [
         'app-backup' => 'Back up the app',
         'app-backups' => 'Read the backups of an app',
         'app-restore' => 'Restore the app',
+        'app-backup-delete' => 'Delete the backups of an app',
         'app-backend' => 'Set up the backend of an app domain',
         'panel-backup-files' => 'View a panel backup',
     ],
