@@ -22,16 +22,25 @@ use Illuminate\View\View;
 class AppBackupController extends Controller
 {
     /**
-     * Backups without a project on all application servers at one place
-     * (E-235), each server with the list of Server -> Backups.
+     * The backups of the apps of all application servers at one place
+     * (E-235), each server as under Server -> Backups.
      */
     public function orphans(): View
     {
         Gate::authorize('create', DockerApp::class);
+        $servers = Server::where('mode', Server::MODE_APPLICATION)->orderBy('name')->get()
+            ->filter(fn (Server $server) => Gate::allows('manageBackups', $server));
 
         return view('apps.orphans', [
-            'servers' => Server::where('mode', Server::MODE_APPLICATION)->orderBy('name')->get()
-                ->filter(fn (Server $server) => Gate::allows('manageBackups', $server)),
+            'servers' => $servers->map(function (Server $server) {
+                $apps = DockerApp::where('server_id', $server->getKey())->orderBy('name')->get();
+
+                return [
+                    'server' => $server,
+                    'apps' => $apps,
+                    'appTasks' => $apps->mapWithKeys(fn (DockerApp $app) => [$app->getKey() => $app->tasks()->where('script', ServerScript::AppBackup->value)->latest('created_at')->latest('id')->first()]),
+                ];
+            }),
         ]);
     }
 

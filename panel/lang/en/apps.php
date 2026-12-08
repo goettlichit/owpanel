@@ -219,7 +219,7 @@ return [
         'text' => 'Stops the containers and removes them with their networks and anonymous volumes. Without the tick the directory with the data is deleted too. Images stay on the server. The domains go with it: their certificates and the DNS records the panel set, as long as they still point to the gateway; records set or changed by someone else stay.',
         'keep_data' => 'Keep the directory with the data on the server',
         'delete_backups' => 'Delete the backups as well',
-        'delete_backups_hint' => 'Without the tick they stay and are listed under Server → Backups in “Backups without a project”.',
+        'delete_backups_hint' => 'Without the tick they stay and are listed under Server → Backups in “Backups of removed projects”.',
         'confirm' => 'Enter the name of the app to confirm',
         'submit' => 'Remove app',
         'mismatch' => 'The name does not match.',

@@ -210,7 +210,8 @@ class AppBackupTest extends TestCase
         $admin = $this->admin();
         $this->actingAs($admin)->get('/apps')->assertOk()->assertSee(route('apps.orphans'));
         $this->actingAs($admin)->get('/apps/backups')->assertOk()
-            ->assertSee(__('server_backups.orphans.title'))->assertSee('app1')->assertSee('app2')
+            ->assertSee(__('server_backups.apps.title'))->assertSee(__('server_backups.orphans.title'))->assertSee('app1')->assertSee('app2')
+            ->assertSee(route('apps.backups', $this->project))
             ->assertSee(__('apps.backups.setup', ['server' => $other->display_name]));
         $this->actingAs(User::factory()->create())->get('/apps/backups')->assertForbidden();
     }

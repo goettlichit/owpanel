@@ -21,8 +21,8 @@ return [
         'none' => 'Auf dem Server fehlt keine Webseite.',
     ],
     'orphans' => [
-        'title' => 'Backups ohne Projekt',
-        'text' => 'Backups von Projekten, die es auf diesem Server nicht mehr gibt. „Als Projekt wiederherstellen“ holt das Verzeichnis aus dem neuesten Backup zurück, „Übernehmen“ legt daraus wieder ein Projekt an; Domains richtest du danach neu ein.',
+        'title' => 'Backups entfernter Projekte',
+        'text' => 'Projekte, die es auf diesem Server nicht mehr gibt, deren Backups aber noch da sind. „Als Projekt wiederherstellen“ holt das Verzeichnis aus dem neuesten Backup zurück, „Übernehmen“ legt daraus wieder ein Projekt an; Domains richtest du danach neu ein.',
         'empty' => 'Keine.',
         'count' => 'Backups',
         'latest' => 'Letztes',
@@ -39,7 +39,8 @@ return [
     ],
 
     'apps' => [
-        'title' => 'Docker-Apps',
+        'title' => 'Backups der Projekte',
+        'text' => 'Die Projekte dieses Servers. Ob ein Projekt im Zeitplan dabei ist und ob es dafür kurz angehalten wird, stellst du beim Projekt unter „Backups“ ein.',
         'empty' => 'Auf diesem Server gibt es noch keine Projekte.',
         'schedule' => 'Zeitplan',
         'mode' => 'Art',

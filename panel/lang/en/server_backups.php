@@ -21,8 +21,8 @@ return [
         'none' => 'No website is missing on the server.',
     ],
     'orphans' => [
-        'title' => 'Backups without a project',
-        'text' => 'Backups of projects that no longer exist on this server. “Restore as project” brings the directory back from the newest backup, “Take over” makes it a project again; set up the domains again afterwards.',
+        'title' => 'Backups of removed projects',
+        'text' => 'Projects that no longer exist on this server but whose backups are still there. “Restore as project” brings the directory back from the newest backup, “Take over” makes it a project again; set up the domains again afterwards.',
         'empty' => 'None.',
         'count' => 'Backups',
         'latest' => 'Latest',
@@ -39,7 +39,8 @@ return [
     ],
 
     'apps' => [
-        'title' => 'Docker apps',
+        'title' => 'Backups of the projects',
+        'text' => 'The projects of this server. Whether a project is in the schedule and whether it is stopped for it is set for the project under “Backups”.',
         'empty' => 'There are no projects on this server yet.',
         'schedule' => 'Schedule',
         'mode' => 'Mode',

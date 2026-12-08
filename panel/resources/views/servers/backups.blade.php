@@ -218,54 +218,7 @@
                     @endif
                 </x-card>
             @elseif ($server->application())
-                {{-- The Docker apps of an application server (E-233). --}}
-                <x-card :title="__('server_backups.apps.title')" :flush="true">
-                    @if ($apps->isEmpty())
-                        <div class="card-body text-secondary">{{ __('server_backups.apps.empty') }}</div>
-                    @else
-                        <div class="table-responsive">
-                            <table class="table table-vcenter card-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">{{ __('apps.fields.project') }}</th>
-                                        <th scope="col">{{ __('server_backups.apps.schedule') }}</th>
-                                        <th scope="col">{{ __('server_backups.apps.mode') }}</th>
-                                        <th scope="col">{{ __('apps.backups.last') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($apps as $dockerApp)
-                                        <tr>
-                                            <td><a href="{{ route('apps.backups', $dockerApp) }}">{{ $dockerApp->name }}</a></td>
-                                            <td>
-                                                <x-badge :tone="$dockerApp->backup_enabled ? 'ok' : 'neutral'">{{ __($dockerApp->backup_enabled ? 'server_backups.apps.included' : 'server_backups.apps.excluded') }}</x-badge>
-                                            </td>
-                                            <td class="text-secondary">{{ __($dockerApp->backup_stop ? 'server_backups.apps.stopped' : 'server_backups.apps.live') }}</td>
-                                            <td>
-                                                @if ($task = $appTasks[$dockerApp->id])
-                                                    <livewire:task-badge :task="$task" :label="__('backups.last')" :key="$task->id" />
-                                                @else
-                                                    <span class="text-secondary">–</span>
-                                                @endif
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @endif
-                </x-card>
-                @if ($server->backupActive())
-                    {{-- Backups of projects that are gone (E-234). --}}
-                    <x-card :title="__('server_backups.orphans.title')" :flush="true" class="mt-3">
-                        <div class="card-body pb-0">
-                            <p class="text-secondary small">{{ __('server_backups.orphans.text') }}</p>
-                            {{-- "Take over" reports here when the directory cannot be read (E-235). --}}
-                            @error('name')<div class="alert alert-danger">{{ $message }}</div>@enderror
-                        </div>
-                        <livewire:orphan-app-backups :server="$server" />
-                    </x-card>
-                @endif
+                @include('servers._app-backups')
             @else
                 {{-- All websites, alphabetically, without pages. --}}
                 <x-card :title="__('server_backups.sites')" :flush="true">
