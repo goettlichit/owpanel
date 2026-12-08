@@ -61,8 +61,8 @@ setup() {
   printf 'ROLE=web\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
   local -A args=([app-deploy]="--name pocket-id" [app-control]="--name pocket-id --action stop" [app-status]="" [app-logs]="--name pocket-id" [app-stats]=""
     [app-backup]="--name pocket-id" [app-backups]="--name pocket-id" [app-restore]="--name pocket-id --snapshot 1a2b3c4d"
-    [app-backup-delete]="--name pocket-id")
-  for script in app-deploy app-control app-status app-logs app-stats app-backup app-backups app-restore app-backup-delete; do
+    [app-backup-delete]="--name pocket-id" [app-recover]="--name pocket-id")
+  for script in app-deploy app-control app-status app-logs app-stats app-backup app-backups app-restore app-backup-delete app-recover; do
     sed -e "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" "${ROOT}/server/bin/${script}" >"${BATS_TEST_TMPDIR}/${script}"
     # shellcheck disable=SC2086  # the arguments are words
     run bash "${BATS_TEST_TMPDIR}/${script}" ${args[$script]} </dev/null
@@ -284,6 +284,28 @@ app_script() {
   grep -q "forget --quiet --prune 1a2b3c4d0\{56\}$" "${BATS_TEST_TMPDIR}/calls"
   OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backup-delete" --name 'demo;x'
   [ "${lines[-1]}" = '{"ok":false,"script":"app-backup-delete","error":"invalid_name"}' ]
+}
+
+@test "app-recover puts the whole directory of a gone app back, never over an existing one" {
+  export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_backup_tools
+  app_script app-recover
+  # demo exists: refused.
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-recover" --name demo
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-recover","error":"directory_exists"}' ]
+
+  rm -rf "${OWP_APPS_DIR}/demo"
+  # The fake restore writes data/file; compose.yaml comes with it here.
+  sed -i 's#echo restored >"\${target}#echo "services: {}" >"\${target}'"${OWP_APPS_DIR}"'/demo/compose.yaml"; echo restored >"\${target}#' "${BATS_TEST_TMPDIR}/bin/restic"
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-recover" --name demo
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.snapshot' <<<"${lines[-1]}")" = 1a2b3c4d ]
+  [ -f "${OWP_APPS_DIR}/demo/compose.yaml" ]
+  grep -q "restore 1a2b3c4d0\{56\} --target / --include ${OWP_APPS_DIR}/demo$" "${BATS_TEST_TMPDIR}/calls"
+
+  rm -rf "${OWP_APPS_DIR}/demo"
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-recover" --name demo --snapshot 9f9f9f9f
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-recover","error":"snapshot_not_found"}' ]
 }
 
 @test "app-read reports a missing directory and refuses bad names" {

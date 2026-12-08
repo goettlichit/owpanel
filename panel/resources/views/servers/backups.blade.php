@@ -258,7 +258,11 @@
                 @if ($server->backupActive())
                     {{-- Backups of projects that are gone (E-234). --}}
                     <x-card :title="__('server_backups.orphans.title')" :flush="true" class="mt-3">
-                        <div class="card-body pb-0"><p class="text-secondary small">{{ __('server_backups.orphans.text') }}</p></div>
+                        <div class="card-body pb-0">
+                            <p class="text-secondary small">{{ __('server_backups.orphans.text') }}</p>
+                            {{-- "Take over" reports here when the directory cannot be read (E-235). --}}
+                            @error('name')<div class="alert alert-danger">{{ $message }}</div>@enderror
+                        </div>
                         <livewire:orphan-app-backups :server="$server" />
                     </x-card>
                 @endif

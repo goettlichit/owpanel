@@ -996,6 +996,20 @@ final readonly class ScriptCall
     }
 
     /**
+     * Puts the whole directory of a gone app back from a backup, the newest
+     * by default (server/bin/app-recover, E-235).
+     */
+    public static function appRecover(string $name, ?string $snapshot = null): self
+    {
+        self::assertAppName($name);
+        if ($snapshot !== null && ! preg_match('/^[0-9a-f]{8,64}$/', $snapshot)) {
+            throw new InvalidArgumentException('Invalid snapshot.');
+        }
+
+        return new self(ServerScript::AppRecover, ['--name', $name, ...($snapshot !== null ? ['--snapshot', $snapshot] : [])]);
+    }
+
+    /**
      * Puts back data/ of an app from one of its backups (server/bin/app-restore, E-233).
      */
     public static function appRestore(string $name, string $snapshot): self

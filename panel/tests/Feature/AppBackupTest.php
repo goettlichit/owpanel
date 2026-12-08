@@ -170,6 +170,38 @@ class AppBackupTest extends TestCase
         Livewire::withoutLazyLoading()->actingAs($customer)->test(OrphanAppBackups::class, ['server' => $this->server])->assertForbidden();
     }
 
+    public function test_a_gone_app_is_brought_back_and_taken_over(): void
+    {
+        $runner = $this->runner([
+            'app-backups' => ['apps' => [['name' => 'old', 'count' => 2, 'latest' => '2026-11-30T02:30:00Z']]],
+            'app-recover' => ['name' => 'old', 'snapshot' => '1a2b3c4d', 'data_bytes' => 2048],
+            'app-read' => ['name' => 'old', 'exists' => true, 'compose' => "services:\n  web:\n    image: nginx\n", 'env' => "A=b\n", 'data_bytes' => 2048, 'containers' => 0],
+        ]);
+        $admin = $this->admin();
+
+        Livewire::withoutLazyLoading()->actingAs($admin)->test(OrphanAppBackups::class, ['server' => $this->server])
+            ->assertSee(__('server_backups.orphans.recover'))->assertDontSee(__('server_backups.orphans.adopt'));
+
+        $this->actingAs($admin)->post("/servers/{$this->server->id}/backups/apps/recover", ['name' => 'old'])
+            ->assertSessionHas('status', __('server_backups.orphans.recover_started', ['name' => 'old']));
+        $task = ServerTask::where('script', ServerScript::AppRecover->value)->sole();
+        $this->assertSame(['--name', 'old'], $task->arguments);
+        $this->assertSame(TaskStatus::Succeeded, $task->status);
+
+        // Done: "Take over" leads into the form of a new project, filled.
+        Livewire::withoutLazyLoading()->actingAs($admin)->test(OrphanAppBackups::class, ['server' => $this->server])
+            ->assertSee(__('server_backups.orphans.adopt'))->assertSeeHtml('action="'.route('apps.adopt').'"');
+        $this->actingAs($admin)->post('/apps/adopt', ['name' => 'old', 'server' => $this->server->id])
+            ->assertRedirect(route('apps.create'))->assertSessionHasInput('compose', "services:\n  web:\n    image: nginx\n");
+
+        // Never for an app that exists.
+        $this->actingAs($admin)->post("/servers/{$this->server->id}/backups/apps/recover", ['name' => 'demo'])
+            ->assertSessionHas('error', __('server_backups.orphans.exists'));
+        $this->assertSame(1, ServerTask::where('script', ServerScript::AppRecover->value)->count());
+
+        $this->actingAs(User::factory()->create())->post("/servers/{$this->server->id}/backups/apps/recover", ['name' => 'old'])->assertForbidden();
+    }
+
     public function test_removing_an_app_can_delete_its_backups_afterwards(): void
     {
         $this->runner([

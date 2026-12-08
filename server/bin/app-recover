@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Puts the whole directory of an app that is gone back from one of its
+# backups (E-235): /srv/owpanel/apps/<name>/ with Compose file, variables
+# and data/. Only when the directory does not exist; nothing starts. The
+# panel then takes the directory over like a kept one (E-226).
+#
+#   app-recover --name <name> [--snapshot <id>]   (default: the newest)
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/backup.sh
+source /opt/owpanel/lib/backup.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+usage() {
+  owp_die "invalid_arguments" "usage: app-recover --name <name> [--snapshot <id>]"
+}
+
+main() {
+  local name="" snapshot="" dir full bytes
+  owp_init "app-recover"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name | --snapshot)
+        [[ $# -ge 2 ]] || usage
+        if [[ "$1" == --name ]]; then name="$2"; else snapshot="$2"; fi
+        shift 2
+        ;;
+      *) usage ;;
+    esac
+  done
+  [[ -n "$name" ]] || usage
+  owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
+  [[ -z "$snapshot" || "$snapshot" =~ ^[0-9a-f]{8,64}$ ]] || owp_die "invalid_snapshot" "invalid snapshot id"
+  owp_require_application
+  owp_require_root
+  owp_require_backup
+  dir="$(owp_app_dir "$name")"
+  owp_app_lock "$name" 3600
+  # Never over an existing directory: that one is taken over as it is.
+  [[ ! -e "$dir" ]] || owp_die "directory_exists" "${dir} exists; take it over in the panel"
+
+  owp_tmpdir
+  owp_restic snapshots --json --no-lock --tag "app:${name}" >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" \
+    || owp_die "list_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+  # shellcheck disable=SC2016 # jq variable
+  full="$("$OWP_JQ" -r --arg id "$snapshot" '
+    [.[]? | select((.id | type) == "string" and (.id | test("^[0-9a-f]{64}$")))]
+    | if $id == "" then (sort_by(.time // "") | last | .id // "")
+      else ([.[] | .id | select(startswith($id))] | if length == 1 then .[0] else "" end) end' "${OWP_TMPDIR}/snapshots.json")"
+  [[ "$full" =~ ^[0-9a-f]{64}$ ]] || owp_die "snapshot_not_found" "no backup${snapshot:+ ${snapshot}} of app ${name}"
+
+  owp_log "restoring ${dir} from backup ${full:0:8}"
+  owp_restic restore "$full" --target / --include "$dir" >/dev/null 2>"${OWP_TMPDIR}/restic.err" \
+    || owp_die "restore_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+  [[ -f "${dir}/compose.yaml" ]] || owp_die "restore_failed" "the backup holds no compose.yaml of app ${name}"
+  chmod 0700 "$dir" 2>/dev/null || true
+  [[ ! -f "${dir}/owpanel.env" ]] || chmod 0600 "${dir}/owpanel.env"
+  bytes="$(du -sb "${dir}/data" 2>/dev/null | cut -f1)"
+  owp_result_ok "\"name\":\"${name}\",\"snapshot\":\"${full:0:8}\",\"data_bytes\":${bytes:-0}"
+}
+
+main "$@"

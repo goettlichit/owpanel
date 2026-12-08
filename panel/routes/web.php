@@ -371,6 +371,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/servers/{server}/backups/panel', [ServerBackupController::class, 'backupPanel'])->middleware('throttle:10,1')->name('servers.backups.panel');
         Route::post('/servers/{server}/backups/all', [ServerBackupController::class, 'backupAll'])->middleware('throttle:10,1')->name('servers.backups.all');
         Route::delete('/servers/{server}/backups/apps', [ServerBackupController::class, 'destroyAppBackups'])->middleware('throttle:10,1')->name('servers.backups.apps.destroy');
+        Route::post('/servers/{server}/backups/apps/recover', [ServerBackupController::class, 'recoverApp'])->middleware('throttle:10,1')->name('servers.backups.apps.recover');
         Route::post('/servers/{server}/backups/mailcow/{snapshot}/restore', [ServerBackupController::class, 'restoreMailcow'])->where('snapshot', '[0-9a-f]{8}')->middleware('throttle:5,1')->name('servers.backups.mailcow.restore');
         Route::post('/servers/{server}/backups/rebuild', [ServerBackupController::class, 'rebuild'])->middleware('throttle:10,1')->name('servers.backups.rebuild');
 
