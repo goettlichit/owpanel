@@ -113,6 +113,32 @@ class AppBackupTest extends TestCase
         $this->actingAs($admin)->post("/apps/{$this->project->id}/backups")->assertSessionHas('error', __('apps.busy'));
     }
 
+    public function test_one_backup_of_an_app_is_deleted(): void
+    {
+        $runner = $this->runner([
+            'app-backup-delete' => ['name' => 'demo', 'deleted' => 1],
+            'app-backups' => ['snapshots' => [['id' => '85f2cfc3', 'time' => '2026-12-08T02:30:00+01:00', 'kind' => 'update', 'size' => 10]]],
+        ]);
+        $admin = $this->admin();
+
+        Livewire::withoutLazyLoading()->actingAs($admin)->test(AppBackupList::class, ['app' => $this->project])
+            ->assertSee(route('apps.backups.destroy', $this->project))->assertSee(__('backups.kinds.update'));
+
+        $this->actingAs($admin)->delete("/apps/{$this->project->id}/backups", ['snapshot' => '85f2cfc3'])
+            ->assertRedirect(route('apps.backups', $this->project))
+            ->assertSessionHas('status', __('apps.backups.delete_started'));
+        $task = ServerTask::where('script', ServerScript::AppBackupDelete->value)->sole();
+        $this->assertSame(['--name', 'demo', '--snapshot', '85f2cfc3'], $task->arguments);
+        $this->assertSame($this->project->id, $task->app_id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.backup_deleted']);
+        $this->assertNotNull($this->project->fresh());
+
+        $this->actingAs($admin)->delete("/apps/{$this->project->id}/backups", ['snapshot' => '../x'])->assertSessionHasErrors('snapshot');
+        $this->actingAs(User::factory()->create())->delete("/apps/{$this->project->id}/backups", ['snapshot' => '85f2cfc3'])->assertForbidden();
+        $this->assertSame(1, ServerTask::where('script', ServerScript::AppBackupDelete->value)->count());
+        $this->assertContains('app-backup-delete', $runner->scripts());
+    }
+
     public function test_settings_and_a_server_without_backup_target(): void
     {
         $admin = $this->admin();

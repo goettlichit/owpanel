@@ -267,7 +267,7 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 - [x] Einzelne Container einer App starten, anhalten und neu starten (E-229, PR #67, abgenommen am 2026-12-07)
 - [x] Benachrichtigungen für Apps: Projekt läuft nicht vollständig, Zertifikat einer App-Domain läuft ab, DNS-Warten abgelaufen; betroffene Projekte bei „Server nicht erreichbar“ (E-230, PR #68, abgenommen am 2026-12-07)
 - [x] Auslastung je Projekt (CPU, RAM) in der App-Übersicht und auf der Projektseite; Ruhe bei Neustarts für alle Server (E-232) (E-231, E-232, PR #69, abgenommen am 2026-12-08)
-- [ ] (in Arbeit: Draft-PR `feature/app-images`, E-237) Neue Images melden und per Knopf mit Backup einspielen; Benachrichtigungen; täglicher Abgleich unbekannter Projekte und Verzeichnisse (E-223)
+- [ ] (in Arbeit: Draft-PR `feature/app-images`, E-237) Neue Images melden und per Knopf mit Backup einspielen; Benachrichtigungen; täglicher Abgleich unbekannter Projekte und Verzeichnisse (E-223); Kachel „Apps“ in der Übersicht, einzelne App-Backups löschen (E-238)
 - [x] Sicherung des App-Verzeichnisses mit restic (je App anhalten oder laufend, im Zeitplan des Servers), Wiederherstellung von data/ (E-233, PR #70, abgenommen am 2026-12-08)
 - [x] Backups entfernter Apps anzeigen und löschen; beim Entfernen wahlweise mitlöschen (E-234, PR #71, abgenommen am 2026-12-08)
 - [x] Entfernte App aus dem Backup als Projekt zurückholen; Apps → Backups (E-235, PR #72, abgenommen am 2026-12-08)

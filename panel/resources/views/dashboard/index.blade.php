@@ -10,7 +10,14 @@
     <div class="row row-cards mb-3">
         <div class="col-12">
             <x-card :title="__('dashboard.welcome.title')">
-                <p class="mb-0 text-secondary">{{ __('dashboard.welcome.text') }}</p>
+                <p class="text-secondary mb-3">{{ __('dashboard.welcome.text', ['name' => auth()->user()->name]) }}</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('sites.create') }}" class="btn btn-outline-primary"><x-icon name="world" class="me-1" />{{ __('dashboard.welcome.site') }}</a>
+                    <a href="{{ route('customers.create') }}" class="btn btn-outline-primary"><x-icon name="users" class="me-1" />{{ __('dashboard.welcome.customer') }}</a>
+                    @if ($apps !== null)
+                        <a href="{{ route('apps.create') }}" class="btn btn-outline-primary"><x-icon name="brand-docker" class="me-1" />{{ __('dashboard.welcome.app') }}</a>
+                    @endif
+                </div>
             </x-card>
         </div>
     </div>
@@ -105,6 +112,50 @@
                                     </li>
                                 @endforeach
                             </ul>
+                        </div>
+                    @endif
+                </x-card>
+            </div>
+        @endif
+        @if ($apps !== null)
+            {{-- Docker apps (E-237): whether all run and whether new images wait. --}}
+            @php($appAttention = $apps->filter(fn ($dockerApp) => $dockerApp->status === App\Models\DockerApp::STATUS_FAILED || $dockerApp->servicesDown() !== []))
+            @php($appUpdates = $apps->filter(fn ($dockerApp) => $dockerApp->imageUpdates() !== []))
+            <div class="col-xl-6">
+                <x-card :title="__('dashboard.apps.title')" :flush="true" class="h-100"
+                    :accent="$apps->isEmpty() ? 'blue' : ($appAttention->isEmpty() && $appUpdates->isEmpty() ? 'green' : 'orange')">
+                    <x-slot:actions>
+                        <a href="{{ route('apps.index') }}" class="btn btn-sm btn-outline-primary">
+                            <x-icon name="brand-docker" class="me-1" />{{ __('dashboard.apps.all') }}
+                        </a>
+                    </x-slot:actions>
+                    <div class="card-body">
+                        @if ($apps->isEmpty())
+                            <p class="text-secondary mb-0">{{ __('dashboard.apps.none') }}</p>
+                        @elseif ($appAttention->isNotEmpty())
+                            <p class="mb-0 text-warning"><x-icon name="alert-triangle" class="me-1" />{{ trans_choice('dashboard.apps.attention', $appAttention->count(), ['count' => $appAttention->count()]) }}</p>
+                        @else
+                            <p class="mb-0 text-success"><x-icon name="circle-check" class="me-1" />{{ __('dashboard.apps.all_good') }}</p>
+                        @endif
+                        @if ($appUpdates->isNotEmpty())
+                            <p class="mb-0 mt-1 text-warning"><x-icon name="download" class="me-1" />{{ trans_choice('dashboard.apps.updates', $appUpdates->count(), ['count' => $appUpdates->count()]) }}</p>
+                        @endif
+                    </div>
+                    @if ($apps->isNotEmpty())
+                        <div class="list-group list-group-flush">
+                            @foreach ($apps as $dockerApp)
+                                @php([$running, $total] = $dockerApp->runningCount())
+                                <a href="{{ route('apps.show', $dockerApp) }}" class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-2">
+                                    <span class="me-auto text-break">{{ $dockerApp->name }} <span class="text-secondary small">{{ $dockerApp->server?->display_name }}</span></span>
+                                    @if ($total > 0)
+                                        <span class="small">{{ $dockerApp->runningText($running, $total) }}</span>
+                                    @endif
+                                    @include('apps._status')
+                                    @if ($dockerApp->imageUpdates() !== [])
+                                        <x-badge tone="warning">{{ __('apps.show.images_states.update') }}</x-badge>
+                                    @endif
+                                </a>
+                            @endforeach
                         </div>
                     @endif
                 </x-card>

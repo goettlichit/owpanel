@@ -286,6 +286,23 @@ app_script() {
   [ "${lines[-1]}" = '{"ok":false,"script":"app-backup-delete","error":"invalid_name"}' ]
 }
 
+@test "app-backup-delete --snapshot forgets one backup of the app only" {
+  export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_backup_tools
+  app_script app-backup-delete
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backup-delete" --name demo --snapshot 1a2b3c4d
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.deleted' <<<"${lines[-1]}")" = 1 ]
+  grep -q "forget --quiet --prune 1a2b3c4d0\{56\}$" "${BATS_TEST_TMPDIR}/calls"
+
+  : >"${BATS_TEST_TMPDIR}/calls"
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backup-delete" --name demo --snapshot 9f9f9f9f
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-backup-delete","error":"snapshot_not_found"}' ]
+  ! grep -q forget "${BATS_TEST_TMPDIR}/calls"
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backup-delete" --name demo --snapshot 'x y'
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-backup-delete","error":"invalid_snapshot"}' ]
+}
+
 @test "app-recover puts the whole directory of a gone app back, never over an existing one" {
   export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
   fake_backup_tools

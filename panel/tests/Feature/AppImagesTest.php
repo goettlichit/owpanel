@@ -174,6 +174,25 @@ class AppImagesTest extends TestCase
         $this->assertSame(['app-update'], $runner->scripts());
     }
 
+    public function test_the_dashboard_shows_the_apps(): void
+    {
+        $this->runner();
+        $this->project->forceFill(['images' => self::IMAGES])->save();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/')->assertOk()
+            ->assertSee(__('dashboard.welcome.text', ['name' => $admin->name]))
+            ->assertSee(__('dashboard.apps.title'))
+            ->assertSee(trans_choice('dashboard.apps.updates', 1, ['count' => 1]))
+            ->assertSee(route('apps.show', $this->project))
+            ->assertSee(route('apps.create'));
+
+        // Without an application server there is no tile.
+        DockerApp::query()->delete();
+        $this->server->delete();
+        $this->actingAs($admin)->get('/')->assertOk()->assertDontSee(__('dashboard.apps.all'))->assertDontSee(route('apps.create'));
+    }
+
     public function test_customers_cannot_check_or_update(): void
     {
         $runner = $this->runner();

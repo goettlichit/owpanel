@@ -986,13 +986,17 @@ final readonly class ScriptCall
     }
 
     /**
-     * Deletes all backups of an app (server/bin/app-backup-delete, E-234).
+     * Deletes all backups of an app (server/bin/app-backup-delete, E-234),
+     * or only one of them (E-238).
      */
-    public static function appBackupDelete(string $name): self
+    public static function appBackupDelete(string $name, ?string $snapshot = null): self
     {
         self::assertAppName($name);
+        if ($snapshot !== null && ! preg_match('/^[0-9a-f]{8,64}$/', $snapshot)) {
+            throw new InvalidArgumentException('Invalid snapshot.');
+        }
 
-        return new self(ServerScript::AppBackupDelete, ['--name', $name]);
+        return new self(ServerScript::AppBackupDelete, ['--name', $name, ...($snapshot !== null ? ['--snapshot', $snapshot] : [])]);
     }
 
     /**

@@ -11,7 +11,10 @@ return [
 
     'welcome' => [
         'title' => 'Willkommen',
-        'text' => 'Das Panel befindet sich im Aufbau. Hier erscheinen bald Server, Webseiten und laufende Aufgaben.',
+        'text' => 'Hallo :name. Hier siehst du auf einen Blick die wichtigsten Zahlen zu Benutzern, Webseiten und Anmeldungen, darunter, ob alle Server und Apps laufen, wo Updates warten und welche Zertifikate bald ablaufen. Orange markiert, was deine Aufmerksamkeit braucht.',
+        'site' => 'Webseite anlegen',
+        'customer' => 'Kunde anlegen',
+        'app' => 'Neues Projekt',
     ],
 
     'stats' => [
@@ -40,5 +43,14 @@ return [
         'expires' => 'läuft ab am :date',
         'expired' => 'abgelaufen am :date',
         'all' => 'Alle Server',
+    ],
+
+    'apps' => [
+        'title' => 'Apps',
+        'all' => 'Alle Projekte',
+        'none' => 'Noch kein Projekt angelegt.',
+        'all_good' => 'Alle Projekte laufen vollständig.',
+        'attention' => '{1} Ein Projekt läuft nicht vollständig.|[2,*] :count Projekte laufen nicht vollständig.',
+        'updates' => '{1} Für ein Projekt gibt es neue Images.|[2,*] Für :count Projekte gibt es neue Images.',
     ],
 ];

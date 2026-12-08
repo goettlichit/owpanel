@@ -91,6 +91,27 @@ class AppBackupController extends Controller
         return redirect()->route('apps.backups', $app)->with('status', __('apps.backups.restore_started'));
     }
 
+    /**
+     * Deletes one backup of the app (E-238); it cannot be undone, the page
+     * asks first.
+     */
+    public function destroy(Request $request, DockerApp $app): RedirectResponse
+    {
+        Gate::authorize('update', $app);
+        $snapshot = $request->validate(['snapshot' => ['required', 'string', 'regex:/^[0-9a-f]{8,64}$/']])['snapshot'];
+        if (! $app->server->backupActive()) {
+            return back()->with('error', __('apps.backups.not_ready'));
+        }
+        if ($app->busy()) {
+            return back()->with('error', __('apps.busy'));
+        }
+
+        ServerTask::start($app->server, ScriptCall::appBackupDelete($app->name, $snapshot), $request->user(), app: $app);
+        Audit::record('app.backup_deleted', $app, ['name' => $app->name, 'snapshot' => $snapshot], $request->user());
+
+        return redirect()->route('apps.backups', $app)->with('status', __('apps.backups.delete_started'));
+    }
+
     public function settings(Request $request, DockerApp $app): RedirectResponse
     {
         Gate::authorize('update', $app);

@@ -279,7 +279,7 @@ return [
         'certificate_delete_failed' => 'Certbot could not delete the certificate.',
         'site_directory_unowned' => 'The website directory does not belong to an OWPanel user and was left untouched.',
         'invalid_snapshot' => 'Invalid backup.',
-        'snapshot_not_found' => 'This backup does not belong to this website or no longer exists.',
+        'snapshot_not_found' => 'This backup does not belong to this website or app or no longer exists.',
         'path_not_in_snapshot' => 'This path is not in the backup.',
         'database_not_in_snapshot' => 'This database is not in the backup.',
         'database_not_found' => 'This database no longer exists on the server.',

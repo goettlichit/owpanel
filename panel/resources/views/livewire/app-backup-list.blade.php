@@ -28,15 +28,27 @@
                             <td>@if ($snapshot['time'])<x-time :value="\Illuminate\Support\Carbon::parse($snapshot['time'])" />@endif</td>
                             <td class="text-secondary">{{ $snapshot['size'] !== null ? \Illuminate\Support\Number::fileSize((int) $snapshot['size'], 1) : '–' }}</td>
                             <td class="text-end">
-                                {{-- Puts back data/ after a safety backup (E-233). --}}
-                                <form method="POST" action="{{ route('apps.backups.restore', $dockerApp) }}" data-ow-busy="{{ __('apps.backups.restoring') }}"
-                                    onsubmit="return confirm(@js(__('apps.backups.restore_confirm', ['name' => $dockerApp->name])))">
-                                    @csrf
-                                    <input type="hidden" name="snapshot" value="{{ $snapshot['id'] }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-warning" @disabled($busy)>
-                                        <x-icon name="history" class="me-1" />{{ __('apps.backups.restore') }}
-                                    </button>
-                                </form>
+                                <div class="d-flex gap-1 justify-content-end">
+                                    {{-- Puts back data/ after a safety backup (E-233). --}}
+                                    <form method="POST" action="{{ route('apps.backups.restore', $dockerApp) }}" data-ow-busy="{{ __('apps.backups.restoring') }}"
+                                        onsubmit="return confirm(@js(__('apps.backups.restore_confirm', ['name' => $dockerApp->name])))">
+                                        @csrf
+                                        <input type="hidden" name="snapshot" value="{{ $snapshot['id'] }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning" @disabled($busy)>
+                                            <x-icon name="history" class="me-1" />{{ __('apps.backups.restore') }}
+                                        </button>
+                                    </form>
+                                    {{-- One backup, for good (E-238). --}}
+                                    <form method="POST" action="{{ route('apps.backups.destroy', $dockerApp) }}" data-ow-busy="{{ __('apps.backups.deleting') }}"
+                                        onsubmit="return confirm(@js(__('apps.backups.delete_confirm', ['id' => $snapshot['id']])))">
+                                        @csrf
+                                        @method('DELETE')
+                                        <input type="hidden" name="snapshot" value="{{ $snapshot['id'] }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger btn-icon" title="{{ __('apps.backups.delete') }}" aria-label="{{ __('apps.backups.delete') }}" @disabled($busy)>
+                                            <x-icon name="trash" />
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @endforeach

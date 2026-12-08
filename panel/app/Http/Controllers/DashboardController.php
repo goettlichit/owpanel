@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\Database;
+use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\Site;
 use App\Models\User;
@@ -27,6 +28,8 @@ class DashboardController extends Controller
         return view('dashboard.index', [
             'stats' => $admin ? $this->adminStats() : null,
             'servers' => $admin ? Server::orderBy('name')->get() : null,
+            // Docker apps (E-237): only where an application server exists.
+            'apps' => $admin && Server::where('mode', Server::MODE_APPLICATION)->exists() ? DockerApp::with('server')->orderBy('name')->get() : null,
             'expiring' => $admin ? $this->expiringCertificates() : collect(),
         ]);
     }
