@@ -20,7 +20,19 @@ return [
         'started' => 'Rebuild started: :sites.',
         'none' => 'No website is missing on the server.',
     ],
+    'apps' => [
+        'title' => 'Docker apps',
+        'empty' => 'There are no projects on this server yet.',
+        'schedule' => 'Schedule',
+        'mode' => 'Mode',
+        'included' => 'included',
+        'excluded' => 'not included',
+        'stopped' => 'stopped briefly',
+        'live' => 'while running',
+    ],
+
     'backup_all' => [
+        'started_apps' => '{1} The backup of one project is running.|[2,*] The backups of :count projects are running.',
         'started' => 'Backup of :count websites started.',
         'started_panel' => 'Backup of :count websites and the panel started.',
         'skipped' => ':skipped skipped because a task is running there or the website is missing on the server.',

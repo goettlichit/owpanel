@@ -75,6 +75,7 @@ class DockerApp extends Model
             'stopped_services' => 'array',
             'checked_at' => 'datetime',
             'backup_stop' => 'boolean',
+            'backup_enabled' => 'boolean',
         ];
     }
 
@@ -224,6 +225,17 @@ class DockerApp extends Model
 
         if (in_array($task->script, [ServerScript::AppBackend, ServerScript::GatewaySite], true)) {
             $this->domainTaskFinished($task, $succeeded);
+
+            return;
+        }
+        // Backups and restores start the app again themselves (E-233): their
+        // result only brings the state of the containers; a failed backup
+        // does not make the app failed, its message says so.
+        if (in_array($task->script, [ServerScript::AppBackup, ServerScript::AppRestore], true)) {
+            $services = self::parseServices($result['services'] ?? null);
+            if ($services !== null) {
+                $this->forceFill(['services' => $services, 'checked_at' => now(), 'status' => self::statusOf($services)])->save();
+            }
 
             return;
         }

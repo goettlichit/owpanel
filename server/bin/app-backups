@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Lists the restic backups of one Docker app (E-233), newest first, like
+# mailcow-backups. Read-only.
+#
+#   app-backups --name <name>
+#
+# Output: {"ok":true,"script":"app-backups","snapshots":[{"id":"1a2b3c4d",
+#          "time":"…","size":123,"added":45,"kind":"schedule"},…]}
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/backup.sh
+source /opt/owpanel/lib/backup.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+readonly LIST_FILTER='
+  [ .[]? | select(type == "object" and (.id | type == "string") and (.id | test("^[0-9a-f]{64}$")))
+    | {
+        id: .id[0:8],
+        time: (if (.time | type) == "string" then .time else null end),
+        size: (.summary.total_bytes_processed // null),
+        added: (.summary.data_added // null),
+        kind: (if ((.tags // []) | index("restore")) then "restore"
+               elif ((.tags // []) | index("manual")) then "manual"
+               else "schedule" end)
+      } ]
+  | sort_by(.time // "") | reverse | .[0:200]
+'
+
+main() {
+  local name=""
+  owp_init "app-backups"
+  [[ $# -eq 2 && "$1" == --name ]] || owp_die "invalid_arguments" "usage: app-backups --name <name>"
+  name="$2"
+  owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
+  owp_require_application
+  owp_require_root
+  owp_require_backup
+
+  owp_tmpdir
+  owp_restic snapshots --json --no-lock --tag "app:${name}" >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" \
+    || owp_die "list_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+
+  owp_result_ok "\"snapshots\":$("$OWP_JQ" -c "$LIST_FILTER" <"${OWP_TMPDIR}/snapshots.json")"
+}
+
+main "$@"

@@ -7,7 +7,7 @@
         @if ($server->backupActive())
             {{-- Everything at once: all websites and, on its server, the panel. --}}
             <x-slot:actions>
-                <form data-ow-busy="{{ __($server->observed() ? 'tasks.busy.mailcow_backup' : 'tasks.busy.backup_all') }}" data-ow-task="{{ $server->observed() ? 'mailcow-backup' : 'site-backup panel-backup' }}" method="POST" action="{{ route('servers.backups.all', $server) }}">
+                <form data-ow-busy="{{ __($server->observed() ? 'tasks.busy.mailcow_backup' : 'tasks.busy.backup_all') }}" data-ow-task="{{ $server->observed() ? 'mailcow-backup' : ($server->application() ? 'app-backup' : 'site-backup panel-backup') }}" method="POST" action="{{ route('servers.backups.all', $server) }}">
                     @csrf
                     <button type="submit" class="btn btn-primary">
                         <x-icon name="database-export" class="me-1" />{{ __('backups.create') }}
@@ -215,6 +215,44 @@
                         <livewire:mailcow-backup-list :server="$server" />
                     @else
                         <div class="card-body border-top text-secondary">{{ __('server_backups.mailcow.not_ready') }}</div>
+                    @endif
+                </x-card>
+            @elseif ($server->application())
+                {{-- The Docker apps of an application server (E-233). --}}
+                <x-card :title="__('server_backups.apps.title')" :flush="true">
+                    @if ($apps->isEmpty())
+                        <div class="card-body text-secondary">{{ __('server_backups.apps.empty') }}</div>
+                    @else
+                        <div class="table-responsive">
+                            <table class="table table-vcenter card-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">{{ __('apps.fields.project') }}</th>
+                                        <th scope="col">{{ __('server_backups.apps.schedule') }}</th>
+                                        <th scope="col">{{ __('server_backups.apps.mode') }}</th>
+                                        <th scope="col">{{ __('apps.backups.last') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($apps as $dockerApp)
+                                        <tr>
+                                            <td><a href="{{ route('apps.backups', $dockerApp) }}">{{ $dockerApp->name }}</a></td>
+                                            <td>
+                                                <x-badge :tone="$dockerApp->backup_enabled ? 'ok' : 'neutral'">{{ __($dockerApp->backup_enabled ? 'server_backups.apps.included' : 'server_backups.apps.excluded') }}</x-badge>
+                                            </td>
+                                            <td class="text-secondary">{{ __($dockerApp->backup_stop ? 'server_backups.apps.stopped' : 'server_backups.apps.live') }}</td>
+                                            <td>
+                                                @if ($task = $appTasks[$dockerApp->id])
+                                                    <livewire:task-badge :task="$task" :label="__('backups.last')" :key="$task->id" />
+                                                @else
+                                                    <span class="text-secondary">–</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
                     @endif
                 </x-card>
             @else

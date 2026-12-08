@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AppBackupController;
 use App\Http\Controllers\AppDomainController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CustomerAccessController;
@@ -332,6 +333,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/apps/{app}/env', [DockerAppController::class, 'env'])->middleware('throttle:30,1')->name('apps.env');
         // Domains of an app through the gateway (E-227).
         Route::get('/apps/{app}/domains', [AppDomainController::class, 'index'])->name('apps.domains');
+        Route::get('/apps/{app}/backups', [AppBackupController::class, 'index'])->name('apps.backups');
         Route::middleware('throttle:10,1')->group(function () {
             Route::post('/apps', [DockerAppController::class, 'store'])->name('apps.store');
             // Takes over a directory that is already on the server (E-226).
@@ -344,6 +346,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/apps/{app}/domains/{domain}/connect', [AppDomainController::class, 'connect'])->name('apps.domains.connect');
             Route::post('/apps/{app}/domains/{domain}/dns', [AppDomainController::class, 'dns'])->name('apps.domains.dns');
             Route::delete('/apps/{app}/domains/{domain}', [AppDomainController::class, 'destroy'])->name('apps.domains.destroy');
+            Route::post('/apps/{app}/backups', [AppBackupController::class, 'store'])->name('apps.backups.store');
+            Route::post('/apps/{app}/backups/restore', [AppBackupController::class, 'restore'])->name('apps.backups.restore');
+            Route::put('/apps/{app}/backups/settings', [AppBackupController::class, 'settings'])->name('apps.backups.settings');
         });
 
         Route::get('/servers', [ServerController::class, 'index'])->name('servers.index');

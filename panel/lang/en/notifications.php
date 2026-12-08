@@ -29,7 +29,7 @@ return [
     'events' => [
         'backup_failed' => [
             'label' => 'Backup failed',
-            'hint' => 'Automatic backup of a website or the panel',
+            'hint' => 'Automatic backup of a website, a Docker app or the panel',
             'raised' => 'Backup on :server failed',
             'raised_body' => 'Affected: :items. The log is under Server → Backups.',
             'resolved' => 'Backups on :server succeed again',
@@ -97,7 +97,7 @@ return [
         ],
         'restore_finished' => [
             'label' => 'Restore finished',
-            'hint' => 'Website brought back from a backup',
+            'hint' => 'Website or Docker app brought back from a backup',
             'raised' => ':site restored',
             'raised_body' => 'On :server, duration: :duration.',
         ],

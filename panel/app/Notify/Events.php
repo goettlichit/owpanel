@@ -29,7 +29,7 @@ final class Events
     {
         self::safely(function () use ($task) {
             $manual = in_array('--manual', (array) $task->arguments, true);
-            $backup = in_array($task->script, [ServerScript::SiteBackup, ServerScript::PanelBackup], true);
+            $backup = in_array($task->script, [ServerScript::SiteBackup, ServerScript::PanelBackup, ServerScript::AppBackup], true);
             $server = $task->server;
 
             if ($task->status === TaskStatus::Failed) {
@@ -56,10 +56,10 @@ final class Events
                 return;
             }
 
-            if ($task->script === ServerScript::SiteRestore) {
+            if (in_array($task->script, [ServerScript::SiteRestore, ServerScript::AppRestore], true)) {
                 Notifier::notify(NotificationEvent::RestoreFinished, "restore:{$task->getKey()}", [
                     'server' => $server->name,
-                    'site' => (string) ($task->site?->domain ?? ''),
+                    'site' => (string) ($task->site?->domain ?? $task->app?->name ?? ''),
                     'duration' => self::duration($task->started_at, $task->finished_at),
                 ], route('tasks.show', $task));
 
@@ -69,7 +69,7 @@ final class Events
             if ($backup && $manual) {
                 Notifier::notify(NotificationEvent::BackupSucceeded, "backup:{$task->getKey()}", [
                     'server' => $server->name,
-                    'items' => $task->site?->domain ?? __('notifications.panel'),
+                    'items' => self::backupItem($task),
                     'duration' => self::duration($task->started_at, $task->finished_at),
                 ], route('tasks.show', $task));
 
@@ -94,7 +94,7 @@ final class Events
         $server = $finished->server;
         $tasks = $finished->batch === null
             ? collect([$finished])
-            : $server->tasks()->with('site')->where('batch', $finished->batch)->get();
+            : $server->tasks()->with(['site', 'app'])->where('batch', $finished->batch)->get();
 
         if ($tasks->contains(fn (ServerTask $task) => ! $task->isFinished())
             || $tasks->contains(fn (ServerTask $task) => $task->status !== TaskStatus::Succeeded)) {
@@ -103,9 +103,17 @@ final class Events
 
         Notifier::notify(NotificationEvent::BackupSucceeded, 'backups:'.($finished->batch ?? $finished->getKey()), [
             'server' => $server->name,
-            'items' => $tasks->map(fn (ServerTask $task) => $task->site?->domain ?? __('notifications.panel'))->unique()->sort()->implode(', '),
+            'items' => $tasks->map(fn (ServerTask $task) => self::backupItem($task))->unique()->sort()->implode(', '),
             'duration' => self::duration($tasks->min('started_at'), $tasks->max('finished_at')),
         ], route('servers.backups', $server));
+    }
+
+    /**
+     * What a backup task saved: a website, a Docker app (E-233) or the panel.
+     */
+    private static function backupItem(ServerTask $task): string
+    {
+        return $task->site?->domain ?? $task->app?->name ?? __('notifications.panel');
     }
 
     public static function snapshotDone(ServerSnapshot $run): void

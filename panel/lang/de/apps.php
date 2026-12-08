@@ -46,6 +46,30 @@ return [
         'env' => 'Variablen',
     ],
 
+    'backups' => [
+        'title' => 'Sicherungen',
+        'list' => 'Sicherungen des Projekts',
+        'now' => 'Jetzt sichern',
+        'running' => 'Projekt wird gesichert …',
+        'started' => 'Die Sicherung läuft.',
+        'restore' => 'Wiederherstellen',
+        'restoring' => 'Wird wiederhergestellt …',
+        'restore_started' => 'Die Wiederherstellung läuft.',
+        'restore_confirm' => 'Daten von :name aus dieser Sicherung wiederherstellen? Das Projekt wird dafür angehalten, der aktuelle Stand vorher gesichert. Dateien in data/, die es in der Sicherung nicht gibt, werden gelöscht.',
+        'not_ready' => 'Für den Server ist noch kein Sicherungsziel eingerichtet.',
+        'setup' => 'Sicherung für :server einrichten',
+        'settings' => 'Einstellungen',
+        'enabled' => 'In die geplanten Sicherungen aufnehmen',
+        'enabled_hint' => 'Zeitplan und Aufbewahrung wie beim Server :server.',
+        'stop' => 'Für die Sicherung kurz anhalten',
+        'stop_hint' => 'Empfohlen für Datenbanken und SQLite, damit die Sicherung in sich stimmig ist. Ohne Häkchen wird laufend gesichert.',
+        'save' => 'Speichern',
+        'saved' => 'Die Einstellungen sind gespeichert.',
+        'last' => 'Letzte Sicherung',
+        'about_title' => 'Was gesichert wird',
+        'about' => 'Das ganze Verzeichnis des Projekts mit Compose-Datei, Variablen und data/, verschlüsselt mit restic in das Repository des Servers. Wiederhergestellt wird nur data/; Compose-Datei und Variablen bleiben, wie sie im Panel stehen. Vor jeder Wiederherstellung sichert das Panel den aktuellen Stand, die letzten fünf solcher Sicherungen bleiben.',
+    ],
+
     'usage' => [
         'cpu' => 'CPU :value',
         'memory' => 'RAM :value',
@@ -203,6 +227,7 @@ return [
         'logs' => 'Logs',
         'domains' => 'Domains',
         'env' => 'Variablen',
+        'backups' => 'Sicherungen',
     ],
 
     'toast' => [

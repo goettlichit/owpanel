@@ -59,8 +59,9 @@ setup() {
 @test "the app scripts refuse to run on other servers than application servers" {
   local script
   printf 'ROLE=web\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
-  local -A args=([app-deploy]="--name pocket-id" [app-control]="--name pocket-id --action stop" [app-status]="" [app-logs]="--name pocket-id" [app-stats]="")
-  for script in app-deploy app-control app-status app-logs app-stats; do
+  local -A args=([app-deploy]="--name pocket-id" [app-control]="--name pocket-id --action stop" [app-status]="" [app-logs]="--name pocket-id" [app-stats]=""
+    [app-backup]="--name pocket-id" [app-backups]="--name pocket-id" [app-restore]="--name pocket-id --snapshot 1a2b3c4d")
+  for script in app-deploy app-control app-status app-logs app-stats app-backup app-backups app-restore; do
     sed -e "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" "${ROOT}/server/bin/${script}" >"${BATS_TEST_TMPDIR}/${script}"
     # shellcheck disable=SC2086  # the arguments are words
     run bash "${BATS_TEST_TMPDIR}/${script}" ${args[$script]} </dev/null
@@ -161,6 +162,110 @@ STUB
   [ "$(jq -r '.cpus > 0 and .memory_bytes > 0' <<<"${lines[-1]}")" = true ]
   OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-stats" --all
   [ "${lines[-1]}" = '{"ok":false,"script":"app-stats","error":"invalid_arguments"}' ]
+}
+
+# A fake docker that records its calls and knows two services, web running
+# and worker stopped, and a fake restic that records its calls.
+fake_backup_tools() {
+  local bin="${BATS_TEST_TMPDIR}/bin"
+  mkdir -p "$bin" "${OWP_BACKUP_DIR}" "${OWP_APPS_DIR}/demo/data"
+  printf 'sftp:test:/restic\n' >"${OWP_BACKUP_DIR}/repository"
+  printf 'pw\n' >"${OWP_BACKUP_DIR}/repo-password"
+  printf 'Host x\n' >"${OWP_BACKUP_DIR}/ssh_config"
+  printf '{"services":{}}' >"${OWP_APPS_DIR}/demo/compose.resolved.json"
+  cat >"${bin}/docker" <<STUB
+#!/bin/bash
+echo "docker \$*" >>"${BATS_TEST_TMPDIR}/calls"
+case "\$*" in
+  *" ps --all --quiet") printf 'aaaaaaaaaaaa\\nbbbbbbbbbbbb\\n' ;;
+  inspect*) printf '[{"Config":{"Labels":{"com.docker.compose.service":"web"},"Image":"nginx"},"State":{"Status":"running","ExitCode":0,"StartedAt":"2026-12-08T07:00:00.1Z"}},{"Config":{"Labels":{"com.docker.compose.service":"worker"},"Image":"x"},"State":{"Status":"exited","ExitCode":0}}]' ;;
+esac
+STUB
+  cat >"${bin}/restic" <<STUB
+#!/bin/bash
+echo "restic \$*" >>"${BATS_TEST_TMPDIR}/calls"
+case "\$*" in
+  *" backup "*) [ -z "\${RESTIC_FAIL:-}" ] || { echo "Fatal: boom" >&2; exit 1; }
+    printf '{"message_type":"summary","data_added":12,"total_bytes_processed":345,"snapshot_id":"1a2b3c4d5e6f"}\\n' ;;
+  *" snapshots "*) printf '[{"id":"%s","time":"2026-12-08T07:00:00Z","tags":["app","app:demo","manual"]}]' "1a2b3c4d\$(printf '0%.0s' {1..56})" ;;
+  *" restore "*) target="\$(sed -n 's/.*--target \\([^ ]*\\).*/\\1/p' <<<"\$*")"; mkdir -p "\${target}${OWP_APPS_DIR}/demo/data"; echo restored >"\${target}${OWP_APPS_DIR}/demo/data/file" ;;
+esac
+STUB
+  chmod +x "${bin}/docker" "${bin}/restic"
+  printf 'ROLE=application\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
+}
+
+app_script() {
+  sed -e "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" -e 's/^  owp_require_root$/  :/' \
+    -e 's#install -d -o root -g root -m 0755 /run/owpanel-apps#mkdir -p /tmp/owpanel-apps-test#' \
+    -e 's#/run/owpanel-apps/#/tmp/owpanel-apps-test/#' \
+    "${ROOT}/server/bin/$1" >"${BATS_TEST_TMPDIR}/$1"
+}
+
+@test "app-backup stops the running services, backs up and starts them again" {
+  export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_backup_tools
+  app_script app-backup
+  OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" \
+    run bash "${BATS_TEST_TMPDIR}/app-backup" --name demo --manual
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.snapshot + " " + .kind + " " + (.bytes | tostring)' <<<"${lines[-1]}")" = "1a2b3c4d manual 345" ]
+  grep -q 'compose .* stop --timeout 60 web$' "${BATS_TEST_TMPDIR}/calls"
+  grep -q "restic .*backup --json --quiet --tag app,app:demo,manual .*${OWP_APPS_DIR}/demo$" "${BATS_TEST_TMPDIR}/calls"
+  grep -q 'compose .* start web$' "${BATS_TEST_TMPDIR}/calls"
+  grep -q 'forget --quiet --prune --tag app:demo,schedule --group-by tags' "${BATS_TEST_TMPDIR}/calls"
+  # stop, backup, start in that order
+  [ "$(grep -n 'stop --timeout\| backup \| start web' "${BATS_TEST_TMPDIR}/calls" | cut -d: -f1 | tr '\n' ' ')" = "$(grep -n 'stop --timeout\| backup \| start web' "${BATS_TEST_TMPDIR}/calls" | cut -d: -f1 | sort -n | tr '\n' ' ')" ]
+}
+
+@test "app-backup starts the services again when the backup fails and keeps them running with --live" {
+  export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_backup_tools
+  app_script app-backup
+  RESTIC_FAIL=1 OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" \
+    run bash "${BATS_TEST_TMPDIR}/app-backup" --name demo
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-backup","error":"backup_failed"}' ]
+  grep -q 'compose .* start web$' "${BATS_TEST_TMPDIR}/calls"
+
+  : >"${BATS_TEST_TMPDIR}/calls"
+  OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" \
+    run bash "${BATS_TEST_TMPDIR}/app-backup" --name demo --live
+  [ "$status" -eq 0 ]
+  ! grep -q ' stop \| start ' "${BATS_TEST_TMPDIR}/calls" || { cat "${BATS_TEST_TMPDIR}/calls"; return 1; }
+}
+
+@test "app-restore replaces data/ from a backup of the app after a safety backup" {
+  command -v rsync >/dev/null || skip "rsync not installed"
+  export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_backup_tools
+  echo old >"${OWP_APPS_DIR}/demo/data/old"
+  app_script app-restore
+  OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" \
+    run bash "${BATS_TEST_TMPDIR}/app-restore" --name demo --snapshot 1a2b3c4d
+  [ "$status" -eq 0 ]
+  [ "$(cat "${OWP_APPS_DIR}/demo/data/file")" = restored ]
+  [ ! -e "${OWP_APPS_DIR}/demo/data/old" ]
+  grep -q 'backup --quiet --tag app,app:demo,restore' "${BATS_TEST_TMPDIR}/calls"
+  grep -q 'compose .* start web$' "${BATS_TEST_TMPDIR}/calls"
+
+  OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" \
+    run bash "${BATS_TEST_TMPDIR}/app-restore" --name demo --snapshot 9f9f9f9f
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-restore","error":"snapshot_not_found"}' ]
+  OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" \
+    run bash "${BATS_TEST_TMPDIR}/app-restore" --name demo --snapshot 'x;y'
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-restore","error":"invalid_snapshot"}' ]
+}
+
+@test "app-backups lists the backups of the app" {
+  export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_backup_tools
+  app_script app-backups
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backups" --name demo
+  [ "$status" -eq 0 ]
+  [ "$(jq -c '.snapshots | map([.id, .kind])' <<<"${lines[-1]}")" = '[["1a2b3c4d","manual"]]' ]
+  grep -q 'snapshots --json --no-lock --tag app:demo' "${BATS_TEST_TMPDIR}/calls"
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backups" --name ../x
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-backups","error":"invalid_name"}' ]
 }
 
 @test "app-read reports a missing directory and refuses bad names" {

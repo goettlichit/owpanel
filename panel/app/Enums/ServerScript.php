@@ -67,6 +67,9 @@ enum ServerScript: string
     case AppRead = 'app-read';
     case AppStats = 'app-stats';
     case AppBackend = 'app-backend';
+    case AppBackup = 'app-backup';
+    case AppBackups = 'app-backups';
+    case AppRestore = 'app-restore';
 
     public const DIRECTORY = '/opt/owpanel/bin';
 
@@ -90,7 +93,7 @@ enum ServerScript: string
             self::SiteBackup, self::SiteBackups, self::SiteBackupFiles,
             self::PanelBackup, self::PanelBackups, self::PanelBackupFiles,
             self::MailcowUpdateCheck, self::MailcowBackup, self::MailcowBackups,
-            self::AppStatus, self::AppLogs, self::AppRead, self::AppStats,
+            self::AppStatus, self::AppLogs, self::AppRead, self::AppStats, self::AppBackup, self::AppBackups,
         ], true);
     }
 
@@ -129,6 +132,7 @@ enum ServerScript: string
             self::ServerProvision, self::FirewallRules, self::FirewallConfirm, self::ServerFail2ban, self::ServerBlocklist, self::ServerSsh,
             self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::BackupSetup,
             self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend, self::AppStats,
+            self::AppBackup, self::AppBackups, self::AppRestore,
         ], true);
     }
 
@@ -138,7 +142,10 @@ enum ServerScript: string
      */
     public function forApps(): bool
     {
-        return in_array($this, [self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend, self::AppStats], true);
+        return in_array($this, [
+            self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend, self::AppStats,
+            self::AppBackup, self::AppBackups, self::AppRestore,
+        ], true);
     }
 
     /**
@@ -188,6 +195,9 @@ enum ServerScript: string
             self::AppBackend => 180,
             self::AppStatus, self::AppLogs, self::AppRead => 30,
             self::AppStats => 45,
+            // Stops the app, sends its directory with restic, starts it (E-233).
+            self::AppBackup, self::AppRestore => 3600,
+            self::AppBackups => 120,
             // Returns at once, the reboot follows 15 seconds later.
             self::ServerReboot, self::ServerSsh => 60,
             // apt-get dist-upgrade, plus up to 10 minutes waiting for the apt lock (E-154).

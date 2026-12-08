@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Backs up a Docker app (E-223, E-233): its directory /srv/owpanel/apps/<name>/
+# with Compose file, variables and data/ into the restic repository of the
+# server. By default the running containers are stopped for it and started
+# again afterwards, also when the backup fails; with --live they keep
+# running. Tags: app, app:<name> and schedule or manual. Old scheduled
+# backups of the app are removed like those of websites.
+#
+#   app-backup --name <name> [--manual] [--live] [--keep-hourly N]
+#              [--keep-daily N --keep-weekly N --keep-monthly N]
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/backup.sh
+source /opt/owpanel/lib/backup.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+usage() {
+  owp_die "invalid_arguments" "usage: app-backup --name <name> [--manual] [--live] [--keep-hourly N] [--keep-daily N --keep-weekly N --keep-monthly N]"
+}
+
+# The services stopped for the backup, started again on every way out.
+APP_NAME=""
+APP_STOPPED=()
+# Before an error result, so that it stays the last line; the exit trap
+# only catches what slipped through, quietly.
+app_resume() {
+  ((${#APP_STOPPED[@]} > 0)) || return 0
+  if [[ "${1:-}" == quiet ]]; then
+    owp_app_compose "$APP_NAME" start "${APP_STOPPED[@]}" >/dev/null 2>&1 || true
+  else
+    owp_log "starting ${APP_STOPPED[*]} again"
+    owp_app_compose "$APP_NAME" start "${APP_STOPPED[@]}" >&2 || owp_warn "starting the app again failed"
+  fi
+  APP_STOPPED=()
+}
+
+app_die() {
+  app_resume loud
+  owp_die "$@"
+}
+
+main() {
+  local name="" hourly=0 daily=7 weekly=4 monthly=6 kind="schedule" live=0 value dir summary snapshot added bytes services
+  owp_init "app-backup"
+  trap 'rc=$?; app_resume quiet; (exit "$rc"); owp_on_exit' EXIT
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name | --keep-hourly | --keep-daily | --keep-weekly | --keep-monthly)
+        [[ $# -ge 2 ]] || usage
+        case "$1" in
+          --name) name="$2" ;;
+          --keep-hourly) hourly="$2" ;;
+          --keep-daily) daily="$2" ;;
+          --keep-weekly) weekly="$2" ;;
+          --keep-monthly) monthly="$2" ;;
+        esac
+        shift 2
+        ;;
+      --manual)
+        kind="manual"
+        shift
+        ;;
+      --live)
+        live=1
+        shift
+        ;;
+      *) usage ;;
+    esac
+  done
+  [[ -n "$name" ]] || usage
+  owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
+  for value in "$hourly" "$daily" "$weekly" "$monthly"; do
+    [[ "$value" =~ ^[0-9]{1,3}$ ]] || usage
+  done
+  ((daily >= 1)) || owp_die "invalid_arguments" "keep at least one daily snapshot"
+  owp_require_application
+  owp_require_root
+  owp_require_backup
+  dir="$(owp_app_dir "$name")"
+  [[ -f "${dir}/compose.resolved.json" ]] || owp_die "app_not_found" "app ${name} is not installed"
+  owp_app_lock "$name" 3600
+  APP_NAME="$name"
+
+  if ((live == 0)); then
+    mapfile -t APP_STOPPED < <(owp_app_services_json "$name" | "$OWP_JQ" -r '.[] | select(.state == "running") | .service')
+    if ((${#APP_STOPPED[@]} > 0)); then
+      owp_log "stopping ${APP_STOPPED[*]} for the backup"
+      owp_app_compose "$name" stop --timeout 60 "${APP_STOPPED[@]}" >&2 || owp_die "app_stop_failed" "the app did not stop"
+    fi
+  fi
+
+  owp_tmpdir
+  owp_log "backing up ${dir} (${kind}$( ((live == 1)) && printf ', running'))"
+  if ! owp_restic backup --json --quiet --tag "app,app:${name},${kind}" --host "$(hostname -s)" \
+    "$dir" >"${OWP_TMPDIR}/backup.json" 2>"${OWP_TMPDIR}/restic.err"; then
+    app_die "backup_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+  fi
+  app_resume loud
+  summary="$(grep '"message_type":"summary"' "${OWP_TMPDIR}/backup.json" | tail -n 1)"
+  snapshot="$(sed -n 's/.*"snapshot_id":"\([0-9a-f]\{8,64\}\)".*/\1/p' <<<"$summary")"
+  added="$(sed -n 's/.*"data_added":\([0-9]*\).*/\1/p' <<<"$summary")"
+  bytes="$(sed -n 's/.*"total_bytes_processed":\([0-9]*\).*/\1/p' <<<"$summary")"
+
+  owp_log "removing old scheduled backups of ${name} (keep ${hourly} hourly, ${daily} daily, ${weekly} weekly, ${monthly} monthly)"
+  if ! owp_restic forget --quiet --prune --tag "app:${name},schedule" --group-by tags \
+    --keep-hourly "$hourly" --keep-daily "$daily" --keep-weekly "$weekly" --keep-monthly "$monthly" >/dev/null 2>"${OWP_TMPDIR}/restic.err"; then
+    owp_warn "removing old backups failed: $(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+  fi
+  services="$(owp_app_services_json "$name")"
+  owp_result_ok "\"name\":\"${name}\",\"snapshot\":\"${snapshot:0:8}\",\"kind\":\"${kind}\",\"bytes\":${bytes:-0},\"bytes_added\":${added:-0},\"services\":${services}"
+}
+
+main "$@"

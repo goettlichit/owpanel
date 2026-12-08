@@ -937,6 +937,60 @@ final readonly class ScriptCall
     }
 
     /**
+     * A backup of an app (server/bin/app-backup, E-233): scheduled with the
+     * retention of the server, or manual; $live keeps it running.
+     *
+     * @param  array{hourly: int, daily: int, weekly: int, monthly: int}|null  $retention
+     */
+    public static function appBackup(string $name, bool $manual, bool $live, ?array $retention = null): self
+    {
+        self::assertAppName($name);
+        $arguments = ['--name', $name];
+        if ($manual) {
+            $arguments[] = '--manual';
+        }
+        if ($live) {
+            $arguments[] = '--live';
+        }
+        if (! $manual && $retention !== null) {
+            foreach (['hourly', 'daily', 'weekly', 'monthly'] as $key) {
+                $value = $retention[$key];
+                if ($value < 0 || $value > 999 || ($key === 'daily' && $value < 1)) {
+                    throw new InvalidArgumentException('Invalid retention.');
+                }
+                if ($key !== 'hourly' || $value > 0) {
+                    array_push($arguments, '--keep-'.$key, (string) $value);
+                }
+            }
+        }
+
+        return new self(ServerScript::AppBackup, $arguments);
+    }
+
+    /**
+     * The backups of an app (server/bin/app-backups, E-233).
+     */
+    public static function appBackups(string $name): self
+    {
+        self::assertAppName($name);
+
+        return new self(ServerScript::AppBackups, ['--name', $name]);
+    }
+
+    /**
+     * Puts back data/ of an app from one of its backups (server/bin/app-restore, E-233).
+     */
+    public static function appRestore(string $name, string $snapshot): self
+    {
+        self::assertAppName($name);
+        if (! preg_match('/^[0-9a-f]{8,64}$/', $snapshot)) {
+            throw new InvalidArgumentException('Invalid snapshot.');
+        }
+
+        return new self(ServerScript::AppRestore, ['--name', $name, '--snapshot', $snapshot]);
+    }
+
+    /**
      * CPU and memory of the containers of all apps (server/bin/app-stats, E-231).
      */
     public static function appStats(): self
