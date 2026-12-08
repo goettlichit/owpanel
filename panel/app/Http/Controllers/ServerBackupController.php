@@ -48,10 +48,6 @@ class ServerBackupController extends Controller
 
         $sites = $server->sites()->orderBy('domain')->get();
         $mailcow = $server->observed();
-        // An application server backs up its apps (E-233).
-        $apps = $server->application()
-            ? DockerApp::where('server_id', $server->getKey())->orderBy('name')->get()
-            : collect();
 
         return view('servers.backups', [
             'server' => $server,
@@ -59,8 +55,6 @@ class ServerBackupController extends Controller
             'boxes' => $boxes,
             'boxesError' => $boxesError,
             'sites' => $sites,
-            'apps' => $apps,
-            'appTasks' => $apps->mapWithKeys(fn (DockerApp $app) => [$app->getKey() => $app->tasks()->where('script', ServerScript::AppBackup->value)->latest('created_at')->latest('id')->first()]),
             'missing' => $mailcow || $server->application() ? collect() : Rebuild::missingSites($server),
             // Line of the target card (docs/DESIGN.md): blue none, orange connecting,
             // green connected, red when the latest backup failed.
@@ -231,6 +225,29 @@ class ServerBackupController extends Controller
      * out, as is the panel while its backup runs.
      */
     /**
+     * Brings the directory of a gone app back from its newest backup
+     * (E-235); the administrator then takes it over like a kept one. Never
+     * for an app that exists; the script refuses an existing directory.
+     */
+    public function recoverApp(Request $request, Server $server): RedirectResponse
+    {
+        Gate::authorize('manageBackups', $server);
+        Gate::authorize('create', DockerApp::class);
+        $name = $request->validate(['name' => ['required', 'string', 'regex:'.DockerApp::NAME_PATTERN]])['name'];
+        if (! $server->application() || ! $server->backupActive()) {
+            return back()->with('error', __('apps.backups.not_ready'));
+        }
+        if (DockerApp::where('name', $name)->exists()) {
+            return back()->with('error', __('server_backups.orphans.exists'));
+        }
+
+        ServerTask::start($server, ScriptCall::appRecover($name), $request->user());
+        Audit::record('app.recovered', $server, ['name' => $name], $request->user());
+
+        return back()->with('status', __('server_backups.orphans.recover_started', ['name' => $name]));
+    }
+
+    /**
      * Deletes all backups of an app that is gone (E-234), after typing its
      * name. Apps that still exist on the server keep theirs here; they go
      * with the app when it is removed and the box is ticked.
@@ -252,7 +269,7 @@ class ServerBackupController extends Controller
         ServerTask::start($server, ScriptCall::appBackupDelete($data['name']), $request->user());
         Audit::record('app.backups_deleted', $server, ['name' => $data['name']], $request->user());
 
-        return redirect()->route('servers.backups', $server)->with('status', __('server_backups.orphans.started', ['name' => $data['name']]));
+        return back()->with('status', __('server_backups.orphans.started', ['name' => $data['name']]));
     }
 
     /**

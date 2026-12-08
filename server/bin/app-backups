@@ -2,7 +2,8 @@
 # Lists the restic backups of one Docker app (E-233), newest first, or with
 # --all every app that has backups (E-234). Read-only.
 #   app-backups --name <name>  -> "snapshots":[{"id","time","size","added","kind"}]
-#   app-backups --all          -> "apps":[{"name","count","latest"}]
+#   app-backups --all          -> "apps":[{"name","count","latest","directory"}]
+# directory: the app's directory exists on the server (E-235).
 set -euo pipefail
 
 # shellcheck source=server/lib/common.sh
@@ -32,12 +33,12 @@ readonly APPS_FILTER='
     | ((.tags // [])[] | select(type == "string" and test("^app:[a-z][a-z0-9-]{0,30}[a-z0-9]$")) | ltrimstr("app:"))
     | {name: ., time: ($s.time // "")} ]
   | group_by(.name)
-  | map({name: .[0].name, count: length, latest: (map(.time) | max)})
+  | map({name: .[0].name, count: length, latest: (map(.time) | max), directory: (.[0].name as $n | $dirs | index($n) != null)})
   | sort_by(.name) | .[0:500]
 '
 
 main() {
-  local name=""
+  local name="" dirs
   owp_init "app-backups"
   [[ ($# -eq 1 && "$1" == --all) || ($# -eq 2 && "$1" == --name) ]] || owp_die "invalid_arguments" "usage: app-backups --name <name> | --all"
   [[ $# -eq 1 ]] || owp_valid_app_name "$2" || owp_die "invalid_name" "invalid app name"
@@ -48,7 +49,8 @@ main() {
     owp_tmpdir
     owp_restic snapshots --json --no-lock --tag app >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" \
       || owp_die "list_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
-    owp_result_ok "\"apps\":$("$OWP_JQ" -c "$APPS_FILTER" <"${OWP_TMPDIR}/snapshots.json")"
+    dirs="$(find "$OWP_APPS_DIR" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | "$OWP_JQ" -Rsc 'split("\n") | map(select(length > 0))')"
+    owp_result_ok "\"apps\":$("$OWP_JQ" -c --argjson dirs "${dirs:-[]}" "$APPS_FILTER" <"${OWP_TMPDIR}/snapshots.json")"
     return 0
   fi
   name="$2"

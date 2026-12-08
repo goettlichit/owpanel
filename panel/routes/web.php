@@ -328,6 +328,8 @@ Route::middleware('auth')->group(function () {
         // Docker apps on application servers (E-222).
         Route::get('/apps', [DockerAppController::class, 'index'])->name('apps.index');
         Route::get('/apps/create', [DockerAppController::class, 'create'])->name('apps.create');
+        // Backups of gone apps on all application servers (E-235).
+        Route::get('/apps/backups', [AppBackupController::class, 'orphans'])->name('apps.orphans');
         Route::get('/apps/{app}', [DockerAppController::class, 'show'])->name('apps.show');
         Route::get('/apps/{app}/logs', [DockerAppController::class, 'logs'])->name('apps.logs');
         Route::get('/apps/{app}/env', [DockerAppController::class, 'env'])->middleware('throttle:30,1')->name('apps.env');
@@ -371,6 +373,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/servers/{server}/backups/panel', [ServerBackupController::class, 'backupPanel'])->middleware('throttle:10,1')->name('servers.backups.panel');
         Route::post('/servers/{server}/backups/all', [ServerBackupController::class, 'backupAll'])->middleware('throttle:10,1')->name('servers.backups.all');
         Route::delete('/servers/{server}/backups/apps', [ServerBackupController::class, 'destroyAppBackups'])->middleware('throttle:10,1')->name('servers.backups.apps.destroy');
+        Route::post('/servers/{server}/backups/apps/recover', [ServerBackupController::class, 'recoverApp'])->middleware('throttle:10,1')->name('servers.backups.apps.recover');
         Route::post('/servers/{server}/backups/mailcow/{snapshot}/restore', [ServerBackupController::class, 'restoreMailcow'])->where('snapshot', '[0-9a-f]{8}')->middleware('throttle:5,1')->name('servers.backups.mailcow.restore');
         Route::post('/servers/{server}/backups/rebuild', [ServerBackupController::class, 'rebuild'])->middleware('throttle:10,1')->name('servers.backups.rebuild');
 

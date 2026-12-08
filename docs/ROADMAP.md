@@ -269,7 +269,8 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 - [x] Auslastung je Projekt (CPU, RAM) in der App-Übersicht und auf der Projektseite; Ruhe bei Neustarts für alle Server (E-232) (E-231, E-232, PR #69, abgenommen am 2026-12-08)
 - [ ] Neue Images melden und per Knopf mit Sicherung einspielen; Benachrichtigungen (E-223)
 - [x] Sicherung des App-Verzeichnisses mit restic (je App anhalten oder laufend, im Zeitplan des Servers), Wiederherstellung von data/ (E-233, PR #70, abgenommen am 2026-12-08)
-- [ ] (in Arbeit: Draft-PR `feature/app-backup-cleanup`, E-234) Sicherungen entfernter Apps anzeigen und löschen; beim Entfernen wahlweise mitlöschen
+- [x] Backups entfernter Apps anzeigen und löschen; beim Entfernen wahlweise mitlöschen (E-234, PR #71, abgenommen am 2026-12-08)
+- [ ] (in Arbeit: Draft-PR `feature/app-restore-project`, E-235) Entfernte App aus dem Backup als Projekt zurückholen
 - [ ] Umzug einer App wie in Meilenstein 5.1, täglicher Abgleich unbekannter Projekte (E-223)
 - [ ] Anleitung auf Deutsch und Englisch mit Beispiel für Pocket ID, auch für den Umstieg vom Nginx Proxy Manager
 

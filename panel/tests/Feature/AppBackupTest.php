@@ -133,7 +133,7 @@ class AppBackupTest extends TestCase
         $this->runner(['app-backup' => ['name' => 'demo', 'snapshot' => '1a2b3c4d', 'kind' => 'manual', 'bytes' => 10, 'bytes_added' => 1, 'services' => []]]);
         $admin = $this->admin();
         $this->actingAs($admin)->get("/servers/{$this->server->id}/backups")->assertOk()
-            ->assertSee(__('server_backups.apps.title'))->assertSee(route('apps.backups', $this->project))
+            ->assertSee(route('apps.orphans'))->assertDontSee(__('server_backups.orphans.title'))
             ->assertSee('data-ow-task="app-backup"', false)->assertDontSee(__('server_backups.sites'));
 
         $this->actingAs($admin)->post("/servers/{$this->server->id}/backups/all")
@@ -151,7 +151,7 @@ class AppBackupTest extends TestCase
             'app-backup-delete' => ['name' => 'old', 'deleted' => 2],
         ]);
         $admin = $this->admin();
-        $this->actingAs($admin)->get("/servers/{$this->server->id}/backups")->assertOk()->assertSee(__('server_backups.orphans.title'));
+        $this->actingAs($admin)->get('/apps/backups')->assertOk()->assertSee(__('server_backups.orphans.title'));
 
         Livewire::withoutLazyLoading()->actingAs($admin)->test(OrphanAppBackups::class, ['server' => $this->server])
             ->assertSee('old')->assertDontSee('>demo<', false);
@@ -168,6 +168,52 @@ class AppBackupTest extends TestCase
         $customer = User::factory()->create();
         $this->actingAs($customer)->delete("/servers/{$this->server->id}/backups/apps", ['name' => 'old', 'confirm' => 'old'])->assertForbidden();
         Livewire::withoutLazyLoading()->actingAs($customer)->test(OrphanAppBackups::class, ['server' => $this->server])->assertForbidden();
+    }
+
+    public function test_a_gone_app_is_brought_back_and_taken_over(): void
+    {
+        $runner = $this->runner([
+            'app-backups' => ['apps' => [['name' => 'old', 'count' => 2, 'latest' => '2026-11-30T02:30:00Z']]],
+            'app-recover' => ['name' => 'old', 'snapshot' => '1a2b3c4d', 'data_bytes' => 2048],
+            'app-read' => ['name' => 'old', 'exists' => true, 'compose' => "services:\n  web:\n    image: nginx\n", 'env' => "A=b\n", 'data_bytes' => 2048, 'containers' => 0],
+        ]);
+        $admin = $this->admin();
+
+        Livewire::withoutLazyLoading()->actingAs($admin)->test(OrphanAppBackups::class, ['server' => $this->server])
+            ->assertSee(__('server_backups.orphans.recover'))->assertDontSee(__('server_backups.orphans.adopt'));
+
+        $this->actingAs($admin)->post("/servers/{$this->server->id}/backups/apps/recover", ['name' => 'old'])
+            ->assertSessionHas('status', __('server_backups.orphans.recover_started', ['name' => 'old']));
+        $task = ServerTask::where('script', ServerScript::AppRecover->value)->sole();
+        $this->assertSame(['--name', 'old'], $task->arguments);
+        $this->assertSame(TaskStatus::Succeeded, $task->status);
+
+        // Done: the directory is there, "Take over" leads into the form of
+        // a new project, filled.
+        $runner->answers['app-backups'] = ['apps' => [['name' => 'old', 'count' => 2, 'latest' => '2026-11-30T02:30:00Z', 'directory' => true]]];
+        Livewire::withoutLazyLoading()->actingAs($admin)->test(OrphanAppBackups::class, ['server' => $this->server])
+            ->assertSee(__('server_backups.orphans.adopt'))->assertSee(__('server_backups.orphans.delete'))->assertSeeHtml('action="'.route('apps.adopt').'"');
+        $this->actingAs($admin)->post('/apps/adopt', ['name' => 'old', 'server' => $this->server->id])
+            ->assertRedirect(route('apps.create'))->assertSessionHasInput('compose', "services:\n  web:\n    image: nginx\n");
+
+        // Never for an app that exists.
+        $this->actingAs($admin)->post("/servers/{$this->server->id}/backups/apps/recover", ['name' => 'demo'])
+            ->assertSessionHas('error', __('server_backups.orphans.exists'));
+        $this->assertSame(1, ServerTask::where('script', ServerScript::AppRecover->value)->count());
+
+        $this->actingAs(User::factory()->create())->post("/servers/{$this->server->id}/backups/apps/recover", ['name' => 'old'])->assertForbidden();
+    }
+
+    public function test_backups_without_a_project_of_all_servers_at_one_place(): void
+    {
+        $other = Server::factory()->application()->create(['name' => 'app2']);
+        $admin = $this->admin();
+        $this->actingAs($admin)->get('/apps')->assertOk()->assertSee(route('apps.orphans'));
+        $this->actingAs($admin)->get('/apps/backups')->assertOk()
+            ->assertSee(__('server_backups.apps.title'))->assertSee(__('server_backups.orphans.title'))->assertSee('app1')->assertSee('app2')
+            ->assertSee(route('apps.backups', $this->project))
+            ->assertSee(__('apps.backups.setup', ['server' => $other->display_name]));
+        $this->actingAs(User::factory()->create())->get('/apps/backups')->assertForbidden();
     }
 
     public function test_removing_an_app_can_delete_its_backups_afterwards(): void

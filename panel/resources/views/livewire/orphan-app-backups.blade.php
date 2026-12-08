@@ -23,18 +23,42 @@
                             <td class="text-end">
                                 @if (in_array($app['name'], $deleting, true))
                                     <span class="text-secondary small"><span class="spinner-border spinner-border-sm me-1" role="status"></span>{{ __('server_backups.orphans.deleting') }}</span>
+                                @elseif (in_array($app['name'], $recovering, true))
+                                    <span class="text-secondary small"><span class="spinner-border spinner-border-sm me-1" role="status"></span>{{ __('server_backups.orphans.recovering') }}</span>
                                 @else
-                                    {{-- All backups of the app, after typing its name (E-234). --}}
-                                    <form method="POST" action="{{ route('servers.backups.apps.destroy', $server) }}" data-ow-busy="{{ __('server_backups.orphans.deleting') }}" class="d-flex gap-2 justify-content-end">
-                                        @csrf
-                                        @method('DELETE')
-                                        <input type="hidden" name="name" value="{{ $app['name'] }}">
-                                        <input type="text" name="confirm" class="form-control form-control-sm font-monospace w-auto" autocomplete="off" spellcheck="false"
-                                            placeholder="{{ $app['name'] }}" aria-label="{{ __('server_backups.orphans.confirm', ['name' => $app['name']]) }}" title="{{ __('server_backups.orphans.confirm', ['name' => $app['name']]) }}" required>
-                                        <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">
-                                            <x-icon name="trash" class="me-1" />{{ __('server_backups.orphans.delete') }}
-                                        </button>
-                                    </form>
+                                    <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
+                                        @if ($app['directory'] ?? false)
+                                            {{-- The directory is on the server (brought back or kept): take it over (E-226, E-235). --}}
+                                            <form method="POST" action="{{ route('apps.adopt') }}">
+                                                @csrf
+                                                <input type="hidden" name="name" value="{{ $app['name'] }}">
+                                                <input type="hidden" name="server" value="{{ $server->id }}">
+                                                <button type="submit" class="btn btn-sm btn-primary text-nowrap">
+                                                    <x-icon name="folder-down" class="me-1" />{{ __('server_backups.orphans.adopt') }}
+                                                </button>
+                                            </form>
+                                        @else
+                                            {{-- The newest backup back into its directory (E-235). --}}
+                                            <form method="POST" action="{{ route('servers.backups.apps.recover', $server) }}" data-ow-busy="{{ __('server_backups.orphans.recovering') }}" data-ow-task="app-recover">
+                                                @csrf
+                                                <input type="hidden" name="name" value="{{ $app['name'] }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">
+                                                    <x-icon name="restore" class="me-1" />{{ __('server_backups.orphans.recover') }}
+                                                </button>
+                                            </form>
+                                        @endif
+                                        {{-- All backups of the app, after typing its name (E-234). --}}
+                                        <form method="POST" action="{{ route('servers.backups.apps.destroy', $server) }}" data-ow-busy="{{ __('server_backups.orphans.deleting') }}" class="d-flex gap-2">
+                                            @csrf
+                                            @method('DELETE')
+                                            <input type="hidden" name="name" value="{{ $app['name'] }}">
+                                            <input type="text" name="confirm" class="form-control form-control-sm font-monospace w-auto" autocomplete="off" spellcheck="false"
+                                                placeholder="{{ $app['name'] }}" aria-label="{{ __('server_backups.orphans.confirm', ['name' => $app['name']]) }}" title="{{ __('server_backups.orphans.confirm', ['name' => $app['name']]) }}" required>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">
+                                                <x-icon name="trash" class="me-1" />{{ __('server_backups.orphans.delete') }}
+                                            </button>
+                                        </form>
+                                    </div>
                                 @endif
                             </td>
                         </tr>
