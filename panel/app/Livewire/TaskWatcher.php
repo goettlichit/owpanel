@@ -41,9 +41,9 @@ class TaskWatcher extends Component
     #[Locked]
     public array $watching = [];
 
-    /** The tasks are done and the page loads again; no more polls. */
+    /** Waited one poll after a task on the panel's own server. */
     #[Locked]
-    public bool $reloading = false;
+    public bool $waited = false;
 
     public function mount(string $type, ?string $subject = null): void
     {
@@ -87,6 +87,17 @@ class TaskWatcher extends Component
             return;
         }
 
+        // A task on the panel's own server may have reloaded nginx just now
+        // (gateway, certificates); a connection the browser still holds,
+        // above all over HTTP/3, can end then. Such a reload waits for the
+        // next poll, two seconds later.
+        $fresh = ServerTask::whereIn('id', $finished)->where('finished_at', '>', now()->subSeconds(3))->pluck('server_id')->unique();
+        if ($fresh->isNotEmpty() && Server::whereIn('id', $fresh)->get()->contains(fn (Server $server) => $server->hostsPanel()) && ! $this->waited) {
+            $this->waited = true;
+
+            return;
+        }
+
         $user = auth()->user();
         // Kept in the session, not flashed: Livewire drops flashed values of
         // a request that does not redirect. The next page shows and removes
@@ -115,14 +126,7 @@ class TaskWatcher extends Component
             session()->put('task_feedback', $feedback);
         }
 
-        // A finished task may have reloaded nginx on the panel's own server
-        // (gateway, certificates); a connection the browser still holds,
-        // above all over HTTP/3, can end then. The page first waits until
-        // the panel answers on a fresh request, then loads again.
-
-        // The view starts it (x-init on a new element): more reliable than
-        // a JavaScript effect of the response.
-        $this->reloading = true;
+        $this->redirect($this->url);
     }
 
     public function render(): View

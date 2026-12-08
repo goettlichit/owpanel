@@ -320,33 +320,6 @@ if (watcher) {
     }
 }
 
-// After server tasks the page loads again (TaskWatcher). A task may have
-// reloaded nginx on the panel's own server, which can end the connection
-// the browser holds (above all HTTP/3). So the page first asks the health
-// route, which uses no session and keeps the messages for the next page,
-// until it answers (at most about ten seconds), then loads.
-window.owpanelReloadWhenReachable = async (url) => {
-    if (window.owpanelReloading) {
-        return;
-    }
-    window.owpanelReloading = true;
-    for (let attempt = 0; attempt < 10; attempt++) {
-        try {
-            // A request on a dead connection may hang: give up after three seconds.
-            const response = await fetch(new URL('/up', window.location.origin), {
-                cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(3000),
-            });
-            if (response.ok) {
-                break;
-            }
-        } catch {
-            // The connection ended; the next try opens a new one.
-        }
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-    window.location.assign(url);
-};
-
 // Livewire shows failed requests in a window. While a server script
 // reloads nginx or PHP-FPM on the panel's own server, a single poll can
 // get 502, 503 or 504 from nginx; the next poll works again, so these are

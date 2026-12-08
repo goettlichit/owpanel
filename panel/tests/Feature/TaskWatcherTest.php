@@ -30,6 +30,20 @@ class TaskWatcherTest extends TestCase
         ]);
     }
 
+    public function test_after_a_task_on_the_panel_server_the_reload_waits_one_poll(): void
+    {
+        $admin = User::factory()->admin()->withTwoFactor()->create();
+        $server = Server::factory()->create(['hosts_panel' => true]);
+        $site = Site::factory()->create(['server_id' => $server->id]);
+        $task = $this->running($site, $admin);
+        $watcher = Livewire::actingAs($admin)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $site->id]);
+
+        $task->forceFill(['status' => TaskStatus::Succeeded, 'finished_at' => now()])->save();
+        // nginx may just have reloaded: wait for the next poll.
+        $watcher->call('check')->assertNoRedirect()->assertSet('waited', true)->assertSeeHtml('wire:poll.2s="check"');
+        $watcher->call('check')->assertRedirect();
+    }
+
     public function test_pages_carry_the_watcher_and_forms_their_spinner_text(): void
     {
         $admin = User::factory()->admin()->withTwoFactor()->create();
@@ -53,10 +67,10 @@ class TaskWatcherTest extends TestCase
         $task = $this->running($site, $admin);
 
         $watcher = Livewire::actingAs($admin)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $site->id]);
-        $watcher->call('check')->assertSet('reloading', false);
+        $watcher->call('check')->assertNoRedirect();
 
         $task->forceFill(['status' => TaskStatus::Succeeded])->save();
-        $watcher->call('check')->assertSet('reloading', true)->assertSeeHtml('owpanelReloadWhenReachable');
+        $watcher->call('check')->assertRedirect();
         $this->assertSame('„Webseite sperren“ ist erledigt.', session('task_feedback')['status'] ?? null);
 
         // The next page shows the message once.
@@ -72,7 +86,7 @@ class TaskWatcherTest extends TestCase
 
         $watcher = Livewire::actingAs($admin)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $site->id]);
         $task->forceFill(['status' => TaskStatus::Failed])->save();
-        $watcher->call('check')->assertSet('reloading', true);
+        $watcher->call('check')->assertRedirect();
 
         $this->assertSame('„Webseite sperren“ ist fehlgeschlagen.', session('task_feedback')['error'] ?? null);
         $this->assertSame(route('tasks.show', $task), session('task_feedback')['error_link'] ?? null);
@@ -88,7 +102,7 @@ class TaskWatcherTest extends TestCase
 
         $watcher = Livewire::actingAs($user)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $site->id]);
         $task->forceFill(['status' => TaskStatus::Failed])->save();
-        $watcher->call('check')->assertSet('reloading', true);
+        $watcher->call('check')->assertRedirect();
         $this->assertStringContainsString('Bitte versuchen Sie es erneut', session('task_feedback')['error'] ?? null);
         $this->assertNull(session('task_feedback')['error_link'] ?? null);
 
@@ -105,7 +119,7 @@ class TaskWatcherTest extends TestCase
 
         $watcher = Livewire::actingAs($admin)->test(TaskWatcher::class, ['type' => 'site', 'subject' => $site->id]);
         $task->forceFill(['status' => TaskStatus::Succeeded])->save();
-        $watcher->call('check')->assertSet('reloading', true);
+        $watcher->call('check')->assertRedirect();
         $this->assertNull(session('task_feedback')['status'] ?? null);
     }
 
