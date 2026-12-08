@@ -7,7 +7,7 @@
 
     {{-- Its own page like "Delete website": what goes away, the name to type. --}}
     <div class="row row-cards align-items-start">
-        <div class="col-lg-8">
+        <div class="col-12">
             <form method="POST" action="{{ route('apps.destroy', $dockerApp) }}" novalidate data-ow-busy="{{ __('apps.busy_text.remove') }}" data-ow-task="app-control">
                 @csrf
                 @method('DELETE')
