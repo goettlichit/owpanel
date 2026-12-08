@@ -10,6 +10,7 @@ use App\Enums\TaskStatus;
 use App\Hetzner\HetznerCloud;
 use App\Hetzner\HetznerException;
 use App\Models\Alert;
+use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\Site;
@@ -47,6 +48,10 @@ class ServerBackupController extends Controller
 
         $sites = $server->sites()->orderBy('domain')->get();
         $mailcow = $server->observed();
+        // An application server backs up its apps (E-233).
+        $apps = $server->application()
+            ? DockerApp::where('server_id', $server->getKey())->orderBy('name')->get()
+            : collect();
 
         return view('servers.backups', [
             'server' => $server,
@@ -54,7 +59,9 @@ class ServerBackupController extends Controller
             'boxes' => $boxes,
             'boxesError' => $boxesError,
             'sites' => $sites,
-            'missing' => $mailcow ? collect() : Rebuild::missingSites($server),
+            'apps' => $apps,
+            'appTasks' => $apps->mapWithKeys(fn (DockerApp $app) => [$app->getKey() => $app->tasks()->where('script', ServerScript::AppBackup->value)->latest('created_at')->latest('id')->first()]),
+            'missing' => $mailcow || $server->application() ? collect() : Rebuild::missingSites($server),
             // Line of the target card (docs/DESIGN.md): blue none, orange connecting,
             // green connected, red when the latest backup failed.
             'accent' => match (true) {
@@ -223,6 +230,36 @@ class ServerBackupController extends Controller
      * Websites the server lacks or with a task waiting or running are left
      * out, as is the panel while its backup runs.
      */
+    /**
+     * "Back up now" on an application server: every app that has no task
+     * open, as configured for it (E-233).
+     */
+    private function backUpApps(Request $request, Server $server): RedirectResponse
+    {
+        $started = 0;
+        $skipped = 0;
+        DockerApp::where('server_id', $server->getKey())->orderBy('name')->get()
+            ->each(function (DockerApp $app) use ($server, $request, &$started, &$skipped) {
+                if ($app->busy() || in_array($app->status, [DockerApp::STATUS_DEPLOYING, DockerApp::STATUS_REMOVING], true)) {
+                    $skipped++;
+
+                    return;
+                }
+                ServerTask::start($server, ScriptCall::appBackup($app->name, true, ! $app->backup_stop), $request->user(), app: $app);
+                Audit::record('app.backup', $app, ['name' => $app->name, 'live' => ! $app->backup_stop], $request->user());
+                $started++;
+            });
+        if ($started === 0) {
+            return back()->with('error', __('server_backups.backup_all.none'));
+        }
+        $message = trans_choice('server_backups.backup_all.started_apps', $started, ['count' => $started]);
+        if ($skipped > 0) {
+            $message .= ' '.__('server_backups.backup_all.skipped', ['skipped' => $skipped]);
+        }
+
+        return redirect()->route('servers.backups', $server)->with('status', $message);
+    }
+
     public function backupAll(Request $request, Server $server): RedirectResponse
     {
         Gate::authorize('manageBackups', $server);
@@ -232,6 +269,9 @@ class ServerBackupController extends Controller
         }
         if ($server->observed()) {
             return $this->backUpMailcow($request, $server);
+        }
+        if ($server->application()) {
+            return $this->backUpApps($request, $server);
         }
 
         $started = 0;

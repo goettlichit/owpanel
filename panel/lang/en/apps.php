@@ -46,6 +46,30 @@ return [
         'env' => 'Variables',
     ],
 
+    'backups' => [
+        'title' => 'Backups',
+        'list' => 'Backups of the project',
+        'now' => 'Back up now',
+        'running' => 'Backing up the project …',
+        'started' => 'The backup is running.',
+        'restore' => 'Restore',
+        'restoring' => 'Restoring …',
+        'restore_started' => 'The restore is running.',
+        'restore_confirm' => 'Restore the data of :name from this backup? The project is stopped for it and its current state backed up first. Files in data/ that are not in the backup are deleted.',
+        'not_ready' => 'No backup target is set up for the server yet.',
+        'setup' => 'Set up backups for :server',
+        'settings' => 'Settings',
+        'enabled' => 'Include in the scheduled backups',
+        'enabled_hint' => 'Schedule and retention as for the server :server.',
+        'stop' => 'Stop briefly for the backup',
+        'stop_hint' => 'Recommended for databases and SQLite, so the backup is consistent. Without the tick it is backed up while running.',
+        'save' => 'Save',
+        'saved' => 'The settings are saved.',
+        'last' => 'Last backup',
+        'about_title' => 'What is backed up',
+        'about' => 'The whole directory of the project with Compose file, variables and data/, encrypted with restic into the repository of the server. Only data/ is restored; Compose file and variables stay as they are in the panel. Before every restore the panel backs up the current state; the last five of these are kept.',
+    ],
+
     'usage' => [
         'cpu' => 'CPU :value',
         'memory' => 'RAM :value',
@@ -203,6 +227,7 @@ return [
         'logs' => 'Logs',
         'domains' => 'Domains',
         'env' => 'Variables',
+        'backups' => 'Backups',
     ],
 
     'toast' => [

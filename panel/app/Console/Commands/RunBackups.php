@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\ServerScript;
 use App\Enums\SiteStatus;
 use App\Enums\TaskStatus;
+use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\Site;
@@ -15,7 +16,8 @@ use Illuminate\Support\Str;
 
 /**
  * Starts the nightly backups of the websites (E-096), of the panel
- * itself (E-099) and of Mailcow on a Mailcow server (E-218). Runs every minute; from each server's backup time on
+ * itself (E-099), of Mailcow on a Mailcow server (E-218) and of the Docker
+ * apps on an application server (E-233). Runs every minute; from each server's backup time on
  * (E-100), each active website of a connected server with backups switched
  * on, and the panel on its own server, gets one scheduled backup per slot:
  * once a day, or every 12, 6, 3 or 1 hours from that time on (E-103). The
@@ -45,6 +47,12 @@ class RunBackups extends Command
             // A Mailcow server backs up Mailcow, it has no websites (E-218).
             if ($server->observed()) {
                 $this->backUpMailcow($server, $startOfDay, $batch);
+
+                return;
+            }
+            // An application server backs up its apps (E-233).
+            if ($server->application()) {
+                $this->backUpApps($server, $startOfDay, $batch);
 
                 return;
             }
@@ -93,6 +101,27 @@ class RunBackups extends Command
             ServerTask::start($server, ScriptCall::mailcowBackup(false, $server->backupRetention()), null, batch: $batch);
             $this->line("{$server->name}: Mailcow backup started");
         }
+    }
+
+    /**
+     * One scheduled backup per app and slot, for apps with backups switched
+     * on that are installed, none while another task of the app waits or
+     * runs; stopped for it unless the app is backed up while running.
+     */
+    private function backUpApps(Server $server, CarbonInterface $startOfDay, string $batch): void
+    {
+        DockerApp::where('server_id', $server->getKey())->where('backup_enabled', true)
+            ->whereNotIn('status', [DockerApp::STATUS_DEPLOYING, DockerApp::STATUS_REMOVING])
+            ->each(function (DockerApp $app) use ($server, $startOfDay, $batch) {
+                $done = $app->tasks()->where('script', ServerScript::AppBackup->value)
+                    ->where('created_at', '>=', $startOfDay)->get()
+                    ->contains(fn (ServerTask $task) => ! in_array('--manual', (array) $task->arguments, true));
+                if ($done || $app->busy()) {
+                    return;
+                }
+                ServerTask::start($server, ScriptCall::appBackup($app->name, false, ! $app->backup_stop, $server->backupRetention()), null, batch: $batch, app: $app);
+                $this->line("{$app->name}: backup started");
+            });
     }
 
     private function backUpPanel(Server $server, CarbonInterface $startOfDay, string $batch): void

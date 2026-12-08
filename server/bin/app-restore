@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Restores the data of a Docker app from one of its backups (E-233): the
+# directory data/ only; Compose file and variables stay as the panel keeps
+# them. The app is stopped, a safety backup of the current state is made
+# (tag restore, the last five kept), data/ is replaced by the one of the
+# backup (extra files are deleted) and the services that ran are started
+# again.
+#
+#   app-restore --name <name> --snapshot <id>
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/backup.sh
+source /opt/owpanel/lib/backup.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+usage() {
+  owp_die "invalid_arguments" "usage: app-restore --name <name> --snapshot <id>"
+}
+
+APP_NAME=""
+APP_STOPPED=()
+# Before an error result, so that it stays the last line; the exit trap
+# only catches what slipped through, quietly.
+app_resume() {
+  ((${#APP_STOPPED[@]} > 0)) || return 0
+  if [[ "${1:-}" == quiet ]]; then
+    owp_app_compose "$APP_NAME" start "${APP_STOPPED[@]}" >/dev/null 2>&1 || true
+  else
+    owp_log "starting ${APP_STOPPED[*]} again"
+    owp_app_compose "$APP_NAME" start "${APP_STOPPED[@]}" >&2 || owp_warn "starting the app again failed"
+  fi
+  APP_STOPPED=()
+}
+
+app_die() {
+  app_resume loud
+  owp_die "$@"
+}
+
+main() {
+  local name="" snapshot="" dir full target services
+  owp_init "app-restore"
+  trap 'rc=$?; app_resume quiet; (exit "$rc"); owp_on_exit' EXIT
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name | --snapshot)
+        [[ $# -ge 2 ]] || usage
+        if [[ "$1" == --name ]]; then name="$2"; else snapshot="$2"; fi
+        shift 2
+        ;;
+      *) usage ;;
+    esac
+  done
+  [[ -n "$name" && -n "$snapshot" ]] || usage
+  owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
+  [[ "$snapshot" =~ ^[0-9a-f]{8,64}$ ]] || owp_die "invalid_snapshot" "invalid snapshot id"
+  owp_require_application
+  owp_require_root
+  owp_require_backup
+  command -v rsync >/dev/null 2>&1 || owp_die "rsync_missing" "rsync is missing; run the base setup again"
+  dir="$(owp_app_dir "$name")"
+  [[ -f "${dir}/compose.resolved.json" ]] || owp_die "app_not_found" "app ${name} is not installed"
+  owp_app_lock "$name" 3600
+  APP_NAME="$name"
+
+  # Only a backup of this app.
+  owp_tmpdir
+  owp_restic snapshots --json --no-lock --tag "app:${name}" >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" \
+    || owp_die "list_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+  # shellcheck disable=SC2016 # jq variable
+  full="$("$OWP_JQ" -r --arg id "$snapshot" '[.[]? | .id | select(type == "string" and startswith($id))] | if length == 1 then .[0] else "" end' "${OWP_TMPDIR}/snapshots.json")"
+  [[ "$full" =~ ^[0-9a-f]{64}$ ]] || owp_die "snapshot_not_found" "no backup ${snapshot} of app ${name}"
+
+  mapfile -t APP_STOPPED < <(owp_app_services_json "$name" | "$OWP_JQ" -r '.[] | select(.state == "running") | .service')
+  if ((${#APP_STOPPED[@]} > 0)); then
+    owp_log "stopping ${APP_STOPPED[*]}"
+    owp_app_compose "$name" stop --timeout 60 "${APP_STOPPED[@]}" >&2 || owp_die "app_stop_failed" "the app did not stop"
+  fi
+
+  owp_log "safety backup of the current state"
+  owp_restic backup --quiet --tag "app,app:${name},restore" --host "$(hostname -s)" "$dir" >/dev/null 2>"${OWP_TMPDIR}/restic.err" \
+    || app_die "backup_failed" "safety backup failed: $(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+
+  target="${OWP_TMPDIR}/restore"
+  owp_log "reading data/ of backup ${snapshot}"
+  owp_restic restore "$full" --target "$target" --include "${dir}/data" >/dev/null 2>"${OWP_TMPDIR}/restic.err" \
+    || app_die "restore_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+  [[ -d "${target}${dir}/data" ]] || app_die "restore_failed" "the backup holds no data/ of app ${name}"
+  install -d -m 0755 "${dir}/data"
+  owp_log "replacing ${dir}/data"
+  rsync -aH --numeric-ids --delete "${target}${dir}/data/" "${dir}/data/" \
+    || app_die "restore_failed" "copying the data back failed"
+
+  app_resume loud
+  if ! owp_restic forget --quiet --prune --tag "app:${name},restore" --group-by tags --keep-last 5 >/dev/null 2>"${OWP_TMPDIR}/restic.err"; then
+    owp_warn "removing old safety backups failed: $(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+  fi
+  services="$(owp_app_services_json "$name")"
+  owp_result_ok "\"name\":\"${name}\",\"snapshot\":\"${snapshot:0:8}\",\"services\":${services}"
+}
+
+main "$@"

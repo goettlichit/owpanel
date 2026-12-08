@@ -367,8 +367,8 @@ final class AlertChecker
     private function failedBackups(Server $server): array|false|null
     {
         $latest = $server->tasks()
-            ->with('site')
-            ->whereIn('script', [ServerScript::SiteBackup->value, ServerScript::PanelBackup->value, ServerScript::MailcowBackup->value])
+            ->with(['site', 'app'])
+            ->whereIn('script', [ServerScript::SiteBackup->value, ServerScript::PanelBackup->value, ServerScript::MailcowBackup->value, ServerScript::AppBackup->value])
             ->whereIn('status', [TaskStatus::Succeeded->value, TaskStatus::Failed->value])
             ->where('created_at', '>=', now()->subDays(self::BACKUP_DAYS))
             ->orderByDesc('created_at')
@@ -376,14 +376,14 @@ final class AlertChecker
             // A failed backup by hand is no alarm, a successful one gives the
             // all-clear like a scheduled one.
             ->reject(fn (ServerTask $task) => $task->status === TaskStatus::Failed && in_array('--manual', (array) $task->arguments, true))
-            ->unique(fn (ServerTask $task) => $task->script->value.'|'.$task->site_id);
+            ->unique(fn (ServerTask $task) => $task->script->value.'|'.$task->site_id.'|'.$task->app_id);
 
         if ($latest->isEmpty()) {
             return null;
         }
 
         $failed = $latest->filter(fn (ServerTask $task) => $task->status === TaskStatus::Failed)
-            ->map(fn (ServerTask $task) => $task->site?->domain ?? ($task->script === ServerScript::MailcowBackup ? 'Mailcow' : __('notifications.panel')))
+            ->map(fn (ServerTask $task) => $task->site?->domain ?? $task->app?->name ?? ($task->script === ServerScript::MailcowBackup ? 'Mailcow' : __('notifications.panel')))
             ->sort()->values()->all();
 
         return $failed === [] ? false : $failed;

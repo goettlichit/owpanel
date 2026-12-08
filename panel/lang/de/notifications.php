@@ -29,7 +29,7 @@ return [
     'events' => [
         'backup_failed' => [
             'label' => 'Backup fehlgeschlagen',
-            'hint' => 'Automatische Sicherung einer Webseite oder des Panels',
+            'hint' => 'Automatische Sicherung einer Webseite, einer Docker-App oder des Panels',
             'raised' => 'Backup auf :server fehlgeschlagen',
             'raised_body' => 'Betroffen: :items. Das Protokoll steht unter Server → Backups.',
             'resolved' => 'Backups auf :server wieder erfolgreich',
@@ -97,7 +97,7 @@ return [
         ],
         'restore_finished' => [
             'label' => 'Wiederherstellung fertig',
-            'hint' => 'Webseite aus einer Sicherung zurückgeholt',
+            'hint' => 'Webseite oder Docker-App aus einer Sicherung zurückgeholt',
             'raised' => ':site wiederhergestellt',
             'raised_body' => 'Auf :server, Dauer: :duration.',
         ],

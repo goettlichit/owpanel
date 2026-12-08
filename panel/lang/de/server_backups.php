@@ -20,7 +20,19 @@ return [
         'started' => 'Neuaufbau gestartet: :sites.',
         'none' => 'Auf dem Server fehlt keine Webseite.',
     ],
+    'apps' => [
+        'title' => 'Docker-Apps',
+        'empty' => 'Auf diesem Server gibt es noch keine Projekte.',
+        'schedule' => 'Zeitplan',
+        'mode' => 'Art',
+        'included' => 'dabei',
+        'excluded' => 'nicht dabei',
+        'stopped' => 'kurz angehalten',
+        'live' => 'laufend',
+    ],
+
     'backup_all' => [
+        'started_apps' => '{1} Die Sicherung eines Projekts läuft.|[2,*] Die Sicherungen von :count Projekten laufen.',
         'started' => 'Sicherung von :count Webseiten gestartet.',
         'started_panel' => 'Sicherung von :count Webseiten und des Panels gestartet.',
         'skipped' => ':skipped übersprungen, weil dort gerade eine Aufgabe läuft oder die Webseite auf dem Server fehlt.',
