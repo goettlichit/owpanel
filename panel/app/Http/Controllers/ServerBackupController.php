@@ -250,7 +250,7 @@ class ServerBackupController extends Controller
         ServerTask::start($server, ScriptCall::appRecover($name), $request->user());
         Audit::record('app.recovered', $server, ['name' => $name], $request->user());
 
-        return redirect()->route('servers.backups', $server)->with('status', __('server_backups.orphans.recover_started', ['name' => $name]));
+        return back()->with('status', __('server_backups.orphans.recover_started', ['name' => $name]));
     }
 
     /**
@@ -275,7 +275,7 @@ class ServerBackupController extends Controller
         ServerTask::start($server, ScriptCall::appBackupDelete($data['name']), $request->user());
         Audit::record('app.backups_deleted', $server, ['name' => $data['name']], $request->user());
 
-        return redirect()->route('servers.backups', $server)->with('status', __('server_backups.orphans.started', ['name' => $data['name']]));
+        return back()->with('status', __('server_backups.orphans.started', ['name' => $data['name']]));
     }
 
     /**

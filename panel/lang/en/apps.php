@@ -4,6 +4,7 @@ return [
     'title' => 'Apps',
     'pretitle' => 'Docker apps',
     'all' => 'All projects',
+    'orphans_none' => 'There is no application server yet.',
     'empty' => 'No project yet.',
     'empty_hint' => 'An app is a Docker Compose project on an application server.',
     'no_servers' => 'Apps need an application server. Add one under Servers → "Add server".',

@@ -4,6 +4,7 @@ return [
     'title' => 'Apps',
     'pretitle' => 'Docker-Apps',
     'all' => 'Alle Projekte',
+    'orphans_none' => 'Es gibt noch keinen Anwendungs-Server.',
     'empty' => 'Noch kein Projekt.',
     'empty_hint' => 'Eine App ist ein Docker-Compose-Projekt auf einem Anwendungs-Server.',
     'no_servers' => 'Für Apps braucht es einen Anwendungs-Server. Lege ihn unter Server → „Server hinzufügen“ an.',

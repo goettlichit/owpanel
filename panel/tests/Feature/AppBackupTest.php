@@ -204,6 +204,17 @@ class AppBackupTest extends TestCase
         $this->actingAs(User::factory()->create())->post("/servers/{$this->server->id}/backups/apps/recover", ['name' => 'old'])->assertForbidden();
     }
 
+    public function test_backups_without_a_project_of_all_servers_at_one_place(): void
+    {
+        $other = Server::factory()->application()->create(['name' => 'app2']);
+        $admin = $this->admin();
+        $this->actingAs($admin)->get('/apps')->assertOk()->assertSee(route('apps.orphans'));
+        $this->actingAs($admin)->get('/apps/backups')->assertOk()
+            ->assertSee(__('server_backups.orphans.title'))->assertSee('app1')->assertSee('app2')
+            ->assertSee(__('apps.backups.setup', ['server' => $other->display_name]));
+        $this->actingAs(User::factory()->create())->get('/apps/backups')->assertForbidden();
+    }
+
     public function test_removing_an_app_can_delete_its_backups_afterwards(): void
     {
         $this->runner([

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ServerScript;
 use App\Models\DockerApp;
+use App\Models\Server;
 use App\Models\ServerTask;
 use App\Servers\ScriptCall;
 use App\Support\Audit;
@@ -20,6 +21,20 @@ use Illuminate\View\View;
  */
 class AppBackupController extends Controller
 {
+    /**
+     * Backups without a project on all application servers at one place
+     * (E-235), each server with the list of Server -> Backups.
+     */
+    public function orphans(): View
+    {
+        Gate::authorize('create', DockerApp::class);
+
+        return view('apps.orphans', [
+            'servers' => Server::where('mode', Server::MODE_APPLICATION)->orderBy('name')->get()
+                ->filter(fn (Server $server) => Gate::allows('manageBackups', $server)),
+        ]);
+    }
+
     public function index(DockerApp $app): View
     {
         Gate::authorize('update', $app);

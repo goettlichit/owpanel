@@ -328,6 +328,8 @@ Route::middleware('auth')->group(function () {
         // Docker apps on application servers (E-222).
         Route::get('/apps', [DockerAppController::class, 'index'])->name('apps.index');
         Route::get('/apps/create', [DockerAppController::class, 'create'])->name('apps.create');
+        // Backups of gone apps on all application servers (E-235).
+        Route::get('/apps/backups', [AppBackupController::class, 'orphans'])->name('apps.orphans');
         Route::get('/apps/{app}', [DockerAppController::class, 'show'])->name('apps.show');
         Route::get('/apps/{app}/logs', [DockerAppController::class, 'logs'])->name('apps.logs');
         Route::get('/apps/{app}/env', [DockerAppController::class, 'env'])->middleware('throttle:30,1')->name('apps.env');
