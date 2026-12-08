@@ -113,6 +113,7 @@ class DockerAppTest extends TestCase
         $this->actingAs($customer)->get("/apps/{$app->id}/env")->assertForbidden();
         $this->actingAs($customer)->get("/apps/{$app->id}/logs")->assertForbidden();
         $this->actingAs($customer)->post("/apps/{$app->id}/action", ['action' => 'stop'])->assertForbidden();
+        $this->actingAs($customer)->get("/apps/{$app->id}/delete")->assertForbidden();
         $this->actingAs($customer)->delete("/apps/{$app->id}", ['confirm' => $app->name])->assertForbidden();
         $this->actingAs($customer)->post('/apps', ['name' => 'x1', 'server' => $this->server->id, 'compose' => self::COMPOSE])->assertForbidden();
         $this->assertSame(0, ServerTask::count());
@@ -199,7 +200,14 @@ class DockerAppTest extends TestCase
         $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'web']);
         $admin = $this->admin();
 
-        $this->actingAs($admin)->delete("/apps/{$app->id}", ['confirm' => 'wrong'])->assertSessionHasErrors('confirm');
+        // Its own page like "Delete website", in the menu of the project.
+        $this->actingAs($admin)->get("/apps/{$app->id}")->assertOk()
+            ->assertSee(route('apps.delete', $app))->assertDontSee(__('apps.remove.keep_data'));
+        $this->actingAs($admin)->get("/apps/{$app->id}/delete")->assertOk()
+            ->assertSee(__('apps.remove.really', ['name' => 'web']))->assertSee(__('apps.remove.keep_data'))
+            ->assertSee('action="'.route('apps.destroy', $app).'"', false);
+        $this->actingAs($admin)->from("/apps/{$app->id}/delete")->delete("/apps/{$app->id}", ['confirm' => 'wrong'])
+            ->assertRedirect("/apps/{$app->id}/delete")->assertSessionHasErrors('confirm');
         $this->assertSame([], $runner->scripts());
 
         // To the list: the app may be gone before the next page loads.
@@ -208,6 +216,16 @@ class DockerAppTest extends TestCase
         $this->assertNull(DockerApp::find($app->id));
         $this->assertDatabaseHas('audit_logs', ['action' => 'app.removed']);
         $this->actingAs($admin)->get("/apps/{$app->id}")->assertNotFound();
+    }
+
+    public function test_the_delete_page_waits_for_a_running_task(): void
+    {
+        $this->runner();
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'web']);
+        ServerTask::factory()->running()->create(['server_id' => $this->server->id, 'app_id' => $app->id, 'script' => ServerScript::AppControl]);
+
+        $this->actingAs($this->admin())->get("/apps/{$app->id}/delete")
+            ->assertRedirect(route('apps.show', $app))->assertSessionHas('error', __('apps.busy'));
     }
 
     public function test_app_scripts_run_on_application_servers_only(): void

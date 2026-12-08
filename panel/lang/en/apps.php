@@ -32,7 +32,7 @@ return [
         'refresh' => 'Reading the state …',
         'images' => 'Asking the registry …',
         'update' => 'Backup and update running …',
-        'remove' => 'Removing the app …',
+        'remove' => 'Deleting the project …',
     ],
 
     'fields' => [
@@ -239,13 +239,14 @@ return [
     ],
 
     'remove' => [
-        'title' => 'Remove app',
+        'title' => 'Delete project',
+        'really' => 'Really delete :name?',
         'text' => 'Stops the containers and removes them with their networks and anonymous volumes. Without the tick the directory with the data is deleted too. Images stay on the server. The domains go with it: their certificates and the DNS records the panel set, as long as they still point to the gateway; records set or changed by someone else stay.',
         'keep_data' => 'Keep the directory with the data on the server',
         'delete_backups' => 'Delete the backups as well',
-        'delete_backups_hint' => 'Without the tick they stay and are listed under Server → Backups in “Backups of deleted projects”.',
-        'confirm' => 'Enter the name of the app to confirm',
-        'submit' => 'Remove app',
+        'delete_backups_hint' => 'Without the tick they stay and are listed under Apps → Backups in “Backups of deleted projects”.',
+        'confirm' => 'Enter the name of the project to confirm',
+        'submit' => 'Delete project',
         'mismatch' => 'The name does not match.',
     ],
 
@@ -256,6 +257,7 @@ return [
         'env' => 'Variables',
         'backups' => 'Backups',
         'networks' => 'Network',
+        'delete' => 'Delete project',
     ],
 
     'toast' => [
@@ -269,8 +271,8 @@ return [
         'images' => 'The server asks the registry for new images.',
         'update' => 'A backup comes first, then the images are updated.',
         'update_without_backup' => 'The images are updated. Without a backup target there is no backup before.',
-        'removing' => 'The app is being removed.',
-        'removed' => 'App :name has been removed.',
+        'removing' => 'The project is being deleted.',
+        'removed' => 'Project :name has been deleted.',
     ],
 
     'networks' => [

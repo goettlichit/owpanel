@@ -334,6 +334,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/apps/backups', [AppBackupController::class, 'orphans'])->name('apps.orphans');
         Route::get('/apps/networks', [DockerAppController::class, 'networks'])->name('apps.networks');
         Route::get('/apps/{app}', [DockerAppController::class, 'show'])->name('apps.show');
+        Route::get('/apps/{app}/delete', [DockerAppController::class, 'confirmDestroy'])->name('apps.delete');
         Route::get('/apps/{app}/logs', [DockerAppController::class, 'logs'])->name('apps.logs');
         Route::get('/apps/{app}/env', [DockerAppController::class, 'env'])->middleware('throttle:30,1')->name('apps.env');
         // Domains of an app through the gateway (E-227).
