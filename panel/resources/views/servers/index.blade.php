@@ -3,6 +3,7 @@
         <x-side-menu :title="__('ui.nav.servers')">
             <x-nav-link route="servers.index" icon="server">{{ __('servers.all') }}</x-nav-link>
             @can('create', \App\Models\Server::class)
+                <hr class="my-2" aria-hidden="true">
                 <x-nav-link route="servers.join" icon="circle-plus">{{ __('servers.join.title') }}</x-nav-link>
             @endcan
         </x-side-menu>
