@@ -39,22 +39,19 @@ readonly APPS_FILTER='
 main() {
   local name=""
   owp_init "app-backups"
-  if [[ $# -eq 1 && "$1" == --all ]]; then
-    owp_require_application
-    owp_require_root
-    owp_require_backup
+  [[ ($# -eq 1 && "$1" == --all) || ($# -eq 2 && "$1" == --name) ]] || owp_die "invalid_arguments" "usage: app-backups --name <name> | --all"
+  [[ $# -eq 1 ]] || owp_valid_app_name "$2" || owp_die "invalid_name" "invalid app name"
+  owp_require_application
+  owp_require_root
+  owp_require_backup
+  if [[ $# -eq 1 ]]; then
     owp_tmpdir
     owp_restic snapshots --json --no-lock --tag app >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" \
       || owp_die "list_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
     owp_result_ok "\"apps\":$("$OWP_JQ" -c "$APPS_FILTER" <"${OWP_TMPDIR}/snapshots.json")"
     return 0
   fi
-  [[ $# -eq 2 && "$1" == --name ]] || owp_die "invalid_arguments" "usage: app-backups --name <name> | --all"
   name="$2"
-  owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
-  owp_require_application
-  owp_require_root
-  owp_require_backup
 
   owp_tmpdir
   owp_restic snapshots --json --no-lock --tag "app:${name}" >"${OWP_TMPDIR}/snapshots.json" 2>"${OWP_TMPDIR}/restic.err" \
