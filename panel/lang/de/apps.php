@@ -32,7 +32,7 @@ return [
         'refresh' => 'Zustand wird gelesen …',
         'images' => 'Registry wird gefragt …',
         'update' => 'Backup und Update laufen …',
-        'remove' => 'App wird entfernt …',
+        'remove' => 'Projekt wird gelöscht …',
     ],
 
     'fields' => [
@@ -239,13 +239,14 @@ return [
     ],
 
     'remove' => [
-        'title' => 'App entfernen',
+        'title' => 'Projekt löschen',
+        'really' => ':name wirklich löschen?',
         'text' => 'Hält die Container an und entfernt sie mit ihren Netzen und anonymen Volumes. Ohne Häkchen wird auch das Verzeichnis mit den Daten gelöscht. Images bleiben auf dem Server. Die Domains gehen mit: ihre Zertifikate und die DNS-Einträge, die das Panel gesetzt hat, solange sie noch auf das Gateway zeigen; fremde oder geänderte Einträge bleiben.',
         'keep_data' => 'Verzeichnis mit den Daten auf dem Server behalten',
         'delete_backups' => 'Backups ebenfalls löschen',
-        'delete_backups_hint' => 'Ohne Häkchen bleiben sie und stehen unter Server → Backups bei „Backups gelöschter Projekte“.',
-        'confirm' => 'Zur Bestätigung den Namen der App eingeben',
-        'submit' => 'App entfernen',
+        'delete_backups_hint' => 'Ohne Häkchen bleiben sie und stehen unter Apps → Backups bei „Backups gelöschter Projekte“.',
+        'confirm' => 'Zur Bestätigung den Namen des Projekts eingeben',
+        'submit' => 'Projekt löschen',
         'mismatch' => 'Der Name stimmt nicht.',
     ],
 
@@ -256,6 +257,7 @@ return [
         'env' => 'Variablen',
         'backups' => 'Backups',
         'networks' => 'Netzwerk',
+        'delete' => 'Projekt löschen',
     ],
 
     'toast' => [
@@ -269,8 +271,8 @@ return [
         'images' => 'Der Server fragt die Registry nach neuen Images.',
         'update' => 'Erst entsteht ein Backup, dann werden die Images aktualisiert.',
         'update_without_backup' => 'Die Images werden aktualisiert. Ohne Backup-Ziel entsteht vorher kein Backup.',
-        'removing' => 'Die App wird entfernt.',
-        'removed' => 'Die App :name ist entfernt.',
+        'removing' => 'Das Projekt wird gelöscht.',
+        'removed' => 'Das Projekt :name ist gelöscht.',
     ],
 
     'networks' => [

@@ -252,6 +252,20 @@ class DockerAppController extends Controller
     }
 
     /**
+     * The page "Delete project", like "Delete website": what goes away and
+     * the name to type.
+     */
+    public function confirmDestroy(DockerApp $app): View|RedirectResponse
+    {
+        Gate::authorize('delete', $app);
+        if ($app->busy()) {
+            return redirect()->route('apps.show', $app)->with('error', __('apps.busy'));
+        }
+
+        return view('apps.delete', ['dockerApp' => $app->load('server'), 'busy' => false]);
+    }
+
+    /**
      * Removes the app with its containers; with "keep data" its directory
      * stays on the server.
      */

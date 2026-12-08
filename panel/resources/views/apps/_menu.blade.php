@@ -7,4 +7,7 @@
         <x-nav-link route="apps.backups" :params="$dockerApp" icon="database-export">{{ __('apps.menu.backups') }}</x-nav-link>
     @endcan
     <x-nav-link route="apps.env" :params="$dockerApp" icon="key">{{ __('apps.menu.env') }}</x-nav-link>
+    @can('delete', $dockerApp)
+        <x-nav-link route="apps.delete" :params="$dockerApp" icon="trash">{{ __('apps.menu.delete') }}</x-nav-link>
+    @endcan
 </x-side-menu>

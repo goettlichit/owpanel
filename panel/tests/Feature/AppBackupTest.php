@@ -249,7 +249,7 @@ class AppBackupTest extends TestCase
             'app-backup-delete' => ['name' => 'demo', 'deleted' => 4],
         ]);
         $admin = $this->admin();
-        $this->actingAs($admin)->get("/apps/{$this->project->id}")->assertSee(__('apps.remove.delete_backups'));
+        $this->actingAs($admin)->get("/apps/{$this->project->id}/delete")->assertSee(__('apps.remove.delete_backups'));
 
         $this->actingAs($admin)->delete("/apps/{$this->project->id}", ['confirm' => 'demo', 'delete_backups' => '1'])->assertRedirect(route('apps.index'));
         $remove = ServerTask::where('script', ServerScript::AppControl->value)->sole();
