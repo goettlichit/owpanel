@@ -56,7 +56,7 @@ class TaskWatcherTest extends TestCase
         $watcher->call('check')->assertSet('reloading', false);
 
         $task->forceFill(['status' => TaskStatus::Succeeded])->save();
-        $watcher->call('check')->assertSet('reloading', true);
+        $watcher->call('check')->assertSet('reloading', true)->assertSeeHtml('owpanelReloadWhenReachable');
         $this->assertSame('„Webseite sperren“ ist erledigt.', session('task_feedback')['status'] ?? null);
 
         // The next page shows the message once.

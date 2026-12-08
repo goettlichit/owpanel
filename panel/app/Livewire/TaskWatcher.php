@@ -10,7 +10,6 @@ use App\Models\ServerTask;
 use App\Models\Site;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Js;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -121,8 +120,9 @@ class TaskWatcher extends Component
         // above all over HTTP/3, can end then. The page first waits until
         // the panel answers on a fresh request, then loads again.
 
+        // The view starts it (x-init on a new element): more reliable than
+        // a JavaScript effect of the response.
         $this->reloading = true;
-        $this->js('window.owpanelReloadWhenReachable('.Js::from($this->url).')');
     }
 
     public function render(): View

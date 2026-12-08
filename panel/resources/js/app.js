@@ -326,9 +326,16 @@ if (watcher) {
 // route, which uses no session and keeps the messages for the next page,
 // until it answers (at most about ten seconds), then loads.
 window.owpanelReloadWhenReachable = async (url) => {
+    if (window.owpanelReloading) {
+        return;
+    }
+    window.owpanelReloading = true;
     for (let attempt = 0; attempt < 10; attempt++) {
         try {
-            const response = await fetch(new URL('/up', window.location.origin), { cache: 'no-store', credentials: 'omit' });
+            // A request on a dead connection may hang: give up after three seconds.
+            const response = await fetch(new URL('/up', window.location.origin), {
+                cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(3000),
+            });
             if (response.ok) {
                 break;
             }

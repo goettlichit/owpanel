@@ -190,7 +190,7 @@ class AppBackupTest extends TestCase
 
         // Done: "Take over" leads into the form of a new project, filled.
         Livewire::withoutLazyLoading()->actingAs($admin)->test(OrphanAppBackups::class, ['server' => $this->server])
-            ->assertSee(__('server_backups.orphans.adopt'))->assertSeeHtml('action="'.route('apps.adopt').'"');
+            ->assertSee(__('server_backups.orphans.adopt'))->assertSee(__('server_backups.orphans.delete'))->assertSeeHtml('action="'.route('apps.adopt').'"');
         $this->actingAs($admin)->post('/apps/adopt', ['name' => 'old', 'server' => $this->server->id])
             ->assertRedirect(route('apps.create'))->assertSessionHasInput('compose', "services:\n  web:\n    image: nginx\n");
 
