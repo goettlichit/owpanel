@@ -21,17 +21,17 @@ return [
         'none' => 'Auf dem Server fehlt keine Webseite.',
     ],
     'orphans' => [
-        'title' => 'Sicherungen ohne Projekt',
-        'text' => 'Sicherungen von Projekten, die es auf diesem Server nicht mehr gibt. Ein neues Projekt mit demselben Namen sieht sie wieder und kann daraus wiederherstellen.',
+        'title' => 'Backups ohne Projekt',
+        'text' => 'Backups von Projekten, die es auf diesem Server nicht mehr gibt. Ein neues Projekt mit demselben Namen sieht sie wieder und kann daraus wiederherstellen.',
         'empty' => 'Keine.',
-        'count' => 'Sicherungen',
-        'latest' => 'Letzte',
+        'count' => 'Backups',
+        'latest' => 'Letztes',
         'delete' => 'Löschen',
         'deleting' => 'Wird gelöscht …',
-        'confirm' => 'Zum Löschen aller Sicherungen von :name den Namen eingeben',
+        'confirm' => 'Zum Löschen aller Backups von :name den Namen eingeben',
         'mismatch' => 'Der Name stimmt nicht.',
-        'exists' => 'Das Projekt gibt es noch. Seine Sicherungen gehen mit, wenn es mit Häkchen entfernt wird.',
-        'started' => 'Die Sicherungen von :name werden gelöscht.',
+        'exists' => 'Das Projekt gibt es noch. Seine Backups gehen mit, wenn es mit Häkchen entfernt wird.',
+        'started' => 'Die Backups von :name werden gelöscht.',
     ],
 
     'apps' => [
@@ -46,7 +46,7 @@ return [
     ],
 
     'backup_all' => [
-        'started_apps' => '{1} Die Sicherung eines Projekts läuft.|[2,*] Die Sicherungen von :count Projekten laufen.',
+        'started_apps' => '{1} Das Backup eines Projekts läuft.|[2,*] Die Backups von :count Projekten laufen.',
         'started' => 'Sicherung von :count Webseiten gestartet.',
         'started_panel' => 'Sicherung von :count Webseiten und des Panels gestartet.',
         'skipped' => ':skipped übersprungen, weil dort gerade eine Aufgabe läuft oder die Webseite auf dem Server fehlt.',

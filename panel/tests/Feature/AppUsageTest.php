@@ -110,6 +110,17 @@ class AppUsageTest extends TestCase
         $this->assertSame([], $runner->scripts());
     }
 
+    public function test_a_removed_app_leaves_the_cell_empty_without_polling(): void
+    {
+        Queue::fake();
+        $admin = $this->admin();
+        $cell = Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project]);
+        $this->project->delete();
+
+        $cell->call('poll')->assertSee('–')->assertDontSeeHtml('wire:poll');
+        Queue::assertNothingPushed();
+    }
+
     public function test_customers_see_no_usage(): void
     {
         Livewire::actingAs(User::factory()->create())->test(AppUsageCell::class, ['app' => $this->project])->assertForbidden();
