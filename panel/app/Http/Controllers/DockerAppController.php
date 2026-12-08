@@ -191,7 +191,7 @@ class DockerAppController extends Controller
         // the app has (E-229).
         $names = array_column((array) $app->services, 'service');
         $data = $request->validate([
-            'action' => ['required', Rule::in([...self::ACTIONS, 'refresh', 'deploy'])],
+            'action' => ['required', Rule::in([...self::ACTIONS, 'refresh', 'deploy', 'images', 'update'])],
             'service' => ['nullable', 'string', Rule::in($names), Rule::prohibitedIf(! in_array($request->input('action'), self::ACTIONS, true))],
         ]);
         $action = $data['action'];
@@ -200,15 +200,20 @@ class DockerAppController extends Controller
             return back()->with('error', __('apps.busy'));
         }
 
+        if ($action === 'update') {
+            return $this->updateImages($request, $app);
+        }
+
         $call = match ($action) {
             'refresh' => ScriptCall::appStatus($app->name),
+            'images' => ScriptCall::appImages($app->name),
             'deploy' => ScriptCall::appDeploy($app->name),
             default => ScriptCall::appControl($app->name, $action, service: $service),
         };
         if ($action === 'deploy') {
             $app->forceFill(['status' => DockerApp::STATUS_DEPLOYING])->save();
         }
-        if ($action !== 'refresh') {
+        if (! in_array($action, ['refresh', 'images'], true)) {
             Audit::record('app.'.$action, $app, ['name' => $app->name, ...($service !== null ? ['service' => $service] : [])], $request->user());
         }
         ServerTask::start($app->server, $call, $request->user(), app: $app);
@@ -216,6 +221,23 @@ class DockerAppController extends Controller
         return redirect()->route('apps.show', $app)->with('status', $service !== null
             ? __('apps.service_toast.'.$action, ['service' => $service])
             : __('apps.toast.'.$action));
+    }
+
+    /**
+     * Updates the images of the app by hand (E-237): a backup first, as its
+     * own task, then app-update; a failed backup skips the update. Without
+     * a backup target the update runs alone.
+     */
+    private function updateImages(Request $request, DockerApp $app): RedirectResponse
+    {
+        $backup = null;
+        if ($app->server->backupActive()) {
+            $backup = ServerTask::start($app->server, ScriptCall::appBackupBeforeUpdate($app->name, ! $app->backup_stop), $request->user(), app: $app);
+        }
+        Audit::record('app.update', $app, ['name' => $app->name, 'services' => $app->imageUpdates(), 'backup' => $backup !== null], $request->user());
+        ServerTask::start($app->server, ScriptCall::appUpdate($app->name), $request->user(), after: $backup, app: $app);
+
+        return redirect()->route('apps.show', $app)->with('status', __($backup !== null ? 'apps.toast.update' : 'apps.toast.update_without_backup'));
     }
 
     /**

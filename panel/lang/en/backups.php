@@ -34,6 +34,7 @@ return [
         'schedule' => 'automatic',
         'manual' => 'by hand',
         'restore' => 'before restore',
+        'update' => 'before update',
     ],
     'list' => [
         'title' => 'Backups on the Storage Box',

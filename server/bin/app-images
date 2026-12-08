@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Whether newer images wait in the registries for the Docker apps (E-237).
+# Only reads: one HEAD request per image, nothing is downloaded.
+#
+#   app-images [--name <name>]
+#
+# {"apps":[{"name":"pocket-id","images":[{"service":"web",
+#   "image":"ghcr.io/pocket-id/pocket-id:v1","state":"update"}]}]}
+# state: current, update, pinned or unknown (see owp_app_images_json).
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+usage() {
+  owp_die "invalid_arguments" "usage: app-images [--name <name>]"
+}
+
+main() {
+  local only="" name entry apps=""
+  owp_init "app-images"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name)
+        [[ $# -ge 2 ]] || usage
+        only="$2"
+        shift 2
+        ;;
+      *) usage ;;
+    esac
+  done
+  [[ -z "$only" ]] || owp_valid_app_name "$only" || owp_die "invalid_name" "invalid app name"
+  owp_require_application
+  owp_require_root
+  command -v "$OWP_DOCKER" >/dev/null 2>&1 || owp_die "docker_missing" "Docker is not installed"
+
+  if [[ -n "$only" ]]; then
+    [[ -f "$(owp_app_dir "$only")/compose.resolved.json" ]] || owp_die "app_not_found" "app ${only} is not installed"
+    owp_result_ok "\"apps\":[{\"name\":\"${only}\",\"images\":$(owp_app_images_json "$only")}]"
+    return 0
+  fi
+  if [[ -d "$OWP_APPS_DIR" ]]; then
+    for entry in "$OWP_APPS_DIR"/*/; do
+      [[ -d "$entry" ]] || continue
+      name="$(basename "$entry")"
+      owp_valid_app_name "$name" || continue
+      [[ -f "${entry}compose.resolved.json" ]] || continue
+      apps+="${apps:+,}{\"name\":\"${name}\",\"images\":$(owp_app_images_json "$name")}"
+    done
+  fi
+  owp_result_ok "\"apps\":[${apps}]"
+}
+
+main "$@"

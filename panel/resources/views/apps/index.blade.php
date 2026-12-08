@@ -43,7 +43,7 @@
                                 <td rowspan="3" class="ow-server-name">
                                     <a href="{{ route('apps.show', $dockerApp) }}" class="fw-medium">{{ $dockerApp->name }}</a>
                                 </td>
-                                <td>@include('apps._status')</td>
+                                <td>@include('apps._status')@if ($dockerApp->imageUpdates() !== []) <x-badge tone="warning" title="{{ __('apps.show.images_updates', ['services' => implode(', ', $dockerApp->imageUpdates())]) }}">{{ __('apps.show.images_states.update') }}</x-badge>@endif</td>
                                 <td>
                                     @if ($dns[$dockerApp->id] === null)
                                         <span class="text-secondary">–</span>

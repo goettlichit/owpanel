@@ -224,11 +224,15 @@ class ServerApplicationTest extends TestCase
 
     public function test_the_maintenance_check_reads_updates_only(): void
     {
-        $runner = $this->runner(['server-updates' => ['pending' => 0, 'security' => 0, 'packages' => [], 'runs' => []]]);
+        $runner = $this->runner(['server-updates' => ['pending' => 0, 'security' => 0, 'packages' => [], 'runs' => []], 'app-status' => ['apps' => [], 'foreign' => []]]);
         $server = $this->application();
 
+        // Without apps only the daily comparison (E-237).
         app(MaintenanceCheck::class)->run($server);
+        $this->assertSame(['server-updates', 'app-status'], $runner->scripts());
 
+        $runner->calls = [];
+        app(MaintenanceCheck::class)->run($server->fresh());
         $this->assertSame(['server-updates'], $runner->scripts());
     }
 

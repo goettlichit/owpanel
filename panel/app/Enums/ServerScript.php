@@ -72,6 +72,8 @@ enum ServerScript: string
     case AppRestore = 'app-restore';
     case AppBackupDelete = 'app-backup-delete';
     case AppRecover = 'app-recover';
+    case AppImages = 'app-images';
+    case AppUpdate = 'app-update';
 
     public const DIRECTORY = '/opt/owpanel/bin';
 
@@ -135,6 +137,7 @@ enum ServerScript: string
             self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::BackupSetup,
             self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend, self::AppStats,
             self::AppBackup, self::AppBackups, self::AppRestore, self::AppBackupDelete, self::AppRecover,
+            self::AppImages, self::AppUpdate,
         ], true);
     }
 
@@ -147,6 +150,7 @@ enum ServerScript: string
         return in_array($this, [
             self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend, self::AppStats,
             self::AppBackup, self::AppBackups, self::AppRestore, self::AppBackupDelete, self::AppRecover,
+            self::AppImages, self::AppUpdate,
         ], true);
     }
 
@@ -200,6 +204,10 @@ enum ServerScript: string
             // Stops the app, sends its directory with restic, starts it (E-233).
             self::AppBackup, self::AppRestore, self::AppBackupDelete, self::AppRecover => 3600,
             self::AppBackups => 120,
+            // One HEAD request per image, up to 20 s each (E-237).
+            self::AppImages => 300,
+            // Pulls all images, recreates the running services (E-237).
+            self::AppUpdate => 1800,
             // Returns at once, the reboot follows 15 seconds later.
             self::ServerReboot, self::ServerSsh => 60,
             // apt-get dist-upgrade, plus up to 10 minutes waiting for the apt lock (E-154).

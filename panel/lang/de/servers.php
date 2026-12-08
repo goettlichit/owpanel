@@ -47,8 +47,8 @@ return [
     ],
     'leftovers' => [
         'title' => 'Unbekannte Reste auf dem Server',
-        'text' => 'Der tägliche Abgleich hat auf diesem Server Dinge gefunden, die zu keiner Webseite oder Datenbank im Panel gehören, etwa nach einem abgebrochenen Umzug oder Löschen.',
-        'hint' => 'Das Panel löscht sie nicht selbst. Prüfe sie per SSH und entferne sie von Hand, wenn sie nicht mehr gebraucht werden; der nächste Abgleich nimmt den Hinweis dann zurück.',
+        'text' => 'Der tägliche Abgleich hat auf diesem Server Dinge gefunden, die zu keiner Webseite, Datenbank oder keinem Projekt im Panel gehören, etwa nach einem abgebrochenen Umzug oder Löschen.',
+        'hint' => 'Das Panel löscht sie nicht selbst. Prüfe sie per SSH und entferne sie von Hand, wenn sie nicht mehr gebraucht werden; der nächste Abgleich nimmt den Hinweis dann zurück. Ein Verzeichnis unter /srv/owpanel/apps holst du mit Apps → Neues Projekt → „Vorhandenes übernehmen“ zurück ins Panel.',
         'checked' => 'Zuletzt abgeglichen:',
         'kinds' => [
             'sites' => 'Webseiten-Verzeichnisse in /var/www',
@@ -58,6 +58,8 @@ return [
             'databases' => 'Datenbanken',
             'gateways' => 'nginx-Konfigurationen am Gateway',
             'upstreams' => 'Upstreams am Gateway (Server-ID)',
+            'apps' => 'Verzeichnisse in /srv/owpanel/apps ohne Projekt',
+            'projects' => 'Compose-Projekte, die nicht vom Panel sind',
         ],
     ],
     'remove' => [

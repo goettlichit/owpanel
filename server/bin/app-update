@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Brings the images of a Docker app up to date (E-223, E-237): pulls all of
+# them and recreates the services that ran before; services stopped on
+# purpose stay stopped and take the new image at their next start. If a
+# service does not run 10 seconds later, the previous images come back.
+# Old images are removed afterwards. The panel backs the app up first, as
+# its own task.
+#
+#   app-update --name <name>
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+usage() {
+  owp_die "invalid_arguments" "usage: app-update --name <name>"
+}
+
+# The image ID behind a reference, empty if there is none.
+image_id() {
+  "$OWP_DOCKER" image inspect --format '{{.Id}}' "$1" 2>/dev/null || true
+}
+
+# Whether all <services> run (or come up healthy) after the update.
+# Usage: all_running <name> <service>...
+all_running() {
+  local name="$1" json
+  shift
+  json="$(owp_app_services_json "$name")"
+  # shellcheck disable=SC2016 # jq program
+  "$OWP_JQ" -e --args '[.[] | {key: .service, value: (.state == "running" and .health != "unhealthy")}] | from_entries as $s
+    | all($ARGS.positional[]; $s[.] == true)' "$@" <<<"$json" >/dev/null 2>&1
+}
+
+main() {
+  local name="" dir service ref id settle="${OWP_APP_SETTLE:-10}"
+  local -a running=() updated=() refs=()
+  local -A before=() after=() image=()
+  owp_init "app-update"
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --name)
+        [[ $# -ge 2 ]] || usage
+        name="$2"
+        shift 2
+        ;;
+      *) usage ;;
+    esac
+  done
+  owp_valid_app_name "$name" || owp_die "invalid_name" "invalid app name"
+  [[ "$settle" =~ ^[0-9]{1,3}$ ]] || settle=10
+  owp_require_application
+  owp_require_root
+  owp_check_os
+  command -v "$OWP_DOCKER" >/dev/null 2>&1 || owp_die "docker_missing" "Docker is not installed; run server-provision"
+  dir="$(owp_app_dir "$name")"
+  [[ -f "${dir}/compose.resolved.json" ]] || owp_die "app_not_found" "app ${name} is not installed"
+  owp_app_lock "$name" 30
+
+  mapfile -t running < <(owp_app_services_json "$name" | "$OWP_JQ" -r '.[] | select(.state == "running") | .service')
+  while IFS=$'\t' read -r service ref; do
+    [[ "$service" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$ && -n "$ref" ]] || continue
+    image["$service"]="$ref"
+    before["$service"]="$(image_id "$ref")"
+  done < <("$OWP_JQ" -r '.services // {} | to_entries[] | [.key, (.value.image // "")] | @tsv' "${dir}/compose.resolved.json")
+
+  owp_log "pulling the images of ${name}"
+  owp_app_compose "$name" pull --quiet >&2 || owp_die "app_pull_failed" "the images could not be pulled; nothing changed"
+  for service in "${!image[@]}"; do
+    after["$service"]="$(image_id "${image[$service]}")"
+    [[ "${before[$service]}" == "${after[$service]}" ]] || updated+=("$service")
+  done
+  if ((${#updated[@]} == 0)); then
+    owp_log "all images of ${name} are up to date"
+    owp_result_ok "\"name\":\"${name}\",\"updated\":[],\"services\":$(owp_app_services_json "$name")"
+    return 0
+  fi
+  owp_log "new images for ${updated[*]}"
+
+  if ((${#running[@]} > 0)); then
+    owp_log "recreating ${running[*]}"
+    if owp_app_compose "$name" up --detach --no-deps --quiet-pull "${running[@]}" >&2 \
+      && sleep "$settle" && all_running "$name" "${running[@]}"; then
+      :
+    else
+      owp_warn "the app did not run with the new images; putting the previous ones back"
+      for service in "${updated[@]}"; do
+        [[ -z "${before[$service]}" ]] || "$OWP_DOCKER" image tag "${before[$service]}" "${image[$service]}" >&2 || true
+      done
+      owp_app_compose "$name" up --detach --no-deps --quiet-pull "${running[@]}" >&2 || true
+      owp_die "app_update_failed" "the app did not run with the new images; the previous images run again"
+    fi
+  else
+    owp_log "no service of ${name} runs; the new images are used at the next start"
+  fi
+
+  # The previous images, unless something still uses them.
+  for service in "${updated[@]}"; do
+    id="${before[$service]}"
+    [[ -n "$id" ]] || continue
+    [[ " ${refs[*]} " != *" ${id} "* ]] || continue
+    refs+=("$id")
+    if "$OWP_DOCKER" image rm "$id" >/dev/null 2>&1; then
+      owp_log "removed the previous image of ${service}"
+    fi
+  done
+  # shellcheck disable=SC2016 # jq program
+  owp_result_ok "\"name\":\"${name}\",\"updated\":$("$OWP_JQ" -cn '$ARGS.positional | sort' --args "${updated[@]}"),\"services\":$(owp_app_services_json "$name")"
+}
+
+main "$@"

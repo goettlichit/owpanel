@@ -160,3 +160,118 @@ owp_app_bind_escapes() {
     [[ "$real" == "$2" || "$real" == "$2"/* ]] || printf '%s\n' "$source"
   done < <("$OWP_JQ" -r '.services // {} | .[] | .volumes // [] | .[] | select(.type == "bind") | .source' "$1")
 }
+
+# Image references Docker Compose resolved, split into registry, repository
+# and tag for the registry API. Prints "<registry> <repository> <tag>", or
+# nothing for a reference pinned to a digest or one it cannot read.
+# Usage: owp_app_image_parts <reference>
+owp_app_image_parts() {
+  local ref="$1" registry="registry-1.docker.io" repo tag="latest" first last
+  [[ "$ref" != *@* ]] || return 1
+  repo="$ref"
+  first="${ref%%/*}"
+  if [[ "$ref" == */* && ("$first" == *.* || "$first" == *:* || "$first" == localhost) ]]; then
+    registry="$first"
+    repo="${ref#*/}"
+    [[ "$registry" != "docker.io" && "$registry" != "index.docker.io" ]] || registry="registry-1.docker.io"
+  fi
+  last="${repo##*/}"
+  if [[ "$last" == *:* ]]; then
+    tag="${last##*:}"
+    repo="${repo%:*}"
+  fi
+  [[ "$registry" != "registry-1.docker.io" || "$repo" == */* ]] || repo="library/${repo}"
+  [[ "$registry" =~ ^[a-z0-9]([a-z0-9.-]{0,252})(:[0-9]{1,5})?$ ]] || return 1
+  local component='[a-z0-9]+((\.|_|__|-+)[a-z0-9]+)*'
+  [[ "$repo" =~ ^${component}(/${component})*$ && ${#repo} -le 255 ]] || return 1
+  [[ "$tag" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]] || return 1
+  printf '%s %s %s\n' "$registry" "$repo" "$tag"
+}
+
+# The digest a registry gives for a tag now, from a HEAD request without
+# downloading anything (E-237); anonymous tokens only, as for public
+# images. Prints sha256:…, nothing on any failure.
+# Usage: owp_app_remote_digest <registry> <repository> <tag>
+owp_app_remote_digest() {
+  local registry="$1" repo="$2" tag="$3" headers challenge realm service scope token code
+  local -a curl=("${OWP_CURL:-curl}" --silent --proto '=https' --tlsv1.2 --max-time 20)
+  local accept="application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json"
+  local url="https://${registry}/v2/${repo}/manifests/${tag}"
+  headers="$("${curl[@]}" --head --header "Accept: ${accept}" --dump-header - --output /dev/null "$url" 2>/dev/null | tr -d '\r')" || return 1
+  code="$(sed -n '1s#^HTTP/[0-9.]* \([0-9]*\).*#\1#p' <<<"$headers")"
+  if [[ "$code" == 401 ]]; then
+    challenge="$(grep -i '^www-authenticate: *bearer ' <<<"$headers" | head -n 1)"
+    realm="$(sed -n 's/.*realm="\([^"]*\)".*/\1/p' <<<"$challenge")"
+    service="$(sed -n 's/.*service="\([^"]*\)".*/\1/p' <<<"$challenge")"
+    scope="$(sed -n 's/.*scope="\([^"]*\)".*/\1/p' <<<"$challenge")"
+    [[ "$realm" =~ ^https://[A-Za-z0-9.:/_-]+$ ]] || return 1
+    [[ -n "$scope" ]] || scope="repository:${repo}:pull"
+    token="$("${curl[@]}" --fail --get --data-urlencode "service=${service}" --data-urlencode "scope=${scope}" "$realm" 2>/dev/null \
+      | "$OWP_JQ" -r '.token // .access_token // empty' 2>/dev/null)" || return 1
+    [[ "$token" =~ ^[A-Za-z0-9._~+/=-]+$ ]] || return 1
+    headers="$("${curl[@]}" --head --header "Accept: ${accept}" --header "Authorization: Bearer ${token}" \
+      --dump-header - --output /dev/null "$url" 2>/dev/null | tr -d '\r')" || return 1
+    code="$(sed -n '1s#^HTTP/[0-9.]* \([0-9]*\).*#\1#p' <<<"$headers")"
+  fi
+  [[ "$code" == 200 ]] || return 1
+  grep -i '^docker-content-digest:' <<<"$headers" | head -n 1 | sed -n 's/^[^:]*: *\(sha256:[0-9a-f]\{64\}\) *$/\1/p' | grep .
+}
+
+# The digests of the image a service runs: its ID and RepoDigests, one per
+# line. Without a container the image of the reference.
+# Usage: owp_app_local_digests <container id or ""> <reference>
+owp_app_local_digests() {
+  local container="$1" ref="$2" image
+  if [[ -n "$container" ]]; then
+    image="$("$OWP_DOCKER" inspect --format '{{.Image}}' "$container" 2>/dev/null)" || image=""
+  fi
+  [[ -n "${image:-}" ]] || image="$ref"
+  "$OWP_DOCKER" image inspect "$image" 2>/dev/null \
+    | "$OWP_JQ" -r '.[0] | (.Id // empty), ((.RepoDigests // [])[] | sub("^[^@]*@"; ""))' 2>/dev/null || true
+}
+
+# Whether a newer image waits in the registry for each service of an app
+# (E-237), as JSON, e.g.
+# [{"service":"web","image":"nginx:alpine","state":"update"}]
+# state: current, update, pinned (a digest in the reference) or unknown
+# (the registry did not answer, e.g. a private one, or no local image).
+# Usage: owp_app_images_json <name>
+owp_app_images_json() {
+  local name="$1" dir service ref parts container remote state locals out=""
+  local -A remotes=() containers=()
+  dir="$(owp_app_dir "$name")"
+  [[ -f "${dir}/compose.resolved.json" ]] || { printf '[]'; return 0; }
+  while IFS=$'\t' read -r service container; do
+    if [[ -n "$service" && "$container" =~ ^[0-9a-f]{12,64}$ ]]; then
+      containers["$service"]="$container"
+    fi
+  done < <(owp_app_compose "$name" ps --all --format '{{.Service}}	{{.ID}}' 2>/dev/null || true)
+  while IFS=$'\t' read -r service ref; do
+    [[ "$service" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$ && -n "$ref" ]] || continue
+    if ! parts="$(owp_app_image_parts "$ref")"; then
+      [[ "$ref" == *@* ]] && state="pinned" || state="unknown"
+    else
+      # One request per image, even if several services use it.
+      if [[ -z "${remotes[$ref]+x}" ]]; then
+        # shellcheck disable=SC2086 # three words
+        remotes["$ref"]="$(owp_app_remote_digest $parts || true)"
+      fi
+      remote="${remotes[$ref]}"
+      if [[ -z "$remote" ]]; then
+        state="unknown"
+      else
+        locals="$(owp_app_local_digests "${containers[$service]:-}" "$ref")"
+        if [[ -z "$locals" ]]; then
+          state="unknown"
+        elif grep -qxF "$remote" <<<"$locals"; then
+          state="current"
+        else
+          state="update"
+        fi
+      fi
+    fi
+    # shellcheck disable=SC2016 # jq program
+    out+="${out:+,}$("$OWP_JQ" -cn --arg s "$service" --arg i "$ref" --arg st "$state" '{service: $s, image: $i, state: $st}')"
+  done < <("$OWP_JQ" -r '.services // {} | to_entries[] | [.key, (.value.image // "")] | @tsv' "${dir}/compose.resolved.json")
+  printf '[%s]' "$out"
+}

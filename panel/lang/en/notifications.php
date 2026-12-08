@@ -223,6 +223,14 @@ return [
             'resolved' => 'Project :app on :server runs again',
             'resolved_body' => 'All containers run again.',
         ],
+        'app_image_update' => [
+            'label' => 'Update available for a project',
+            'hint' => 'Docker apps: the registry has a newer image; updates are by hand only',
+            'raised' => 'New images for :app on :server',
+            'raised_body' => 'Newer images exist for: :services. “Update” on the project takes a backup first; read the release notes before, a new image may convert data.',
+            'resolved' => ':app on :server is up to date',
+            'resolved_body' => 'All images are up to date.',
+        ],
         'app_domain_dns' => [
             'label' => 'DNS of an app domain missing',
             'hint' => 'Docker apps: the panel waited 30 minutes without DNS pointing to the gateway',
@@ -233,9 +241,9 @@ return [
         ],
         'server_leftovers' => [
             'label' => 'Unknown leftovers on a server',
-            'hint' => 'Daily comparison: directories, users, configurations or databases the panel does not know',
+            'hint' => 'Daily comparison: directories, users, configurations, databases or Compose projects the panel does not know',
             'raised' => 'Unknown leftovers on :server',
-            'raised_body' => 'The daily comparison found :count entries that belong to no website in the panel. Details on the page of the server.',
+            'raised_body' => 'The daily comparison found :count entries that belong to no website and no project in the panel. Details on the page of the server.',
             'resolved' => 'No unknown leftovers on :server any more',
             'resolved_body' => 'The comparison finds nothing unknown any more.',
         ],

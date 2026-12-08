@@ -986,13 +986,17 @@ final readonly class ScriptCall
     }
 
     /**
-     * Deletes all backups of an app (server/bin/app-backup-delete, E-234).
+     * Deletes all backups of an app (server/bin/app-backup-delete, E-234),
+     * or only one of them (E-238).
      */
-    public static function appBackupDelete(string $name): self
+    public static function appBackupDelete(string $name, ?string $snapshot = null): self
     {
         self::assertAppName($name);
+        if ($snapshot !== null && ! preg_match('/^[0-9a-f]{8,64}$/', $snapshot)) {
+            throw new InvalidArgumentException('Invalid snapshot.');
+        }
 
-        return new self(ServerScript::AppBackupDelete, ['--name', $name]);
+        return new self(ServerScript::AppBackupDelete, ['--name', $name, ...($snapshot !== null ? ['--snapshot', $snapshot] : [])]);
     }
 
     /**
@@ -1020,6 +1024,41 @@ final readonly class ScriptCall
         }
 
         return new self(ServerScript::AppRestore, ['--name', $name, '--snapshot', $snapshot]);
+    }
+
+    /**
+     * The backup before an update of the images (app-backup --before-update,
+     * E-237); the last five stay.
+     */
+    public static function appBackupBeforeUpdate(string $name, bool $live): self
+    {
+        self::assertAppName($name);
+
+        return new self(ServerScript::AppBackup, ['--name', $name, '--before-update', ...($live ? ['--live'] : [])]);
+    }
+
+    /**
+     * Whether newer images wait in the registries, for one app or all of
+     * the server (server/bin/app-images, E-237).
+     */
+    public static function appImages(?string $name = null): self
+    {
+        if ($name !== null) {
+            self::assertAppName($name);
+        }
+
+        return new self(ServerScript::AppImages, $name === null ? [] : ['--name', $name]);
+    }
+
+    /**
+     * Pulls the images of an app and recreates its running services
+     * (server/bin/app-update, E-237).
+     */
+    public static function appUpdate(string $name): self
+    {
+        self::assertAppName($name);
+
+        return new self(ServerScript::AppUpdate, ['--name', $name]);
     }
 
     /**

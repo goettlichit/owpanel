@@ -136,6 +136,7 @@ Grundlage sind E-163 und E-219 bis E-223. Die Regeln gelten ab Meilenstein 9.
 5. Daten einer App liegen nur unter `/srv/owpanel/apps/<name>/`, gehören root und werden mit restic in das verschlüsselte Repository des Servers gesichert.
 6. Geheimnisse einer App speichert das Panel verschlüsselt; zum Server gelangen sie nur über die Standardeingabe und liegen dort als `.env` mit 0600 root. Angezeigt werden sie nur auf Anforderung, mit Eintrag im Audit-Log; die Werte stehen nie in Aufgaben, Logs oder dem Audit-Log.
 7. Das Gateway leitet nur an Websites und Apps von OWPanel weiter, nie an Adressen außerhalb (E-222).
+8. Neue Images werden nur gemeldet, nie automatisch eingespielt (E-223, E-237). Die Prüfung lädt nichts und fragt die Registry nur mit anonymen Tokens, über HTTPS und mit Namen, die das Skript vorher auf die Zeichen eines Image-Namens prüft; Zugangsdaten für private Registries gibt es im Panel nicht. Vor jedem Update entsteht ein Backup, sobald der Server ein Backup-Ziel hat.
 
 ## Website-Isolation
 

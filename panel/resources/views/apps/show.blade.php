@@ -45,11 +45,53 @@
                     <dd class="col-sm-7"><livewire:app-usage-cell :app="$dockerApp" /></dd>
                     <dt class="col-sm-5">{{ __('apps.show.checked') }}</dt>
                     <dd class="col-sm-7">@if ($dockerApp->checked_at)<x-time :value="$dockerApp->checked_at" />@else – @endif</dd>
+                    {{-- Newer images in the registries (E-237). --}}
+                    @php($imageUpdates = $dockerApp->imageUpdates())
+                    <dt class="col-sm-5">{{ __('apps.show.images') }}</dt>
+                    <dd class="col-sm-7">
+                        @if (! is_array($dockerApp->images))
+                            <span class="text-secondary">{{ __('apps.show.images_none') }}</span>
+                        @elseif ($imageUpdates !== [])
+                            <span class="text-warning">{{ __('apps.show.images_updates', ['services' => implode(', ', $imageUpdates)]) }}</span>
+                        @else
+                            <span class="text-success">{{ __('apps.show.images_current') }}</span>
+                        @endif
+                        @php($unknownImages = count(array_filter((array) $dockerApp->images, fn (array $image): bool => $image['state'] === 'unknown')))
+                        @if ($unknownImages > 0)
+                            <div class="small text-secondary">{{ trans_choice('apps.show.images_unknown', $unknownImages, ['count' => $unknownImages]) }}</div>
+                        @endif
+                        <div class="d-flex align-items-center gap-2 small text-secondary">
+                            @if ($dockerApp->images_checked_at)
+                                <span>{{ __('apps.show.images_checked') }} <x-time :value="$dockerApp->images_checked_at" /></span>
+                            @endif
+                            @can('update', $dockerApp)
+                                <form method="POST" action="{{ route('apps.action', $dockerApp) }}" data-ow-busy="{{ __('apps.busy_text.images') }}" data-ow-task="app-images">
+                                    @csrf
+                                    <input type="hidden" name="action" value="images">
+                                    <button type="submit" class="btn btn-sm btn-link p-0" @disabled($busy)>{{ __('apps.actions.images') }}</button>
+                                </form>
+                            @endcan
+                        </div>
+                    </dd>
                     @if ($lastTask)
                         <dt class="col-sm-5">{{ __('apps.show.last_task') }}</dt>
                         <dd class="col-sm-7"><a href="{{ route('tasks.show', $lastTask) }}">{{ __('tasks.scripts.'.$lastTask->script->value) }}</a></dd>
                     @endif
                 </dl>
+                @if ($imageUpdates !== [])
+                    @can('update', $dockerApp)
+                        @php($withBackup = $dockerApp->server->backupActive())
+                        <div class="alert alert-info mt-3 mb-0">
+                            <p class="mb-2">{{ __('apps.show.update_hint') }}@unless ($withBackup) {{ __('apps.show.update_hint_no_backup') }}@endunless</p>
+                            <form method="POST" action="{{ route('apps.action', $dockerApp) }}" data-ow-busy="{{ __('apps.busy_text.update') }}" data-ow-task="app-backup app-update"
+                                onsubmit="return confirm(@js(__($withBackup ? 'apps.show.update_confirm' : 'apps.show.update_confirm_no_backup', ['name' => $dockerApp->name])))">
+                                @csrf
+                                <input type="hidden" name="action" value="update">
+                                <button type="submit" class="btn btn-primary" @disabled($busy)><x-icon name="download" class="me-1" />{{ __('apps.actions.update') }}</button>
+                            </form>
+                        </div>
+                    @endcan
+                @endif
                 @if ($dockerApp->status === App\Models\DockerApp::STATUS_FAILED && $dockerApp->error)
                     <div class="alert alert-danger mt-3 mb-0">
                         {{ __('apps.show.error', ['error' => Illuminate\Support\Facades\Lang::has('tasks.errors.'.$dockerApp->error) ? __('tasks.errors.'.$dockerApp->error) : $dockerApp->error]) }}
@@ -90,7 +132,12 @@
                                             @endif
                                         </td>
                                         <td class="text-nowrap">@include('apps._since', ['since' => ($service['started_at'] ?? null) ? \Illuminate\Support\Carbon::parse($service['started_at']) : null])</td>
-                                        <td class="text-secondary small font-monospace text-break">{{ $service['image'] }}</td>
+                                        <td class="text-secondary small font-monospace text-break">
+                                            {{ $service['image'] }}
+                                            @if ($dockerApp->imageState($service['service']) === 'update')
+                                                <x-badge tone="warning">{{ __('apps.show.images_states.update') }}</x-badge>
+                                            @endif
+                                        </td>
                                         @can('update', $dockerApp)
                                             {{-- One container on its own (E-229). --}}
                                             <td class="text-nowrap">

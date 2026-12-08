@@ -103,7 +103,7 @@ class MaintenanceCheck
         // An application server has no websites or certificates (E-219);
         // the state of its apps is read instead (E-223).
         if ($server->application()) {
-            $this->readApps($server);
+            $this->readApps($server, $forced);
 
             return;
         }
@@ -336,15 +336,25 @@ class MaintenanceCheck
     }
 
     /**
-     * Reads the state of all apps of an application server (app-status).
+     * Reads the state of all apps of an application server (app-status),
+     * every few hours their images (E-237), and once a day compares the
+     * directories and Compose projects with the panel (E-214).
      */
-    private function readApps(Server $server): void
+    private function readApps(Server $server, bool $forced): void
     {
-        if (! DockerApp::where('server_id', $server->getKey())->exists()) {
+        $hasApps = DockerApp::where('server_id', $server->getKey())->exists();
+        $compare = Leftovers::isDue($server) && ! Leftovers::busy($server);
+        if (! $hasApps && ! $compare) {
             return;
         }
         $answer = $this->call($server, ScriptCall::appStatus());
         if (! is_array($answer) || ! is_array($answer['apps'] ?? null)) {
+            return;
+        }
+        if ($compare) {
+            Leftovers::storeApps($server, $answer);
+        }
+        if (! $hasApps) {
             return;
         }
         $reported = [];
@@ -368,5 +378,36 @@ class MaintenanceCheck
                     'status' => $app->status === DockerApp::STATUS_FAILED && $services === [] ? DockerApp::STATUS_FAILED : DockerApp::statusOf($services),
                 ])->save();
             });
+
+        // A script of this version; outdated scripts are brought up to date first.
+        if (! $server->scriptsOutdated() && ($forced || DockerApp::where('server_id', $server->getKey())
+            ->where(fn ($query) => $query->whereNull('images_checked_at')->orWhere('images_checked_at', '<', now()->subHours(DockerApp::IMAGE_INTERVAL_HOURS)))
+            ->exists())) {
+            $this->checkImages($server);
+        }
+    }
+
+    /**
+     * Whether newer images wait in the registries (app-images, E-237). An
+     * app the answer does not name, or a failed check, keeps its last state.
+     */
+    private function checkImages(Server $server): void
+    {
+        $answer = $this->call($server, ScriptCall::appImages());
+        if (! is_array($answer) || ! is_array($answer['apps'] ?? null)) {
+            return;
+        }
+        foreach ($answer['apps'] as $entry) {
+            if (! is_array($entry) || ! is_string($entry['name'] ?? null)) {
+                continue;
+            }
+            $images = DockerApp::parseImages($entry['images'] ?? null);
+            if ($images === null) {
+                continue;
+            }
+            DockerApp::where('server_id', $server->getKey())->where('name', $entry['name'])
+                ->whereIn('status', [DockerApp::STATUS_RUNNING, DockerApp::STATUS_STOPPED, DockerApp::STATUS_FAILED])
+                ->each(fn (DockerApp $app) => $app->forceFill(['images' => $images, 'images_checked_at' => now()])->save());
+        }
     }
 }

@@ -223,6 +223,14 @@ return [
             'resolved' => 'Projekt :app auf :server läuft wieder',
             'resolved_body' => 'Alle Container laufen wieder.',
         ],
+        'app_image_update' => [
+            'label' => 'Update für ein Projekt verfügbar',
+            'hint' => 'Docker-Apps: die Registry hat ein neueres Image; aktualisiert wird nur von Hand',
+            'raised' => 'Neue Images für :app auf :server',
+            'raised_body' => 'Neuere Images gibt es für: :services. „Aktualisieren“ beim Projekt legt zuerst ein Backup an; lies vorher die Versionshinweise, ein neues Image kann Daten umstellen.',
+            'resolved' => ':app auf :server ist aktuell',
+            'resolved_body' => 'Alle Images sind auf dem neuesten Stand.',
+        ],
         'app_domain_dns' => [
             'label' => 'DNS einer App-Domain fehlt',
             'hint' => 'Docker-Apps: das Panel hat 30 Minuten gewartet, ohne dass DNS auf das Gateway zeigte',
@@ -233,9 +241,9 @@ return [
         ],
         'server_leftovers' => [
             'label' => 'Unbekannte Reste auf einem Server',
-            'hint' => 'Täglicher Abgleich: Verzeichnisse, Benutzer, Konfigurationen oder Datenbanken, die das Panel nicht kennt',
+            'hint' => 'Täglicher Abgleich: Verzeichnisse, Benutzer, Konfigurationen, Datenbanken oder Compose-Projekte, die das Panel nicht kennt',
             'raised' => 'Unbekannte Reste auf :server',
-            'raised_body' => 'Der tägliche Abgleich hat :count Einträge gefunden, die zu keiner Webseite im Panel gehören. Details auf der Seite des Servers.',
+            'raised_body' => 'Der tägliche Abgleich hat :count Einträge gefunden, die zu keiner Webseite und keinem Projekt im Panel gehören. Details auf der Seite des Servers.',
             'resolved' => 'Keine unbekannten Reste mehr auf :server',
             'resolved_body' => 'Der Abgleich findet nichts Unbekanntes mehr.',
         ],

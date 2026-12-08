@@ -11,7 +11,10 @@ return [
 
     'welcome' => [
         'title' => 'Welcome',
-        'text' => 'The panel is under construction. Servers, websites and running tasks will appear here soon.',
+        'text' => 'Hello :name. Here you see the key figures on users, websites and logins at a glance, below them whether all servers and apps run, where updates wait and which certificates expire soon. Orange marks what needs your attention.',
+        'site' => 'Create website',
+        'customer' => 'Create customer',
+        'app' => 'New project',
     ],
 
     'stats' => [
@@ -40,5 +43,14 @@ return [
         'expires' => 'expires on :date',
         'expired' => 'expired on :date',
         'all' => 'All servers',
+    ],
+
+    'apps' => [
+        'title' => 'Apps',
+        'all' => 'All projects',
+        'none' => 'No project yet.',
+        'all_good' => 'All projects are fully running.',
+        'attention' => '{1} One project is not fully running.|[2,*] :count projects are not fully running.',
+        'updates' => '{1} New images are available for one project.|[2,*] New images are available for :count projects.',
     ],
 ];

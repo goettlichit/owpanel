@@ -61,8 +61,8 @@ setup() {
   printf 'ROLE=web\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
   local -A args=([app-deploy]="--name pocket-id" [app-control]="--name pocket-id --action stop" [app-status]="" [app-logs]="--name pocket-id" [app-stats]=""
     [app-backup]="--name pocket-id" [app-backups]="--name pocket-id" [app-restore]="--name pocket-id --snapshot 1a2b3c4d"
-    [app-backup-delete]="--name pocket-id" [app-recover]="--name pocket-id")
-  for script in app-deploy app-control app-status app-logs app-stats app-backup app-backups app-restore app-backup-delete app-recover; do
+    [app-backup-delete]="--name pocket-id" [app-recover]="--name pocket-id" [app-images]="" [app-update]="--name pocket-id")
+  for script in app-deploy app-control app-status app-logs app-stats app-backup app-backups app-restore app-backup-delete app-recover app-images app-update; do
     sed -e "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" "${ROOT}/server/bin/${script}" >"${BATS_TEST_TMPDIR}/${script}"
     # shellcheck disable=SC2086  # the arguments are words
     run bash "${BATS_TEST_TMPDIR}/${script}" ${args[$script]} </dev/null
@@ -286,6 +286,23 @@ app_script() {
   [ "${lines[-1]}" = '{"ok":false,"script":"app-backup-delete","error":"invalid_name"}' ]
 }
 
+@test "app-backup-delete --snapshot forgets one backup of the app only" {
+  export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_backup_tools
+  app_script app-backup-delete
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backup-delete" --name demo --snapshot 1a2b3c4d
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.deleted' <<<"${lines[-1]}")" = 1 ]
+  grep -q "forget --quiet --prune 1a2b3c4d0\{56\}$" "${BATS_TEST_TMPDIR}/calls"
+
+  : >"${BATS_TEST_TMPDIR}/calls"
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backup-delete" --name demo --snapshot 9f9f9f9f
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-backup-delete","error":"snapshot_not_found"}' ]
+  ! grep -q forget "${BATS_TEST_TMPDIR}/calls"
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backup-delete" --name demo --snapshot 'x y'
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-backup-delete","error":"invalid_snapshot"}' ]
+}
+
 @test "app-recover puts the whole directory of a gone app back, never over an existing one" {
   export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
   fake_backup_tools
@@ -358,4 +375,161 @@ JSON
   # The map comes before the file that uses it.
   [ "$(grep -n 'conf.d/owpanel-websocket.conf' "${ROOT}/server/provision/modules/nginx.sh" | head -1 | cut -d: -f1)" -lt \
     "$(grep -n 'for file in fastcgi-php headers gateway-headers gateway-proxy' "${ROOT}/server/provision/modules/nginx.sh" | cut -d: -f1)" ]
+}
+
+@test "image references are split into registry, repository and tag" {
+  run owp_app_image_parts nginx
+  [ "$output" = "registry-1.docker.io library/nginx latest" ]
+  run owp_app_image_parts postgres:17-alpine
+  [ "$output" = "registry-1.docker.io library/postgres 17-alpine" ]
+  run owp_app_image_parts docker.io/library/redis:7
+  [ "$output" = "registry-1.docker.io library/redis 7" ]
+  run owp_app_image_parts ghcr.io/pocket-id/pocket-id:v1
+  [ "$output" = "ghcr.io pocket-id/pocket-id v1" ]
+  run owp_app_image_parts registry.example.org:5000/team/app
+  [ "$output" = "registry.example.org:5000 team/app latest" ]
+  run owp_app_image_parts n8nio/n8n
+  [ "$output" = "registry-1.docker.io n8nio/n8n latest" ]
+  run owp_app_image_parts "nginx@sha256:$(printf 'a%.0s' {1..64})"
+  [ "$status" -ne 0 ]
+  run owp_app_image_parts 'evil/../x:1'
+  [ "$status" -ne 0 ]
+  run owp_app_image_parts 'x:a b'
+  [ "$status" -ne 0 ]
+}
+
+# A fake registry through curl: Docker Hub wants a token, ghcr.io answers
+# at once, private.example.org does not answer. The digest of nginx is new.
+fake_registry() {
+  local bin="${BATS_TEST_TMPDIR}/bin"
+  mkdir -p "$bin"
+  cat >"${bin}/curl" <<STUB
+#!/bin/bash
+echo "curl \$*" >>"${BATS_TEST_TMPDIR}/curl-calls"
+case "\$*" in
+  *"https://auth.docker.io/token"*) printf '{"token":"tok123"}' ;;
+  *"Authorization: Bearer tok123"*"registry-1.docker.io/v2/library/nginx/manifests/alpine"*)
+    printf 'HTTP/1.1 200 OK\r\nDocker-Content-Digest: sha256:%s\r\n\r\n' "\$(printf 'b%.0s' {1..64})" ;;
+  *"registry-1.docker.io/v2/"*)
+    printf 'HTTP/1.1 401 Unauthorized\r\nWww-Authenticate: Bearer realm="https://auth.docker.io/token",service="registry.docker.io",scope="repository:library/nginx:pull"\r\n\r\n' ;;
+  *"ghcr.io/v2/pocket-id/pocket-id/manifests/v1"*)
+    printf 'HTTP/2 200\r\ndocker-content-digest: sha256:%s\r\n\r\n' "\$(printf 'c%.0s' {1..64})" ;;
+  *) exit 6 ;;
+esac
+STUB
+  chmod +x "${bin}/curl"
+}
+
+@test "app-images compares the digests in the registry with the images the containers run" {
+  export OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps" OWP_APP_LOCK_DIR="${BATS_TEST_TMPDIR}/locks"
+  local bin="${BATS_TEST_TMPDIR}/bin" a b c
+  a="$(printf 'a%.0s' {1..64})" c="$(printf 'c%.0s' {1..64})"
+  mkdir -p "${OWP_APPS_DIR}/demo" "$bin"
+  printf '{"services":{"web":{"image":"nginx:alpine"},"id":{"image":"ghcr.io/pocket-id/pocket-id:v1"},"priv":{"image":"private.example.org/x:1"},"pin":{"image":"redis@sha256:%s"}}}' "$a" \
+    >"${OWP_APPS_DIR}/demo/compose.resolved.json"
+  cat >"${bin}/docker" <<STUB
+#!/bin/bash
+case "\$*" in
+  *" ps --all --format "*) printf 'web\taaaaaaaaaaaa\nid\tcccccccccccc\n' ;;
+  "inspect --format {{.Image}} aaaaaaaaaaaa") echo "sha256:${a}" ;;
+  "inspect --format {{.Image}} cccccccccccc") echo "sha256:1111" ;;
+  "image inspect sha256:${a}") printf '[{"Id":"sha256:${a}","RepoDigests":["nginx@sha256:${a}"]}]' ;;
+  "image inspect sha256:1111") printf '[{"Id":"sha256:1111","RepoDigests":["ghcr.io/pocket-id/pocket-id@sha256:${c}"]}]' ;;
+  "image inspect private.example.org/x:1") printf '[{"Id":"sha256:2222","RepoDigests":[]}]' ;;
+  *) exit 1 ;;
+esac
+STUB
+  chmod +x "${bin}/docker"
+  fake_registry
+  printf 'ROLE=application\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
+  app_script app-images
+  OWP_DOCKER="${bin}/docker" OWP_CURL="${bin}/curl" run bash "${BATS_TEST_TMPDIR}/app-images"
+  [ "$status" -eq 0 ]
+  [ "$(jq -c '.apps' <<<"${lines[-1]}")" = '[{"name":"demo","images":[{"service":"web","image":"nginx:alpine","state":"update"},{"service":"id","image":"ghcr.io/pocket-id/pocket-id:v1","state":"current"},{"service":"priv","image":"private.example.org/x:1","state":"unknown"},{"service":"pin","image":"redis@sha256:'"$a"'","state":"pinned"}]}]' ]
+  # Only HEAD requests and the token, nothing pulled.
+  ! grep -v -- '--head\|auth.docker.io/token' "${BATS_TEST_TMPDIR}/curl-calls"
+  grep -q 'scope=repository:library/nginx:pull' "${BATS_TEST_TMPDIR}/curl-calls"
+
+  OWP_DOCKER="${bin}/docker" OWP_CURL="${bin}/curl" run bash "${BATS_TEST_TMPDIR}/app-images" --name gone
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-images","error":"app_not_found"}' ]
+}
+
+# A fake docker for app-update: web runs, worker is stopped; a pull gives
+# web a new image. Docker Compose runs with a clean environment, so the
+# failures are switched with files.
+fake_update_docker() {
+  local bin="${BATS_TEST_TMPDIR}/bin"
+  mkdir -p "$bin" "${OWP_APPS_DIR}/demo"
+  printf '{"services":{"web":{"image":"nginx:alpine"},"worker":{"image":"busybox:1"}}}' >"${OWP_APPS_DIR}/demo/compose.resolved.json"
+  cat >"${bin}/docker" <<STUB
+#!/bin/bash
+echo "docker \$*" >>"${BATS_TEST_TMPDIR}/calls"
+state="${BATS_TEST_TMPDIR}/pulled"
+case "\$*" in
+  *" pull --quiet") [ ! -e "${BATS_TEST_TMPDIR}/pull-fails" ] || exit 1; touch "\$state" ;;
+  "image inspect --format {{.Id}} nginx:alpine") [ -e "\$state" ] && echo sha256:new || echo sha256:old ;;
+  "image inspect --format {{.Id}} busybox:1") echo sha256:box ;;
+  *" ps --all --quiet") printf 'aaaaaaaaaaaa\\nbbbbbbbbbbbb\\n' ;;
+  inspect*) if [ -e "${BATS_TEST_TMPDIR}/broken" ]; then web=exited; else web=running; fi
+    printf '[{"Config":{"Labels":{"com.docker.compose.service":"web"},"Image":"nginx:alpine"},"State":{"Status":"%s","ExitCode":0,"StartedAt":"2026-12-08T07:00:00.1Z"}},{"Config":{"Labels":{"com.docker.compose.service":"worker"},"Image":"busybox:1"},"State":{"Status":"exited","ExitCode":0}}]' "\$web" ;;
+  *" up --detach "*) [ ! -e "${BATS_TEST_TMPDIR}/up-breaks" ] || touch "${BATS_TEST_TMPDIR}/broken" ;;
+  "image tag "*) rm -f "${BATS_TEST_TMPDIR}/broken" ;;
+esac
+STUB
+  chmod +x "${bin}/docker"
+  printf 'ROLE=application\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
+}
+
+@test "app-update pulls, recreates the running services only and removes the old image" {
+  export OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_update_docker
+  app_script app-update
+  sed -i 's/^  owp_check_os$/  :/' "${BATS_TEST_TMPDIR}/app-update"
+  OWP_APP_SETTLE=0 OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-update" --name demo
+  [ "$status" -eq 0 ]
+  [ "$(jq -c '.updated' <<<"${lines[-1]}")" = '["web"]' ]
+  grep -q 'compose .* up --detach --no-deps --quiet-pull web$' "${BATS_TEST_TMPDIR}/calls"
+  ! grep -q 'up .*worker' "${BATS_TEST_TMPDIR}/calls"
+  grep -q '^docker image rm sha256:old$' "${BATS_TEST_TMPDIR}/calls"
+
+  # Nothing new: nothing is recreated.
+  : >"${BATS_TEST_TMPDIR}/calls"
+  OWP_APP_SETTLE=0 OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-update" --name demo
+  [ "$(jq -c '.updated' <<<"${lines[-1]}")" = '[]' ]
+  ! grep -q ' up ' "${BATS_TEST_TMPDIR}/calls"
+}
+
+@test "app-update puts the previous image back when the app does not run with the new one" {
+  export OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_update_docker
+  app_script app-update
+  sed -i 's/^  owp_check_os$/  :/' "${BATS_TEST_TMPDIR}/app-update"
+  touch "${BATS_TEST_TMPDIR}/up-breaks"
+  OWP_APP_SETTLE=0 OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-update" --name demo
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-update","error":"app_update_failed"}' ]
+  grep -q '^docker image tag sha256:old nginx:alpine$' "${BATS_TEST_TMPDIR}/calls"
+  ! grep -q 'image rm' "${BATS_TEST_TMPDIR}/calls"
+
+  rm -f "${BATS_TEST_TMPDIR}/pulled"
+  : >"${BATS_TEST_TMPDIR}/calls"
+  touch "${BATS_TEST_TMPDIR}/pull-fails"
+  OWP_APP_SETTLE=0 OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-update" --name demo
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-update","error":"app_pull_failed"}' ]
+  ! grep -q ' up ' "${BATS_TEST_TMPDIR}/calls"
+}
+
+@test "app-backup --before-update tags the backup and keeps the last five" {
+  export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_backup_tools
+  app_script app-backup
+  OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" \
+    run bash "${BATS_TEST_TMPDIR}/app-backup" --name demo --before-update
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.kind' <<<"${lines[-1]}")" = "update" ]
+  grep -q 'backup --json --quiet --tag app,app:demo,update ' "${BATS_TEST_TMPDIR}/calls"
+  grep -q 'forget --quiet --prune --tag app:demo,update --group-by tags --keep-last 5' "${BATS_TEST_TMPDIR}/calls"
+  ! grep -q 'tag app:demo,schedule' "${BATS_TEST_TMPDIR}/calls"
+  OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" \
+    run bash "${BATS_TEST_TMPDIR}/app-backup" --name demo --manual --before-update
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-backup","error":"invalid_arguments"}' ]
 }

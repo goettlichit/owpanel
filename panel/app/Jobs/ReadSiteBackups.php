@@ -89,7 +89,7 @@ class ReadSiteBackups implements ShouldBeEncrypted, ShouldQueue
                 'time' => is_string($entry['time'] ?? null) ? $entry['time'] : null,
                 'size' => is_int($entry['size'] ?? null) ? $entry['size'] : null,
                 'added' => is_int($entry['added'] ?? null) ? $entry['added'] : null,
-                'kind' => in_array($entry['kind'] ?? null, ['schedule', 'manual', 'restore'], true) ? $entry['kind'] : 'schedule',
+                'kind' => in_array($entry['kind'] ?? null, ['schedule', 'manual', 'restore', 'update'], true) ? $entry['kind'] : 'schedule',
             ];
         }
 

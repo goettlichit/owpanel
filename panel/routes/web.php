@@ -352,6 +352,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('/apps/{app}/domains/{domain}', [AppDomainController::class, 'destroy'])->name('apps.domains.destroy');
             Route::post('/apps/{app}/backups', [AppBackupController::class, 'store'])->name('apps.backups.store');
             Route::post('/apps/{app}/backups/restore', [AppBackupController::class, 'restore'])->name('apps.backups.restore');
+            Route::delete('/apps/{app}/backups', [AppBackupController::class, 'destroy'])->middleware('throttle:30,1')->name('apps.backups.destroy');
             Route::put('/apps/{app}/backups/settings', [AppBackupController::class, 'settings'])->name('apps.backups.settings');
         });
 

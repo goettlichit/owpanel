@@ -4,6 +4,7 @@ namespace App\Servers;
 
 use App\Enums\TaskStatus;
 use App\Models\Database;
+use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\Site;
@@ -19,8 +20,16 @@ final class Leftovers
 {
     public const INTERVAL_HOURS = 24;
 
-    /** Kinds in the answer of server-inventory, in the order shown. */
-    public const KINDS = ['sites', 'users', 'backends', 'pools', 'databases', 'gateways', 'upstreams'];
+    /**
+     * Kinds in the answer of server-inventory, in the order shown; on
+     * application servers app directories and foreign Compose projects
+     * from app-status (E-237).
+     */
+    public const KINDS = ['sites', 'users', 'backends', 'pools', 'databases', 'gateways', 'upstreams', 'apps', 'projects'];
+
+    private const APP = '/^(?!.*--)[a-z][a-z0-9-]{0,30}[a-z0-9]$/';
+
+    private const PROJECT = '/^[a-z0-9][a-z0-9_-]{0,62}$/';
 
     private const SITE_USER = '/^ow[1-5][0-9]{4}$/';
 
@@ -84,6 +93,47 @@ final class Leftovers
         }
 
         $server->forceFill(['leftovers' => $found, 'leftovers_checked_at' => now()])->save();
+    }
+
+    /**
+     * Compares the answer of app-status on an application server (E-237):
+     * directories under /srv/owpanel/apps/ without an app of the panel on
+     * this server, and Compose projects that are not apps of the panel.
+     *
+     * @param  array<string, mixed>  $status
+     */
+    public static function storeApps(Server $server, array $status): void
+    {
+        $known = DockerApp::where('server_id', $server->getKey())->pluck('name')->all();
+        $directories = [];
+        foreach (array_slice(is_array($status['apps'] ?? null) ? $status['apps'] : [], 0, 500) as $entry) {
+            $name = is_array($entry) ? ($entry['name'] ?? null) : null;
+            if (is_string($name) && preg_match(self::APP, $name) === 1 && ! in_array($name, $known, true)) {
+                $directories[] = $name;
+            }
+        }
+        $projects = array_filter(
+            array_slice(is_array($status['foreign'] ?? null) ? $status['foreign'] : [], 0, 500),
+            fn ($name) => is_string($name) && preg_match(self::PROJECT, $name) === 1,
+        );
+        $found = array_filter([
+            'apps' => self::sorted($directories),
+            'projects' => self::sorted($projects),
+        ]);
+
+        $server->forceFill(['leftovers' => $found, 'leftovers_checked_at' => now()])->save();
+    }
+
+    /**
+     * @param  array<int, string>  $names
+     * @return list<string>
+     */
+    private static function sorted(array $names): array
+    {
+        $names = array_values(array_unique($names));
+        sort($names);
+
+        return $names;
     }
 
     public static function count(Server $server): int
