@@ -77,6 +77,8 @@ class AppUsageTest extends TestCase
             ->assertSee(__('apps.usage.cpu', ['value' => Units::percent(0.73)]))
             ->assertSee(__('apps.usage.memory', ['value' => Units::bytes(13907200)]))
             ->call('poll');
+        Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project, 'stacked' => true])
+            ->assertSeeHtml('<div title="'.__('apps.usage.cpu_title').'">'.__('apps.usage.cpu', ['value' => Units::percent(0.73)]).'</div>');
         Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project, 'perService' => true])
             ->assertSee('web')->assertSee('redis')->assertSee(__('apps.usage.memory', ['value' => Units::bytes(800000)]));
         Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project, 'service' => 'redis'])
@@ -85,7 +87,7 @@ class AppUsageTest extends TestCase
         // Fresh: no new reading.
         Queue::assertPushed(ReadAppUsage::class, 1);
 
-        $this->actingAs($admin)->get('/apps')->assertOk()->assertSee(__('apps.fields.usage'))->assertSee(__('apps.fields.usage_per_service'));
+        $this->actingAs($admin)->get('/apps')->assertOk()->assertSee(__('apps.fields.usage_total'))->assertSee(__('apps.fields.usage_per_service'));
         $this->actingAs($admin)->get("/apps/{$this->project->id}")->assertOk()->assertSee(__('apps.fields.usage'));
     }
 

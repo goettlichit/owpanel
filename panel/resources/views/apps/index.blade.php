@@ -57,12 +57,12 @@
                                 <td>{!! $total > 0 ? \App\Models\DockerApp::runningText($running, $total) : '–' !!}</td>
                             </tr>
                             <tr class="ow-server-labels">
-                                <th scope="col">{{ __('apps.fields.usage') }}</th>
+                                <th scope="col">{{ __('apps.fields.usage_total') }}</th>
                                 <th scope="col" colspan="2">{{ __('apps.fields.usage_per_service') }}</th>
                                 <th scope="col">{{ __('apps.fields.server') }}</th>
                             </tr>
                             <tr>
-                                <td><livewire:app-usage-cell :app="$dockerApp" :key="'usage-'.$dockerApp->id" /></td>
+                                <td><livewire:app-usage-cell :app="$dockerApp" :stacked="true" :key="'usage-'.$dockerApp->id" /></td>
                                 <td colspan="2"><livewire:app-usage-cell :app="$dockerApp" :per-service="true" :key="'usage-services-'.$dockerApp->id" /></td>
                                 <td><a href="{{ route('servers.show', $dockerApp->server) }}">{{ $dockerApp->server->display_name }}</a></td>
                             </tr>

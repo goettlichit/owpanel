@@ -26,9 +26,14 @@ class AppUsageCell extends Component
     #[Locked]
     public ?string $service = null;
 
-    public function mount(DockerApp $app, bool $perService = false, ?string $service = null): void
+    /** CPU and memory one below the other (list of apps). */
+    #[Locked]
+    public bool $stacked = false;
+
+    public function mount(DockerApp $app, bool $perService = false, ?string $service = null, bool $stacked = false): void
     {
         $this->appId = $app->getKey();
+        $this->stacked = $stacked;
         $this->perService = $perService;
         $this->service = $service;
     }

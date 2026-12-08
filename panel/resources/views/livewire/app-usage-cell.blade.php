@@ -10,6 +10,9 @@
         @empty
             <span class="text-secondary">–</span>
         @endforelse
+    @elseif ($stacked)
+        <div title="{{ __('apps.usage.cpu_title') }}">{{ __('apps.usage.cpu', ['value' => \App\Support\Units::percent($usage['cpu'])]) }}</div>
+        <div title="{{ __('apps.usage.memory_title', ['percent' => \App\Support\Units::percent($usage['memory_percent'])]) }}">{{ __('apps.usage.memory', ['value' => \App\Support\Units::bytes($usage['memory_bytes'])]) }}</div>
     @else
         <span title="{{ __('apps.usage.cpu_title') }}">{{ __('apps.usage.cpu', ['value' => \App\Support\Units::percent($usage['cpu'])]) }}</span>
         <span class="text-secondary mx-1">·</span>
