@@ -40,6 +40,8 @@ return [
 
     'apps' => [
         'title' => 'Backups of the projects',
+        'elsewhere' => 'The backups of the projects and of deleted projects of this server are under Apps → Backups. Here you set the backup target, time and retention; “Back up now” above backs up all projects of the server.',
+        'open' => 'To Apps → Backups',
         'text' => 'The projects of this server. Whether a project is in the schedule and whether it is stopped for it is set for the project under “Backups”.',
         'empty' => 'There are no projects on this server yet.',
         'schedule' => 'Schedule',

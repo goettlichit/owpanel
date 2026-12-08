@@ -48,10 +48,6 @@ class ServerBackupController extends Controller
 
         $sites = $server->sites()->orderBy('domain')->get();
         $mailcow = $server->observed();
-        // An application server backs up its apps (E-233).
-        $apps = $server->application()
-            ? DockerApp::where('server_id', $server->getKey())->orderBy('name')->get()
-            : collect();
 
         return view('servers.backups', [
             'server' => $server,
@@ -59,8 +55,6 @@ class ServerBackupController extends Controller
             'boxes' => $boxes,
             'boxesError' => $boxesError,
             'sites' => $sites,
-            'apps' => $apps,
-            'appTasks' => $apps->mapWithKeys(fn (DockerApp $app) => [$app->getKey() => $app->tasks()->where('script', ServerScript::AppBackup->value)->latest('created_at')->latest('id')->first()]),
             'missing' => $mailcow || $server->application() ? collect() : Rebuild::missingSites($server),
             // Line of the target card (docs/DESIGN.md): blue none, orange connecting,
             // green connected, red when the latest backup failed.

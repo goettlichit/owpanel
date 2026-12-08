@@ -218,7 +218,11 @@
                     @endif
                 </x-card>
             @elseif ($server->application())
-                @include('servers._app-backups')
+                {{-- The backups of the apps live under Apps -> Backups (E-235). --}}
+                <x-card :title="__('server_backups.apps.title')">
+                    <p class="text-secondary mb-2">{{ __('server_backups.apps.elsewhere') }}</p>
+                    <a href="{{ route('apps.orphans') }}">{{ __('server_backups.apps.open') }}</a>
+                </x-card>
             @else
                 {{-- All websites, alphabetically, without pages. --}}
                 <x-card :title="__('server_backups.sites')" :flush="true">

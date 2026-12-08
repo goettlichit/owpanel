@@ -40,6 +40,8 @@ return [
 
     'apps' => [
         'title' => 'Backups der Projekte',
+        'elsewhere' => 'Die Backups der Projekte und gelöschter Projekte dieses Servers stehen unter Apps → Backups. Hier stellst du Backup-Ziel, Uhrzeit und Aufbewahrung ein; „Jetzt sichern“ oben sichert alle Projekte des Servers.',
+        'open' => 'Zu Apps → Backups',
         'text' => 'Die Projekte dieses Servers. Ob ein Projekt im Zeitplan dabei ist und ob es dafür kurz angehalten wird, stellst du beim Projekt unter „Backups“ ein.',
         'empty' => 'Auf diesem Server gibt es noch keine Projekte.',
         'schedule' => 'Zeitplan',

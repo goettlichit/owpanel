@@ -133,7 +133,7 @@ class AppBackupTest extends TestCase
         $this->runner(['app-backup' => ['name' => 'demo', 'snapshot' => '1a2b3c4d', 'kind' => 'manual', 'bytes' => 10, 'bytes_added' => 1, 'services' => []]]);
         $admin = $this->admin();
         $this->actingAs($admin)->get("/servers/{$this->server->id}/backups")->assertOk()
-            ->assertSee(__('server_backups.apps.title'))->assertSee(route('apps.backups', $this->project))
+            ->assertSee(route('apps.orphans'))->assertDontSee(__('server_backups.orphans.title'))
             ->assertSee('data-ow-task="app-backup"', false)->assertDontSee(__('server_backups.sites'));
 
         $this->actingAs($admin)->post("/servers/{$this->server->id}/backups/all")
@@ -151,7 +151,7 @@ class AppBackupTest extends TestCase
             'app-backup-delete' => ['name' => 'old', 'deleted' => 2],
         ]);
         $admin = $this->admin();
-        $this->actingAs($admin)->get("/servers/{$this->server->id}/backups")->assertOk()->assertSee(__('server_backups.orphans.title'));
+        $this->actingAs($admin)->get('/apps/backups')->assertOk()->assertSee(__('server_backups.orphans.title'));
 
         Livewire::withoutLazyLoading()->actingAs($admin)->test(OrphanAppBackups::class, ['server' => $this->server])
             ->assertSee('old')->assertDontSee('>demo<', false);
