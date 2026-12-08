@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Livewire\AppBackupList;
+use App\Livewire\OrphanAppBackups;
 use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\ServerTask;
@@ -138,6 +139,53 @@ class AppBackupTest extends TestCase
         $this->actingAs($admin)->post("/servers/{$this->server->id}/backups/all")
             ->assertSessionHas('status', trans_choice('server_backups.backup_all.started_apps', 1, ['count' => 1]));
         $this->assertSame(['--name', 'demo', '--manual'], ServerTask::where('script', ServerScript::AppBackup->value)->sole()->arguments);
+    }
+
+    public function test_backups_without_a_project_are_listed_and_deleted(): void
+    {
+        $runner = $this->runner([
+            'app-backups' => ['apps' => [
+                ['name' => 'demo', 'count' => 3, 'latest' => '2026-12-08T02:30:00Z'],
+                ['name' => 'old', 'count' => 2, 'latest' => '2026-11-30T02:30:00Z'],
+            ]],
+            'app-backup-delete' => ['name' => 'old', 'deleted' => 2],
+        ]);
+        $admin = $this->admin();
+        $this->actingAs($admin)->get("/servers/{$this->server->id}/backups")->assertOk()->assertSee(__('server_backups.orphans.title'));
+
+        Livewire::withoutLazyLoading()->actingAs($admin)->test(OrphanAppBackups::class, ['server' => $this->server])
+            ->assertSee('old')->assertDontSee('>demo<', false);
+        $this->assertSame(['--all'], $runner->calls[0]->arguments);
+
+        $this->actingAs($admin)->delete("/servers/{$this->server->id}/backups/apps", ['name' => 'old', 'confirm' => 'olt'])->assertSessionHasErrors('confirm');
+        $this->actingAs($admin)->delete("/servers/{$this->server->id}/backups/apps", ['name' => 'demo', 'confirm' => 'demo'])
+            ->assertSessionHas('error', __('server_backups.orphans.exists'));
+        $this->actingAs($admin)->delete("/servers/{$this->server->id}/backups/apps", ['name' => 'old', 'confirm' => 'old'])
+            ->assertSessionHas('status', __('server_backups.orphans.started', ['name' => 'old']));
+        $this->assertSame(['--name', 'old'], ServerTask::where('script', ServerScript::AppBackupDelete->value)->sole()->arguments);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.backups_deleted']);
+
+        $customer = User::factory()->create();
+        $this->actingAs($customer)->delete("/servers/{$this->server->id}/backups/apps", ['name' => 'old', 'confirm' => 'old'])->assertForbidden();
+        Livewire::withoutLazyLoading()->actingAs($customer)->test(OrphanAppBackups::class, ['server' => $this->server])->assertForbidden();
+    }
+
+    public function test_removing_an_app_can_delete_its_backups_afterwards(): void
+    {
+        $this->runner([
+            'app-control' => ['name' => 'demo', 'removed' => true, 'kept_data' => false],
+            'app-backup-delete' => ['name' => 'demo', 'deleted' => 4],
+        ]);
+        $admin = $this->admin();
+        $this->actingAs($admin)->get("/apps/{$this->project->id}")->assertSee(__('apps.remove.delete_backups'));
+
+        $this->actingAs($admin)->delete("/apps/{$this->project->id}", ['confirm' => 'demo', 'delete_backups' => '1'])->assertRedirect(route('apps.index'));
+        $remove = ServerTask::where('script', ServerScript::AppControl->value)->sole();
+        $delete = ServerTask::where('script', ServerScript::AppBackupDelete->value)->sole();
+        $this->assertSame(['--name', 'demo'], $delete->arguments);
+        $this->assertSame($remove->id, $delete->after_task_id);
+        $this->assertSame(TaskStatus::Succeeded, $delete->fresh()->status);
+        $this->assertNull(DockerApp::find($this->project->id));
     }
 
     public function test_customers_reach_no_backups_of_apps(): void

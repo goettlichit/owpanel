@@ -60,8 +60,9 @@ setup() {
   local script
   printf 'ROLE=web\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
   local -A args=([app-deploy]="--name pocket-id" [app-control]="--name pocket-id --action stop" [app-status]="" [app-logs]="--name pocket-id" [app-stats]=""
-    [app-backup]="--name pocket-id" [app-backups]="--name pocket-id" [app-restore]="--name pocket-id --snapshot 1a2b3c4d")
-  for script in app-deploy app-control app-status app-logs app-stats app-backup app-backups app-restore; do
+    [app-backup]="--name pocket-id" [app-backups]="--name pocket-id" [app-restore]="--name pocket-id --snapshot 1a2b3c4d"
+    [app-backup-delete]="--name pocket-id")
+  for script in app-deploy app-control app-status app-logs app-stats app-backup app-backups app-restore app-backup-delete; do
     sed -e "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" "${ROOT}/server/bin/${script}" >"${BATS_TEST_TMPDIR}/${script}"
     # shellcheck disable=SC2086  # the arguments are words
     run bash "${BATS_TEST_TMPDIR}/${script}" ${args[$script]} </dev/null
@@ -265,6 +266,24 @@ app_script() {
   grep -q 'snapshots --json --no-lock --tag app:demo' "${BATS_TEST_TMPDIR}/calls"
   OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backups" --name ../x
   [ "${lines[-1]}" = '{"ok":false,"script":"app-backups","error":"invalid_name"}' ]
+}
+
+@test "app-backups --all names every app with backups; app-backup-delete forgets them all" {
+  export OWP_BACKUP_DIR="${BATS_TEST_TMPDIR}/backup" OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_backup_tools
+  app_script app-backups
+  app_script app-backup-delete
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backups" --all
+  [ "$status" -eq 0 ]
+  [ "$(jq -c '.apps | map([.name, .count])' <<<"${lines[-1]}")" = '[["demo",1]]' ]
+  grep -q 'snapshots --json --no-lock --tag app$' "${BATS_TEST_TMPDIR}/calls"
+
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backup-delete" --name demo
+  [ "$status" -eq 0 ]
+  [ "$(jq -r '.deleted' <<<"${lines[-1]}")" = 1 ]
+  grep -q "forget --quiet --prune 1a2b3c4d0\{56\}$" "${BATS_TEST_TMPDIR}/calls"
+  OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backup-delete" --name 'demo;x'
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-backup-delete","error":"invalid_name"}' ]
 }
 
 @test "app-read reports a missing directory and refuses bad names" {

@@ -978,6 +978,24 @@ final readonly class ScriptCall
     }
 
     /**
+     * Every app with backups in the repository of the server (app-backups --all, E-234).
+     */
+    public static function appBackupsAll(): self
+    {
+        return new self(ServerScript::AppBackups, ['--all']);
+    }
+
+    /**
+     * Deletes all backups of an app (server/bin/app-backup-delete, E-234).
+     */
+    public static function appBackupDelete(string $name): self
+    {
+        self::assertAppName($name);
+
+        return new self(ServerScript::AppBackupDelete, ['--name', $name]);
+    }
+
+    /**
      * Puts back data/ of an app from one of its backups (server/bin/app-restore, E-233).
      */
     public static function appRestore(string $name, string $snapshot): self

@@ -20,6 +20,20 @@ return [
         'started' => 'Rebuild started: :sites.',
         'none' => 'No website is missing on the server.',
     ],
+    'orphans' => [
+        'title' => 'Backups without a project',
+        'text' => 'Backups of projects that no longer exist on this server. A new project with the same name sees them again and can restore from them.',
+        'empty' => 'None.',
+        'count' => 'Backups',
+        'latest' => 'Latest',
+        'delete' => 'Delete',
+        'deleting' => 'Deleting …',
+        'confirm' => 'Type the name to delete all backups of :name',
+        'mismatch' => 'The name does not match.',
+        'exists' => 'The project still exists. Its backups go with it when it is removed with the box ticked.',
+        'started' => 'The backups of :name are being deleted.',
+    ],
+
     'apps' => [
         'title' => 'Docker apps',
         'empty' => 'There are no projects on this server yet.',

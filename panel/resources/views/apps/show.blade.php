@@ -162,6 +162,15 @@
                             <input type="checkbox" class="form-check-input" name="keep_data" value="1" @checked(old('keep_data') === '1')>
                             <span class="form-check-label">{{ __('apps.remove.keep_data') }}</span>
                         </label>
+                        @if ($dockerApp->server->backupActive())
+                            {{-- Off by default; kept backups are listed under Server → Backups (E-234). --}}
+                            <label class="form-check">
+                                <input type="hidden" name="delete_backups" value="0">
+                                <input type="checkbox" class="form-check-input" name="delete_backups" value="1" @checked(old('delete_backups') === '1')>
+                                <span class="form-check-label">{{ __('apps.remove.delete_backups') }}</span>
+                                <span class="form-hint">{{ __('apps.remove.delete_backups_hint') }}</span>
+                            </label>
+                        @endif
                         <label class="form-label" for="remove-confirm">{{ __('apps.remove.confirm') }}</label>
                         <input type="text" id="remove-confirm" name="confirm" autocomplete="off" spellcheck="false"
                             @class(['form-control', 'font-monospace', 'is-invalid' => $errors->has('confirm')])>

@@ -231,6 +231,31 @@ class ServerBackupController extends Controller
      * out, as is the panel while its backup runs.
      */
     /**
+     * Deletes all backups of an app that is gone (E-234), after typing its
+     * name. Apps that still exist on the server keep theirs here; they go
+     * with the app when it is removed and the box is ticked.
+     */
+    public function destroyAppBackups(Request $request, Server $server): RedirectResponse
+    {
+        Gate::authorize('manageBackups', $server);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'regex:/^[a-z][a-z0-9-]{0,30}[a-z0-9]$/'],
+            'confirm' => ['required', 'string', 'same:name'],
+        ], ['confirm.same' => __('server_backups.orphans.mismatch')]);
+        if (! $server->application() || ! $server->backupActive()) {
+            return back()->with('error', __('apps.backups.not_ready'));
+        }
+        if (DockerApp::where('server_id', $server->getKey())->where('name', $data['name'])->exists()) {
+            return back()->with('error', __('server_backups.orphans.exists'));
+        }
+
+        ServerTask::start($server, ScriptCall::appBackupDelete($data['name']), $request->user());
+        Audit::record('app.backups_deleted', $server, ['name' => $data['name']], $request->user());
+
+        return redirect()->route('servers.backups', $server)->with('status', __('server_backups.orphans.started', ['name' => $data['name']]));
+    }
+
+    /**
      * "Back up now" on an application server: every app that has no task
      * open, as configured for it (E-233).
      */

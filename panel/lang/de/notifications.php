@@ -97,7 +97,7 @@ return [
         ],
         'restore_finished' => [
             'label' => 'Wiederherstellung fertig',
-            'hint' => 'Webseite oder Docker-App aus einer Sicherung zurückgeholt',
+            'hint' => 'Webseite oder Docker-App aus einem Backup zurückgeholt',
             'raised' => ':site wiederhergestellt',
             'raised_body' => 'Auf :server, Dauer: :duration.',
         ],

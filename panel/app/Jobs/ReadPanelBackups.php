@@ -68,7 +68,18 @@ class ReadPanelBackups implements ShouldBeEncrypted, ShouldQueue
             return ['error' => $parsed->error() ?? 'invalid_result'];
         }
 
-        return ['snapshots' => ReadSiteBackups::snapshots($parsed->json['snapshots'] ?? [])];
+        return $this->answer($parsed->json ?? []);
+    }
+
+    /**
+     * What the page gets from the result of the script.
+     *
+     * @param  array<string, mixed>  $json
+     * @return array<string, mixed>
+     */
+    protected function answer(array $json): array
+    {
+        return ['snapshots' => ReadSiteBackups::snapshots($json['snapshots'] ?? [])];
     }
 
     /**

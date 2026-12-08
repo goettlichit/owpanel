@@ -70,6 +70,7 @@ enum ServerScript: string
     case AppBackup = 'app-backup';
     case AppBackups = 'app-backups';
     case AppRestore = 'app-restore';
+    case AppBackupDelete = 'app-backup-delete';
 
     public const DIRECTORY = '/opt/owpanel/bin';
 
@@ -132,7 +133,7 @@ enum ServerScript: string
             self::ServerProvision, self::FirewallRules, self::FirewallConfirm, self::ServerFail2ban, self::ServerBlocklist, self::ServerSsh,
             self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::BackupSetup,
             self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend, self::AppStats,
-            self::AppBackup, self::AppBackups, self::AppRestore,
+            self::AppBackup, self::AppBackups, self::AppRestore, self::AppBackupDelete,
         ], true);
     }
 
@@ -144,7 +145,7 @@ enum ServerScript: string
     {
         return in_array($this, [
             self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend, self::AppStats,
-            self::AppBackup, self::AppBackups, self::AppRestore,
+            self::AppBackup, self::AppBackups, self::AppRestore, self::AppBackupDelete,
         ], true);
     }
 
@@ -196,7 +197,7 @@ enum ServerScript: string
             self::AppStatus, self::AppLogs, self::AppRead => 30,
             self::AppStats => 45,
             // Stops the app, sends its directory with restic, starts it (E-233).
-            self::AppBackup, self::AppRestore => 3600,
+            self::AppBackup, self::AppRestore, self::AppBackupDelete => 3600,
             self::AppBackups => 120,
             // Returns at once, the reboot follows 15 seconds later.
             self::ServerReboot, self::ServerSsh => 60,

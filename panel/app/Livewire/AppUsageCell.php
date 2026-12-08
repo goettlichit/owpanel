@@ -43,18 +43,24 @@ class AppUsageCell extends Component
      */
     public function poll(): void
     {
-        $server = $this->project()->server;
+        $server = $this->project()?->server;
         if ($server !== null) {
             AppUsage::refresh($server);
         }
     }
 
-    private function project(): DockerApp
+    /**
+     * The app, or null once it is removed while the page is open: then the
+     * cell stays empty and stops polling instead of failing.
+     */
+    private function project(): ?DockerApp
     {
-        $app = DockerApp::with('server')->findOrFail($this->appId);
+        $app = DockerApp::with('server')->find($this->appId);
 
         // Checked on every update, not only when the page is first shown.
-        Gate::authorize('view', $app);
+        if ($app !== null) {
+            Gate::authorize('view', $app);
+        }
 
         return $app;
     }
@@ -62,12 +68,16 @@ class AppUsageCell extends Component
     public function render(): View
     {
         $app = $this->project();
+        if ($app === null || $app->status === DockerApp::STATUS_REMOVING) {
+            return view('livewire.app-usage-cell', ['usage' => null, 'one' => null, 'gone' => true]);
+        }
 
         $usage = AppUsage::forApp($app);
 
         return view('livewire.app-usage-cell', [
             'usage' => $usage,
             'one' => $this->service !== null ? ($usage['services'][$this->service] ?? null) : null,
+            'gone' => false,
         ]);
     }
 }

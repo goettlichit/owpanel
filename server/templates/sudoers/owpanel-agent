@@ -4,6 +4,7 @@ Defaults:owpanel-agent env_reset
 
 Cmnd_Alias OWPANEL_SCRIPTS = /opt/owpanel/bin/app-backend, \
                              /opt/owpanel/bin/app-backup, \
+                             /opt/owpanel/bin/app-backup-delete, \
                              /opt/owpanel/bin/app-backups, \
                              /opt/owpanel/bin/app-control, \
                              /opt/owpanel/bin/app-deploy, \
