@@ -40,6 +40,7 @@ class ReadAppBackups extends ReadPanelBackups
                     'name' => $app['name'],
                     'count' => is_int($app['count'] ?? null) ? $app['count'] : 0,
                     'latest' => is_string($app['latest'] ?? null) && strtotime($app['latest']) !== false ? $app['latest'] : null,
+                    'directory' => ($app['directory'] ?? false) === true,
                 ];
             }
         }

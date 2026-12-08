@@ -188,7 +188,9 @@ class AppBackupTest extends TestCase
         $this->assertSame(['--name', 'old'], $task->arguments);
         $this->assertSame(TaskStatus::Succeeded, $task->status);
 
-        // Done: "Take over" leads into the form of a new project, filled.
+        // Done: the directory is there, "Take over" leads into the form of
+        // a new project, filled.
+        $runner->answers['app-backups'] = ['apps' => [['name' => 'old', 'count' => 2, 'latest' => '2026-11-30T02:30:00Z', 'directory' => true]]];
         Livewire::withoutLazyLoading()->actingAs($admin)->test(OrphanAppBackups::class, ['server' => $this->server])
             ->assertSee(__('server_backups.orphans.adopt'))->assertSee(__('server_backups.orphans.delete'))->assertSeeHtml('action="'.route('apps.adopt').'"');
         $this->actingAs($admin)->post('/apps/adopt', ['name' => 'old', 'server' => $this->server->id])

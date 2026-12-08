@@ -275,7 +275,7 @@ app_script() {
   app_script app-backup-delete
   OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backups" --all
   [ "$status" -eq 0 ]
-  [ "$(jq -c '.apps | map([.name, .count])' <<<"${lines[-1]}")" = '[["demo",1]]' ]
+  [ "$(jq -c '.apps | map([.name, .count, .directory])' <<<"${lines[-1]}")" = '[["demo",1,true]]' ]
   grep -q 'snapshots --json --no-lock --tag app$' "${BATS_TEST_TMPDIR}/calls"
 
   OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" run bash "${BATS_TEST_TMPDIR}/app-backup-delete" --name demo

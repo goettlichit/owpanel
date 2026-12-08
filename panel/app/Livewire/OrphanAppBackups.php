@@ -50,11 +50,11 @@ class OrphanAppBackups extends Component
         $deleting = $server->tasks()->where('script', ServerScript::AppBackupDelete->value)
             ->whereIn('status', [TaskStatus::Pending->value, TaskStatus::Running->value])->get()
             ->map(fn ($task) => $task->arguments[1] ?? null)->filter()->all();
-        // The newest "bring back" per name (E-235): running, or done and
-        // waiting to be taken over.
-        $recovered = $server->tasks()->where('script', ServerScript::AppRecover->value)
-            ->orderBy('created_at')->orderBy('id')->get()
-            ->mapWithKeys(fn ($task) => [(string) ($task->arguments[1] ?? '') => $task->status])->all();
+        // Names being brought back right now (E-235); whether the directory
+        // is there comes from the server itself.
+        $recovering = $server->tasks()->where('script', ServerScript::AppRecover->value)
+            ->whereIn('status', [TaskStatus::Pending->value, TaskStatus::Running->value])->get()
+            ->map(fn ($task) => $task->arguments[1] ?? null)->filter()->all();
         $apps = array_values(array_filter(
             is_array($this->answer['apps'] ?? null) ? $this->answer['apps'] : [],
             fn ($app) => is_array($app) && is_string($app['name'] ?? null) && ! in_array($app['name'], $known, true),
@@ -65,7 +65,7 @@ class OrphanAppBackups extends Component
             'error' => $this->answer['error'] ?? null,
             'apps' => $apps,
             'deleting' => $deleting,
-            'recovered' => $recovered,
+            'recovering' => $recovering,
         ]);
     }
 }

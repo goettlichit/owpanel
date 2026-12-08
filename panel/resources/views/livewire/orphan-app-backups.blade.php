@@ -21,15 +21,14 @@
                             <td>{{ (int) ($app['count'] ?? 0) }}</td>
                             <td>@if (! empty($app['latest']))<x-time :value="\Illuminate\Support\Carbon::parse($app['latest'])" />@endif</td>
                             <td class="text-end">
-                                @php($recover = $recovered[$app['name']] ?? null)
                                 @if (in_array($app['name'], $deleting, true))
                                     <span class="text-secondary small"><span class="spinner-border spinner-border-sm me-1" role="status"></span>{{ __('server_backups.orphans.deleting') }}</span>
-                                @elseif (in_array($recover, [\App\Enums\TaskStatus::Pending, \App\Enums\TaskStatus::Running], true))
+                                @elseif (in_array($app['name'], $recovering, true))
                                     <span class="text-secondary small"><span class="spinner-border spinner-border-sm me-1" role="status"></span>{{ __('server_backups.orphans.recovering') }}</span>
                                 @else
                                     <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
-                                        @if ($recover === \App\Enums\TaskStatus::Succeeded)
-                                            {{-- The directory is back: take it over like a kept one (E-226, E-235). --}}
+                                        @if ($app['directory'] ?? false)
+                                            {{-- The directory is on the server (brought back or kept): take it over (E-226, E-235). --}}
                                             <form method="POST" action="{{ route('apps.adopt') }}">
                                                 @csrf
                                                 <input type="hidden" name="name" value="{{ $app['name'] }}">
