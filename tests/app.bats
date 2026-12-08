@@ -196,9 +196,8 @@ STUB
 }
 
 app_script() {
+  export OWP_APP_LOCK_DIR="${BATS_TEST_TMPDIR}/locks"
   sed -e "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" -e 's/^  owp_require_root$/  :/' \
-    -e 's#install -d -o root -g root -m 0755 /run/owpanel-apps#mkdir -p /tmp/owpanel-apps-test#' \
-    -e 's#/run/owpanel-apps/#/tmp/owpanel-apps-test/#' \
     "${ROOT}/server/bin/$1" >"${BATS_TEST_TMPDIR}/$1"
 }
 

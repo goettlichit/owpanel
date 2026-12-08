@@ -52,7 +52,7 @@ class AppBackupTest extends TestCase
 
     public function test_apps_are_backed_up_on_the_schedule_of_their_server(): void
     {
-        $this->runner();
+        $this->runner(['app-backup' => ['name' => 'demo', 'snapshot' => '1a2b3c4d', 'kind' => 'schedule', 'bytes' => 10, 'bytes_added' => 1, 'services' => []]]);
         config(['owpanel.timezone' => 'Europe/Berlin']);
         $live = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'live', 'status' => DockerApp::STATUS_RUNNING, 'backup_stop' => false]);
         DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'off', 'status' => DockerApp::STATUS_RUNNING, 'backup_enabled' => false]);

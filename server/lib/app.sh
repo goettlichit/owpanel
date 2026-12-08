@@ -53,8 +53,9 @@ owp_app_compose() {
 # not the global lock of owp_lock, which website scripts wait for.
 # Usage: owp_app_lock <name> <seconds>
 owp_app_lock() {
-  install -d -o root -g root -m 0755 /run/owpanel-apps
-  exec 8>"/run/owpanel-apps/${1}.lock"
+  # Created by root, so owned by root; tests point it elsewhere.
+  install -d -m 0755 "${OWP_APP_LOCK_DIR:-/run/owpanel-apps}"
+  exec 8>"${OWP_APP_LOCK_DIR:-/run/owpanel-apps}/${1}.lock"
   flock -w "$2" 8 || owp_die "app_busy" "another task of app ${1} is running"
 }
 
