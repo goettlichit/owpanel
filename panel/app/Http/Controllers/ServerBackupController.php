@@ -225,6 +225,20 @@ class ServerBackupController extends Controller
      * out, as is the panel while its backup runs.
      */
     /**
+     * The backups of the websites of all website servers at one place
+     * (E-236), each server with the list that was under Server -> Backups.
+     */
+    public function sites(): View
+    {
+        Gate::authorize('create', Site::class);
+
+        return view('sites.backups-overview', [
+            'servers' => Server::where('mode', Server::MODE_MANAGED)->orderByDesc('hosts_panel')->orderBy('name')->get()
+                ->filter(fn (Server $server) => Gate::allows('manageBackups', $server)),
+        ]);
+    }
+
+    /**
      * Brings the directory of a gone app back from its newest backup
      * (E-235); the administrator then takes it over like a kept one. Never
      * for an app that exists; the script refuses an existing directory.

@@ -200,6 +200,8 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/sites', [SiteController::class, 'index'])->name('sites.index');
         Route::get('/sites/create', [SiteController::class, 'create'])->name('sites.create');
+        // Backups of the websites of all servers (E-236).
+        Route::get('/sites/backups', [ServerBackupController::class, 'sites'])->name('sites.backups.all');
         Route::get('/sites/{site}', [SiteController::class, 'show'])->name('sites.show');
         Route::patch('/sites/{site}/customer', [SiteController::class, 'assignCustomer'])->middleware('throttle:30,1')->name('sites.customer');
         // Own pages in the website's left menu (E-137).

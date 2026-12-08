@@ -10,6 +10,7 @@ use App\Hetzner\HetznerCloud;
 use App\Livewire\PanelBackupFiles;
 use App\Livewire\PanelBackupList;
 use App\Livewire\ServerBackupState;
+use App\Livewire\ServerSiteBackups;
 use App\Livewire\SiteBackupBrowser;
 use App\Livewire\SiteBackupList;
 use App\Models\Database;
@@ -740,7 +741,7 @@ class BackupTest extends TestCase
         $this->actingAs($admin)->get('/servers')->assertSee('täglich 02:30 Uhr')->assertDontSee('nachts 02:30');
     }
 
-    public function test_the_server_backup_page_lists_its_websites_with_their_last_backup(): void
+    public function test_websites_backups_list_the_websites_of_each_server_with_their_last_backup(): void
     {
         $this->runner();
         $this->target();
@@ -750,11 +751,17 @@ class BackupTest extends TestCase
         ServerTask::start($server, ScriptCall::siteBackup('ow20001', false, $server->backupRetention()), null, $on);
         $admin = $this->admin();
 
+        // The list of websites is under Websites -> Backups (E-236).
         $this->actingAs($admin)->get("/servers/{$server->id}/backups")->assertOk()
+            ->assertSee(route('sites.backups.all'))->assertDontSee('shop.example.de')
+            ->assertSee('Sicherung des Panels');
+        $this->actingAs($admin)->get('/sites')->assertSee(route('sites.backups.all'));
+        $this->actingAs($admin)->get('/sites/backups')->assertOk()->assertSee($server->display_name)->assertSee(__('server_backups.sites'));
+        Livewire::actingAs($admin)->test(ServerSiteBackups::class, ['server' => $server])
             ->assertSee('shop.example.de')->assertSee('blog.example.de')
             ->assertSee('eingeschaltet')->assertSee('ausgeschaltet')->assertSee('noch keine')
-            ->assertSee('href="'.url("/sites/{$on->id}/backups").'"', false)
-            ->assertSee('Sicherung des Panels');
+            ->assertSee('href="'.url("/sites/{$on->id}/backups").'"', false);
+        $this->actingAs(User::factory()->create())->get('/sites/backups')->assertForbidden();
         $this->actingAs($admin)->get("/servers/{$server->id}")->assertSee('href="'.url("/servers/{$server->id}/backups").'"', false);
         $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])->get('/settings/backup')
             ->assertSee('Backups der Server')->assertSee('href="'.url("/servers/{$server->id}/backups").'"', false);
