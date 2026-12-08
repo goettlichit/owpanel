@@ -3,7 +3,10 @@
 // Server -> Backups: the websites of a server and their backups (E-096).
 return [
     'title' => 'Backups',
-    'sites' => 'Webseiten auf diesem Server',
+    'sites' => 'Backups der Webseiten',
+    'sites_elsewhere' => 'Die Backups der Webseiten dieses Servers und der Neuaufbau fehlender Webseiten stehen unter Webseiten → Backups. Hier stellst du Backup-Ziel, Uhrzeit und Aufbewahrung ein; „Jetzt sichern“ oben sichert alle Webseiten des Servers.',
+    'sites_open' => 'Zu Webseiten → Backups',
+    'sites_none' => 'Es gibt noch keinen Server für Webseiten.',
     'site' => 'Webseite',
     'daily' => 'Automatische Sicherung',
     'last' => 'Letzte Sicherung',

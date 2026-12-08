@@ -3,7 +3,10 @@
 // Server -> Backups: the websites of a server and their backups (E-096).
 return [
     'title' => 'Backups',
-    'sites' => 'Websites on this server',
+    'sites' => 'Backups of the websites',
+    'sites_elsewhere' => 'The backups of the websites of this server and rebuilding missing websites are under Websites → Backups. Here you set the backup target, time and retention; “Back up now” above backs up all websites of the server.',
+    'sites_open' => 'To Websites → Backups',
+    'sites_none' => 'There is no server for websites yet.',
     'site' => 'Website',
     'daily' => 'Automatic backup',
     'last' => 'Last backup',

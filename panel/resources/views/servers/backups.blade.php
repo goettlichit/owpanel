@@ -224,9 +224,10 @@
                     <a href="{{ route('apps.orphans') }}">{{ __('server_backups.apps.open') }}</a>
                 </x-card>
             @else
-                {{-- All websites, alphabetically, without pages. --}}
-                <x-card :title="__('server_backups.sites')" :flush="true">
-                    <livewire:server-site-backups :server="$server" />
+                {{-- The backups of the websites live under Websites -> Backups (E-236). --}}
+                <x-card :title="__('server_backups.sites')">
+                    <p class="text-secondary mb-2">{{ __('server_backups.sites_elsewhere') }}</p>
+                    <a href="{{ route('sites.backups.all') }}">{{ __('server_backups.sites_open') }}</a>
                 </x-card>
             @endif
         </div>

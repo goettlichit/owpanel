@@ -2,6 +2,7 @@
     <x-slot:sidebar>
         <x-side-menu :title="__('ui.nav.servers')">
             <x-nav-link route="servers.index" icon="server">{{ __('servers.all') }}</x-nav-link>
+            <hr class="my-2" aria-hidden="true">
             <x-nav-link route="servers.join" icon="circle-plus">{{ __('servers.join.title') }}</x-nav-link>
         </x-side-menu>
     </x-slot:sidebar>

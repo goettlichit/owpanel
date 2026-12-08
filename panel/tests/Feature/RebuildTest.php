@@ -265,7 +265,8 @@ class RebuildTest extends TestCase
         $admin = $this->admin();
 
         $this->actingAs($admin)->get("/servers/{$server->id}/backups")->assertOk()
-            ->assertSee('Fehlende Webseiten')->assertSee('lost.example.de')->assertSee('fehlt auf dem Server');
+            ->assertSee('Fehlende Webseiten')->assertSee('lost.example.de');
+        Livewire::actingAs($admin)->test(ServerSiteBackups::class, ['server' => $server])->assertSee('fehlt auf dem Server');
 
         $this->actingAs($admin)->post("/servers/{$server->id}/backups/rebuild")->assertSessionHasErrors('confirm');
         $this->actingAs($admin)->post("/servers/{$server->id}/backups/rebuild", ['confirm' => '1'])
@@ -340,7 +341,10 @@ class RebuildTest extends TestCase
         $page = $this->actingAs($admin)->get("/servers/{$server->id}/backups")->assertOk()
             ->assertSee('action="'.url("/servers/{$server->id}/backups/all").'"', false)
             ->assertSee('Ab 02:30 Uhr alle 3 Stunden sichert der Server alle Webseiten, bei denen die automatische Sicherung an ist.')
-            ->assertSeeInOrder(['Jetzt sichern', 'Backup-Ziel', 'So wird gesichert', 'Webseiten auf diesem Server'])
+            ->assertSeeInOrder(['Jetzt sichern', 'Backup-Ziel', 'So wird gesichert', 'Backups der Webseiten'])
+            ->assertSee(route('sites.backups.all'));
+        // The list itself is under Websites -> Backups (E-236).
+        Livewire::actingAs($admin)->test(ServerSiteBackups::class, ['server' => $server])
             ->assertSeeInOrder(['Webseite', 'Automatische Sicherung', 'Art', 'Letzte Sicherung']);
 
         $this->actingAs($admin)->post("/servers/{$server->id}/backups/all")
