@@ -76,7 +76,7 @@ class AppNetworksTest extends TestCase
         $this->runner([]);
 
         Livewire::withoutLazyLoading()->actingAs($this->admin())->test(AppNetworks::class, ['server' => $this->server])
-            ->assertSee(__('apps.networks.reload'))->assertSee('test_failed');
+            ->assertSee(__('apps.networks.reload'))->assertSee(strtok(__('apps.networks.error'), ':'));
     }
 
     public function test_customers_see_no_networks(): void
