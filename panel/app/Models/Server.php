@@ -680,5 +680,4 @@ class Server extends Model
     {
         return $this->booted_at !== null && $this->booted_at->greaterThan(now()->subMinutes(self::BOOT_GRACE_MINUTES));
     }
-
 }
