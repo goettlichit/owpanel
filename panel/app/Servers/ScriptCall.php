@@ -1062,6 +1062,15 @@ final readonly class ScriptCall
     }
 
     /**
+     * The Docker networks of an application server with their containers
+     * (server/bin/app-networks, E-239).
+     */
+    public static function appNetworks(): self
+    {
+        return new self(ServerScript::AppNetworks, []);
+    }
+
+    /**
      * CPU and memory of the containers of all apps (server/bin/app-stats, E-231).
      */
     public static function appStats(): self

@@ -74,6 +74,7 @@ enum ServerScript: string
     case AppRecover = 'app-recover';
     case AppImages = 'app-images';
     case AppUpdate = 'app-update';
+    case AppNetworks = 'app-networks';
 
     public const DIRECTORY = '/opt/owpanel/bin';
 
@@ -137,7 +138,7 @@ enum ServerScript: string
             self::ServerScriptsUpdate, self::ServerDetach, self::PanelTest, self::BackupSetup,
             self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend, self::AppStats,
             self::AppBackup, self::AppBackups, self::AppRestore, self::AppBackupDelete, self::AppRecover,
-            self::AppImages, self::AppUpdate,
+            self::AppImages, self::AppUpdate, self::AppNetworks,
         ], true);
     }
 
@@ -150,7 +151,7 @@ enum ServerScript: string
         return in_array($this, [
             self::AppDeploy, self::AppControl, self::AppStatus, self::AppLogs, self::AppRead, self::AppBackend, self::AppStats,
             self::AppBackup, self::AppBackups, self::AppRestore, self::AppBackupDelete, self::AppRecover,
-            self::AppImages, self::AppUpdate,
+            self::AppImages, self::AppUpdate, self::AppNetworks,
         ], true);
     }
 
@@ -199,7 +200,7 @@ enum ServerScript: string
             self::AppDeploy => 1800,
             self::AppControl => 600,
             self::AppBackend => 180,
-            self::AppStatus, self::AppLogs, self::AppRead => 30,
+            self::AppStatus, self::AppLogs, self::AppRead, self::AppNetworks => 30,
             self::AppStats => 45,
             // Stops the app, sends its directory with restic, starts it (E-233).
             self::AppBackup, self::AppRestore, self::AppBackupDelete, self::AppRecover => 3600,

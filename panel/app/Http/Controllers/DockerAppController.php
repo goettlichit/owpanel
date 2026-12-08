@@ -45,6 +45,17 @@ class DockerAppController extends Controller
         ]);
     }
 
+    /**
+     * The Docker networks of all application servers (E-239), each read
+     * after the page has loaded.
+     */
+    public function networks(): View
+    {
+        Gate::authorize('create', DockerApp::class);
+
+        return view('apps.networks', ['servers' => $this->servers()->get()]);
+    }
+
     public function create(): View
     {
         Gate::authorize('create', DockerApp::class);

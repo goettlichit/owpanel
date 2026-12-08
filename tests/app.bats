@@ -61,8 +61,8 @@ setup() {
   printf 'ROLE=web\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
   local -A args=([app-deploy]="--name pocket-id" [app-control]="--name pocket-id --action stop" [app-status]="" [app-logs]="--name pocket-id" [app-stats]=""
     [app-backup]="--name pocket-id" [app-backups]="--name pocket-id" [app-restore]="--name pocket-id --snapshot 1a2b3c4d"
-    [app-backup-delete]="--name pocket-id" [app-recover]="--name pocket-id" [app-images]="" [app-update]="--name pocket-id")
-  for script in app-deploy app-control app-status app-logs app-stats app-backup app-backups app-restore app-backup-delete app-recover app-images app-update; do
+    [app-backup-delete]="--name pocket-id" [app-recover]="--name pocket-id" [app-images]="" [app-update]="--name pocket-id" [app-networks]="")
+  for script in app-deploy app-control app-status app-logs app-stats app-backup app-backups app-restore app-backup-delete app-recover app-images app-update app-networks; do
     sed -e "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" "${ROOT}/server/bin/${script}" >"${BATS_TEST_TMPDIR}/${script}"
     # shellcheck disable=SC2086  # the arguments are words
     run bash "${BATS_TEST_TMPDIR}/${script}" ${args[$script]} </dev/null
@@ -532,4 +532,44 @@ STUB
   OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" OWP_RESTIC_BIN="${BATS_TEST_TMPDIR}/bin/restic" \
     run bash "${BATS_TEST_TMPDIR}/app-backup" --name demo --manual --before-update
   [ "${lines[-1]}" = '{"ok":false,"script":"app-backup","error":"invalid_arguments"}' ]
+}
+
+@test "app-networks lists the networks with subnets and the containers in them" {
+  local bin="${BATS_TEST_TMPDIR}/bin" a b n1 n2
+  a="$(printf 'a%.0s' {1..64})" b="$(printf 'b%.0s' {1..64})" n1="$(printf '1%.0s' {1..64})" n2="$(printf '2%.0s' {1..64})"
+  mkdir -p "$bin"
+  cat >"${bin}/docker" <<STUB
+#!/bin/bash
+case "\$*" in
+  "network ls --quiet --no-trunc") printf '%s\n%s\n' "$n1" "$n2" ;;
+  "network inspect $n1 $n2") cat <<JSON
+[{"Name":"bridge","Driver":"bridge","Scope":"local","Internal":false,"Labels":{},
+  "IPAM":{"Config":[{"Subnet":"172.17.0.0/16","Gateway":"172.17.0.1"}]},"Containers":{}},
+ {"Name":"owpanel-demo_default","Driver":"bridge","Scope":"local","Internal":false,
+  "Labels":{"com.docker.compose.project":"owpanel-demo","com.docker.compose.network":"default"},
+  "IPAM":{"Config":[{"Subnet":"172.18.0.0/16","Gateway":"172.18.0.1"}]},
+  "Containers":{"$a":{"Name":"owpanel-demo-web-1","IPv4Address":"172.18.0.2/16","IPv6Address":""},
+                "$b":{"Name":"owpanel-demo-db-1","IPv4Address":"172.18.0.3/16","IPv6Address":""}}}]
+JSON
+  ;;
+  "ps --quiet --no-trunc") printf '%s\n%s\n' "$a" "$b" ;;
+  "inspect $a $b") cat <<JSON
+[{"Id":"$a","Config":{"Labels":{"com.docker.compose.project":"owpanel-demo","com.docker.compose.service":"web"}},
+  "NetworkSettings":{"Ports":{"80/tcp":[{"HostIp":"127.0.0.1","HostPort":"20001"}],"443/tcp":null}}},
+ {"Id":"$b","Config":{"Labels":{"com.docker.compose.project":"owpanel-demo","com.docker.compose.service":"db"}},
+  "NetworkSettings":{"Ports":{}}}]
+JSON
+  ;;
+  *) exit 1 ;;
+esac
+STUB
+  chmod +x "${bin}/docker"
+  printf 'ROLE=application\nPRIVATE_NETS=10.0.0.0/16\n' >"$OWP_ROLE_FILE"
+  app_script app-networks
+  OWP_DOCKER="${bin}/docker" run bash "${BATS_TEST_TMPDIR}/app-networks"
+  [ "$status" -eq 0 ]
+  [ "$(jq -c '.networks | map([.name, .project, .subnets[0].subnet, .subnets[0].gateway])' <<<"${lines[-1]}")" = '[["owpanel-demo_default","demo","172.18.0.0/16","172.18.0.1"],["bridge","","172.17.0.0/16","172.17.0.1"]]' ]
+  [ "$(jq -c '.networks[0].containers' <<<"${lines[-1]}")" = '[{"name":"owpanel-demo-db-1","project":"demo","service":"db","ipv4":"172.18.0.3","ipv6":"","ports":[]},{"name":"owpanel-demo-web-1","project":"demo","service":"web","ipv4":"172.18.0.2","ipv6":"","ports":["127.0.0.1:20001->80/tcp"]}]' ]
+  run bash "${BATS_TEST_TMPDIR}/app-networks" --all
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-networks","error":"invalid_arguments"}' ]
 }
