@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# The Docker networks of an application server with their subnets and the
+# containers in them, for the panel (E-239). Only reads.
+#
+#   app-networks
+#
+# {"networks":[{"name":"owpanel-demo_default","driver":"bridge","scope":"local",
+#   "internal":false,"project":"demo","subnets":[{"subnet":"172.18.0.0/16",
+#   "gateway":"172.18.0.1"}],"containers":[{"name":"owpanel-demo-web-1",
+#   "project":"demo","service":"web","ipv4":"172.18.0.2","ipv6":"",
+#   "ports":["127.0.0.1:20001->80/tcp"]}]}]}
+# project is the app of the panel (owpanel-<name>), "" for other networks;
+# containers only while they run, as Docker lists them.
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+# shellcheck disable=SC2016 # jq program
+readonly NETWORKS_FILTER='
+  def app: (. // "" | tostring) as $p | if ($p | test("^owpanel-[a-z][a-z0-9-]{0,30}[a-z0-9]$")) then ($p | ltrimstr("owpanel-")) else "" end;
+  ($containers[0] | map({key: .Id, value: .}) | from_entries) as $c
+  | [ .[] | {
+      name: (.Name // "" | tostring),
+      driver: (.Driver // "" | tostring),
+      scope: (.Scope // "" | tostring),
+      internal: (.Internal == true),
+      project: (.Labels["com.docker.compose.project"] | app),
+      subnets: [ .IPAM.Config // [] | .[] | {subnet: (.Subnet // "" | tostring), gateway: (.Gateway // "" | tostring)} ],
+      containers: [ .Containers // {} | to_entries[] | .key as $id | .value as $n | ($c[$id] // {}) as $i | {
+          name: ($n.Name // "" | tostring),
+          project: ($i.Config.Labels["com.docker.compose.project"] | app),
+          service: ($i.Config.Labels["com.docker.compose.service"] // "" | tostring),
+          ipv4: ($n.IPv4Address // "" | tostring | sub("/[0-9]+$"; "")),
+          ipv6: ($n.IPv6Address // "" | tostring | sub("/[0-9]+$"; "")),
+          ports: [ $i.NetworkSettings.Ports // {} | to_entries[] | .key as $target | (.value // [])[]
+            | "\(.HostIp // ""):\(.HostPort // "")->\($target)" ] | unique
+        } ] | sort_by(.name)
+    } ] | sort_by([(.project == ""), .name]) | .[0:100]
+'
+
+main() {
+  local -a networks=() running=()
+  owp_init "app-networks"
+  [[ $# -eq 0 ]] || owp_die "invalid_arguments" "usage: app-networks"
+  owp_require_application
+  owp_require_root
+  command -v "$OWP_DOCKER" >/dev/null 2>&1 || owp_die "docker_missing" "Docker is not installed"
+  owp_tmpdir
+
+  mapfile -t networks < <("$OWP_DOCKER" network ls --quiet --no-trunc 2>/dev/null | grep -E '^[0-9a-f]{12,64}$' || true)
+  ((${#networks[@]} > 0)) || owp_die "docker_failed" "docker network ls failed"
+  "$OWP_DOCKER" network inspect "${networks[@]}" >"${OWP_TMPDIR}/networks.json" 2>/dev/null \
+    || owp_die "docker_failed" "docker network inspect failed"
+  mapfile -t running < <("$OWP_DOCKER" ps --quiet --no-trunc 2>/dev/null | grep -E '^[0-9a-f]{12,64}$' || true)
+  printf '[]' >"${OWP_TMPDIR}/containers.json"
+  if ((${#running[@]} > 0)); then
+    "$OWP_DOCKER" inspect "${running[@]}" >"${OWP_TMPDIR}/containers.json" 2>/dev/null || owp_die "docker_failed" "docker inspect failed"
+  fi
+  # A file, not an argument: many containers exceed the length of one argument.
+  owp_result_ok "\"networks\":$("$OWP_JQ" -c --slurpfile containers "${OWP_TMPDIR}/containers.json" "$NETWORKS_FILTER" "${OWP_TMPDIR}/networks.json")"
+}
+
+main "$@"

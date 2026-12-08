@@ -161,6 +161,7 @@ return [
         'app-recover' => 'Bring an app back from a backup',
         'app-images' => 'Look for new images',
         'app-update' => 'Update images',
+        'app-networks' => 'Read Docker networks',
         'app-backend' => 'Set up the backend of an app domain',
         'panel-backup-files' => 'View a panel backup',
     ],

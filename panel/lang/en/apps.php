@@ -255,6 +255,7 @@ return [
         'domains' => 'Domains',
         'env' => 'Variables',
         'backups' => 'Backups',
+        'networks' => 'Network',
     ],
 
     'toast' => [
@@ -270,5 +271,27 @@ return [
         'update_without_backup' => 'The images are updated. Without a backup target there is no backup before.',
         'removing' => 'The app is being removed.',
         'removed' => 'App :name has been removed.',
+    ],
+
+    'networks' => [
+        'title' => 'Network',
+        'loading' => 'The server reads the Docker networks …',
+        'hint' => 'Docker networks with their subnet and the running containers in them. Ports are published on 127.0.0.1 only, for the domains.',
+        'reload' => 'Read again',
+        'error' => 'The networks could not be read: :error',
+        'none' => 'No Docker networks found.',
+        'host' => 'Connection',
+        'project' => 'Project :name',
+        'project_unknown' => 'Project :name (not in the panel)',
+        'docker' => 'Docker',
+        'internal' => 'internal',
+        'driver' => 'Driver',
+        'subnet' => 'Subnet',
+        'gateway' => 'Gateway',
+        'container' => 'Container',
+        'service' => 'Service',
+        'ports' => 'Ports',
+        'no_ports' => 'none',
+        'no_containers' => 'No running container in this network.',
     ],
 ];
