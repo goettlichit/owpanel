@@ -21,7 +21,7 @@ return [
         'none' => 'Auf dem Server fehlt keine Webseite.',
     ],
     'orphans' => [
-        'title' => 'Backups entfernter Projekte',
+        'title' => 'Backups gelöschter Projekte',
         'text' => 'Projekte, die es auf diesem Server nicht mehr gibt, deren Backups aber noch da sind. „Als Projekt wiederherstellen“ holt das Verzeichnis aus dem neuesten Backup zurück, „Übernehmen“ legt daraus wieder ein Projekt an; Domains richtest du danach neu ein.',
         'empty' => 'Keine.',
         'count' => 'Backups',

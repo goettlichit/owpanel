@@ -21,7 +21,7 @@ return [
         'none' => 'No website is missing on the server.',
     ],
     'orphans' => [
-        'title' => 'Backups of removed projects',
+        'title' => 'Backups of deleted projects',
         'text' => 'Projects that no longer exist on this server but whose backups are still there. “Restore as project” brings the directory back from the newest backup, “Take over” makes it a project again; set up the domains again afterwards.',
         'empty' => 'None.',
         'count' => 'Backups',
