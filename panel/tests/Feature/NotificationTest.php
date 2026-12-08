@@ -677,6 +677,59 @@ class NotificationTest extends TestCase
         $this->assertFalse(Notifier::isOpen("app_domain_dns:{$domain->id}"));
     }
 
+    // Restarts (E-232) ---------------------------------------------------
+
+    public function test_a_restart_from_the_panel_holds_the_alerts_it_sets_off(): void
+    {
+        Queue::fake();
+        $this->device($this->admin());
+        $server = Server::factory()->application()->create(['name' => 'app1', 'checked_at' => now(), 'last_seen_at' => now()->subMinutes(10)]);
+        $server->forceFill(['restart_planned_until' => now()->addMinutes(10), 'services' => ['docker' => false]])->save();
+        $app = $this->dockerApp($server, [['web', 'exited']]);
+
+        (new AlertChecker)->run();
+        $this->assertFalse(Notifier::isOpen("server_offline:{$server->id}"));
+        $this->assertFalse(Notifier::isOpen("service_down:{$server->id}:docker"));
+        $this->assertFalse(Notifier::isOpen("app_down:{$app->id}"));
+
+        // Back and started, still nothing while services may come up.
+        $server->forceFill(['last_seen_at' => now(), 'booted_at' => now()->subMinute(), 'restart_planned_until' => now()->subSecond()])->save();
+        (new AlertChecker)->run();
+        $this->assertFalse(Notifier::isOpen("service_down:{$server->id}:docker"));
+        $this->assertFalse(Notifier::isOpen("app_down:{$app->id}"));
+
+        // After the grace, what still does not run is reported.
+        $server->forceFill(['booted_at' => now()->subMinutes(Server::BOOT_GRACE_MINUTES + 1)])->save();
+        $app->forceFill(['checked_at' => now()])->save();
+        (new AlertChecker)->run();
+        $this->assertTrue(Notifier::isOpen("service_down:{$server->id}:docker"));
+        $this->assertTrue(Notifier::isOpen("app_down:{$app->id}"));
+        $this->assertFalse(Notifier::isOpen("server_offline:{$server->id}"));
+    }
+
+    public function test_a_server_away_past_the_restart_window_is_reported(): void
+    {
+        Queue::fake();
+        $server = $this->onlineServer(['name' => 'web1']);
+        $server->forceFill(['last_seen_at' => now()->subMinutes(30), 'restart_planned_until' => now()->subMinute()])->save();
+
+        (new AlertChecker)->run();
+        $this->assertTrue(Notifier::isOpen("server_offline:{$server->id}"));
+    }
+
+    public function test_a_running_service_ends_its_alert_also_right_after_a_start(): void
+    {
+        Queue::fake();
+        $server = $this->onlineServer(['name' => 'web1']);
+        $server->forceFill(['services' => ['nginx' => false]])->save();
+        (new AlertChecker)->run();
+        $this->assertTrue(Notifier::isOpen("service_down:{$server->id}:nginx"));
+
+        $server->forceFill(['services' => ['nginx' => true], 'booted_at' => now()->subMinute()])->save();
+        (new AlertChecker)->run();
+        $this->assertFalse(Notifier::isOpen("service_down:{$server->id}:nginx"));
+    }
+
     public function test_failed_tasks_are_reported_but_not_scheduled_backups_or_reads(): void
     {
         Queue::fake();

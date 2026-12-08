@@ -39,8 +39,19 @@ return [
         'server' => 'Anwendungs-Server',
         'status' => 'Zustand',
         'services' => 'Container',
+        'usage' => 'Auslastung',
+        'usage_per_service' => 'Auslastung Container',
+        'usage_total' => 'Auslastung gesamt',
         'compose' => 'Compose-Datei',
         'env' => 'Variablen',
+    ],
+
+    'usage' => [
+        'cpu' => 'CPU :value',
+        'memory' => 'RAM :value',
+        'cpu_title' => 'Anteil an allen Kernen des Servers, aus docker stats',
+        'memory_title' => ':percent des Arbeitsspeichers des Servers',
+        'waiting' => 'Wird gelesen …',
     ],
 
     'statuses' => [

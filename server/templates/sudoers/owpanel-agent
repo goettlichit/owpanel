@@ -7,6 +7,7 @@ Cmnd_Alias OWPANEL_SCRIPTS = /opt/owpanel/bin/app-backend, \
                              /opt/owpanel/bin/app-deploy, \
                              /opt/owpanel/bin/app-logs, \
                              /opt/owpanel/bin/app-read, \
+                             /opt/owpanel/bin/app-stats, \
                              /opt/owpanel/bin/app-status, \
                              /opt/owpanel/bin/backup-copy, \
                              /opt/owpanel/bin/backup-setup, \

@@ -937,6 +937,14 @@ final readonly class ScriptCall
     }
 
     /**
+     * CPU and memory of the containers of all apps (server/bin/app-stats, E-231).
+     */
+    public static function appStats(): self
+    {
+        return new self(ServerScript::AppStats, []);
+    }
+
+    /**
      * The end of the logs of an app, of one service or all (server/bin/app-logs).
      */
     public static function appLogs(string $name, ?string $service, int $lines): self

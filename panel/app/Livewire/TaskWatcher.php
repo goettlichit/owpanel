@@ -10,6 +10,7 @@ use App\Models\ServerTask;
 use App\Models\Site;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Js;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -40,6 +41,10 @@ class TaskWatcher extends Component
     /** @var list<string> Open tasks this page waits for. */
     #[Locked]
     public array $watching = [];
+
+    /** The tasks are done and the page loads again; no more polls. */
+    #[Locked]
+    public bool $reloading = false;
 
     public function mount(string $type, ?string $subject = null): void
     {
@@ -84,8 +89,12 @@ class TaskWatcher extends Component
         }
 
         $user = auth()->user();
+        // Kept in the session, not flashed: Livewire drops flashed values of
+        // a request that does not redirect. The next page shows and removes
+        // them (components/flash).
+        $feedback = [];
         ServerTask::whereIn('id', $finished)->where('user_id', $user->getKey())->get()
-            ->each(function (ServerTask $task) use ($user): void {
+            ->each(function (ServerTask $task) use ($user, &$feedback): void {
                 $name = __('tasks.scripts.'.$task->script->value);
                 if ($task->status === TaskStatus::Succeeded) {
                     // panel-update --version only starts the installer; the
@@ -93,17 +102,27 @@ class TaskWatcher extends Component
                     if ($task->script === ServerScript::PanelUpdate && in_array('--version', (array) $task->arguments, true)) {
                         return;
                     }
-                    session()->flash('status', __('tasks.feedback.done', ['task' => $name]));
+                    $feedback['status'] = __('tasks.feedback.done', ['task' => $name]);
 
                     return;
                 }
-                session()->flash('error', __($user->isAdmin() ? 'tasks.feedback.failed' : 'tasks.feedback.failed_customer', ['task' => $name]));
+                $feedback['error'] = __($user->isAdmin() ? 'tasks.feedback.failed' : 'tasks.feedback.failed_customer', ['task' => $name]);
                 if (Gate::forUser($user)->allows('view', $task)) {
-                    session()->flash('error_link', route('tasks.show', $task));
+                    $feedback['error_link'] = route('tasks.show', $task);
                 }
             });
 
-        $this->redirect($this->url);
+        if ($feedback !== []) {
+            session()->put('task_feedback', $feedback);
+        }
+
+        // A finished task may have reloaded nginx on the panel's own server
+        // (gateway, certificates); a connection the browser still holds,
+        // above all over HTTP/3, can end then. The page first waits until
+        // the panel answers on a fresh request, then loads again.
+
+        $this->reloading = true;
+        $this->js('window.owpanelReloadWhenReachable('.Js::from($this->url).')');
     }
 
     public function render(): View

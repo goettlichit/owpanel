@@ -23,22 +23,26 @@
             </div>
         @else
             <div class="table-responsive">
-                <table class="table table-vcenter card-table">
-                    <thead>
-                        <tr>
-                            <th scope="col">{{ __('apps.fields.project') }}</th>
-                            <th scope="col">{{ __('apps.fields.status') }}</th>
-                            <th scope="col">{{ __('apps.domains.dns') }}</th>
-                            <th scope="col">{{ __('apps.fields.since') }}</th>
-                            <th scope="col">{{ __('apps.fields.services') }}</th>
-                            <th scope="col">{{ __('apps.fields.server') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($apps as $dockerApp)
-                            @php([$running, $total] = $dockerApp->runningCount())
+                <table class="table table-vcenter card-table ow-server-table">
+                    {{--
+                        Each project is a block like the server list: a grey label row
+                        with state, DNS, running time and containers, the values, then
+                        a grey row with the usage, per container and the server.
+                    --}}
+                    @foreach ($apps as $dockerApp)
+                        @php([$running, $total] = $dockerApp->runningCount())
+                        <tbody class="ow-server-block">
+                            <tr class="ow-server-labels">
+                                <th scope="col">{{ __('apps.fields.project') }}</th>
+                                <th scope="col">{{ __('apps.fields.status') }}</th>
+                                <th scope="col">{{ __('apps.domains.dns') }}</th>
+                                <th scope="col">{{ __('apps.fields.since') }}</th>
+                                <th scope="col">{{ __('apps.fields.services') }}</th>
+                            </tr>
                             <tr>
-                                <td><a href="{{ route('apps.show', $dockerApp) }}" class="fw-medium">{{ $dockerApp->name }}</a></td>
+                                <td rowspan="3" class="ow-server-name">
+                                    <a href="{{ route('apps.show', $dockerApp) }}" class="fw-medium">{{ $dockerApp->name }}</a>
+                                </td>
                                 <td>@include('apps._status')</td>
                                 <td>
                                     @if ($dns[$dockerApp->id] === null)
@@ -51,10 +55,19 @@
                                 </td>
                                 <td class="text-nowrap">@include('apps._since', ['since' => $dockerApp->runningSince()])</td>
                                 <td>{!! $total > 0 ? \App\Models\DockerApp::runningText($running, $total) : '–' !!}</td>
+                            </tr>
+                            <tr class="ow-server-labels">
+                                <th scope="col">{{ __('apps.fields.usage_total') }}</th>
+                                <th scope="col" colspan="2">{{ __('apps.fields.usage_per_service') }}</th>
+                                <th scope="col">{{ __('apps.fields.server') }}</th>
+                            </tr>
+                            <tr>
+                                <td><livewire:app-usage-cell :app="$dockerApp" :stacked="true" :key="'usage-'.$dockerApp->id" /></td>
+                                <td colspan="2"><livewire:app-usage-cell :app="$dockerApp" :per-service="true" :key="'usage-services-'.$dockerApp->id" /></td>
                                 <td><a href="{{ route('servers.show', $dockerApp->server) }}">{{ $dockerApp->server->display_name }}</a></td>
                             </tr>
-                        @endforeach
-                    </tbody>
+                        </tbody>
+                    @endforeach
                 </table>
             </div>
         @endif

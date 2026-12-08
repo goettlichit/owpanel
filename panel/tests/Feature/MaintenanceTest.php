@@ -464,6 +464,8 @@ class MaintenanceTest extends TestCase
         $this->assertSame(ServerScript::ServerReboot, $task->script);
         $this->assertSame([], $task->arguments);
         $this->assertSame(1, AuditLog::where('action', 'server.reboot_requested')->count());
+        // Its expected alerts wait (E-232).
+        $this->assertTrue($server->fresh()->restartPlanned());
 
         // A second request while the first one waits is refused.
         $this->actingAs($admin)->post("/servers/{$server->id}/reboot", ['confirm_name' => 'web1'])

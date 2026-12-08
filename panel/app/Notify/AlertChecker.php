@@ -83,9 +83,11 @@ final class AlertChecker
         $params = ['server' => $server->name];
 
         $state = $server->onlineState();
+        // While a restart from the panel is under way, being away is
+        // expected; only after it the alert can come (E-232).
         $this->apply(
             NotificationEvent::ServerOffline, "server_offline:{$id}",
-            $state === 'unknown' ? null : $state === 'offline',
+            $state === 'unknown' || ($server->restartPlanned() && $state === 'offline') ? null : $state === 'offline',
             $params + ['sites' => $this->affected($server)], route('servers.show', $server),
         );
 
@@ -210,10 +212,13 @@ final class AlertChecker
      */
     private function checkServices(Server $server, bool $online): void
     {
+        // Right after a start, services may still be coming up (E-232): a
+        // stopped one waits, a running one ends its alert.
+        $starting = $server->restartPlanned() || $server->starting();
         foreach ((array) $server->services as $name => $active) {
             $this->apply(
                 NotificationEvent::ServiceDown, "service_down:{$server->getKey()}:{$name}",
-                $online ? ! $active : null,
+                $online && ! ($starting && ! $active) ? ! $active : null,
                 ['server' => $server->name, 'service' => (string) $name],
                 route('servers.show', $server),
             );
@@ -456,7 +461,10 @@ final class AlertChecker
      */
     private function checkApp(DockerApp $app): void
     {
+        // Containers come up after Docker; right after a start they wait
+        // like services (E-232).
         $known = $app->server?->onlineState() === 'online'
+            && ! $app->server->restartPlanned() && ! $app->server->starting()
             && $app->checked_at !== null && $app->checked_at->greaterThan(now()->subMinutes(30))
             && is_array($app->services) && $app->services !== []
             && ! in_array($app->status, [DockerApp::STATUS_DEPLOYING, DockerApp::STATUS_REMOVING], true);

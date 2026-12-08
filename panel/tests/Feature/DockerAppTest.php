@@ -95,8 +95,9 @@ class DockerAppTest extends TestCase
             ->assertSee('data-ow-uptime="2026-12-06T21:16:05+00:00"', false)
             ->assertSee(trans_choice('apps.env.count', 2, ['count' => 2]))->assertDontSee('very-secret');
         $this->actingAs($admin)->get('/apps')->assertOk()->assertSeeInOrder([
-            __('apps.fields.project'), __('apps.fields.status'), __('apps.fields.since'), __('apps.fields.services'), __('apps.fields.server'),
-            'pocket-id', __('apps.statuses.running'), 'datetime="2026-12-06T21:16:05+00:00"', '<span class="text-success">1</span> von <span class="text-success">1</span>', 'app1',
+            __('apps.fields.project'), __('apps.fields.status'), __('apps.fields.since'), __('apps.fields.services'),
+            'pocket-id', __('apps.statuses.running'), 'datetime="2026-12-06T21:16:05+00:00"', '<span class="text-success">1</span> von <span class="text-success">1</span>',
+            __('apps.fields.usage_total'), __('apps.fields.usage_per_service'), __('apps.fields.server'), 'app1',
         ], false);
     }
 

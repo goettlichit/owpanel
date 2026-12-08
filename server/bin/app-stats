@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# CPU and memory of the containers of the Docker apps for the panel (E-231).
+# Only reads, one sample of docker stats.
+#
+#   app-stats
+#
+# {"cpus":2,"memory_bytes":4100000000,"containers":[{"app":"demo",
+#  "service":"web","cpu":0.4,"memory_bytes":12500000}]}
+# cpu is a percentage of one core, as docker stats gives it.
+set -euo pipefail
+
+# shellcheck source=server/lib/common.sh
+source /opt/owpanel/lib/common.sh
+# shellcheck source=server/lib/app.sh
+source /opt/owpanel/lib/app.sh
+
+main() {
+  local cpus memory containers stats json
+  owp_init "app-stats"
+  [[ $# -eq 0 ]] || owp_die "invalid_arguments" "usage: app-stats"
+  owp_require_application
+  owp_require_root
+  command -v "$OWP_DOCKER" >/dev/null 2>&1 || owp_die "docker_missing" "Docker is not installed"
+
+  cpus="$(nproc 2>/dev/null || echo 1)"
+  memory="$(awk '/^MemTotal:/ {printf "%d", $2 * 1024}' /proc/meminfo)"
+  containers="$("$OWP_DOCKER" ps --filter label=com.docker.compose.project \
+    --format '{{.ID}}	{{.Label "com.docker.compose.project"}}	{{.Label "com.docker.compose.service"}}')" \
+    || owp_die "docker_failed" "docker ps failed"
+  stats=""
+  if [[ -n "$containers" ]]; then
+    stats="$(timeout 30 "$OWP_DOCKER" stats --no-stream --format '{{.ID}}	{{.CPUPerc}}	{{.MemUsage}}')" \
+      || owp_die "docker_failed" "docker stats failed"
+  fi
+
+  # shellcheck disable=SC2016 # jq program
+  json="$("$OWP_JQ" -cn --arg ps "$containers" --arg stats "$stats" \
+    --argjson cpus "${cpus:-1}" --argjson memory "${memory:-0}" '
+    def bytes:
+      (capture("^(?<n>[0-9.]+)\\s*(?<u>[A-Za-z]*)$") // {n: "0", u: "B"}) as $m
+      | ($m.n | tonumber) * ({"B": 1, "kB": 1000, "KB": 1000, "MB": 1e6, "GB": 1e9, "TB": 1e12,
+          "KiB": 1024, "MiB": 1048576, "GiB": 1073741824, "TiB": 1099511627776}[$m.u] // 1);
+    ($stats | split("\n") | map(select(length > 0) | split("\t") | select(length == 3)
+      | {key: .[0][0:12], value: {
+          cpu: ((.[1] | rtrimstr("%") | tonumber?) // 0),
+          memory: ((.[2] | split(" / ")[0] | bytes) | floor)}}) | from_entries) as $s
+    | {cpus: $cpus, memory_bytes: $memory, containers: [
+        $ps | split("\n")[] | select(length > 0) | split("\t") | select(length == 3)
+        | select(.[1] | test("^owpanel-[a-z0-9][a-z0-9-]{0,30}$"))
+        | {app: (.[1] | ltrimstr("owpanel-")), service: .[2],
+           cpu: (($s[.[0][0:12]].cpu // 0) * 100 | round / 100),
+           memory_bytes: ($s[.[0][0:12]].memory // 0)}]}')"
+  owp_result_ok "${json:1:${#json}-2}"
+}
+
+main "$@"

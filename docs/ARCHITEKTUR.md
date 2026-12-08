@@ -192,6 +192,7 @@ Umgesetzt mit E-222, E-223 und E-225 (Meilenstein 9, zweiter Schritt). Domains, 
 4. Das Ergebnis jeder Aufgabe trägt die Container (`services`); `DockerApp::taskFinished` setzt danach den Zustand (läuft, angehalten, Fehler). Die stündliche Wartungsprüfung liest auf Anwendungs-Servern `app-status` für alle Apps. Nach „Entfernen“ löscht das Panel die App erst, wenn der Server fertig ist.
 5. Die Logs liest der Abfrage-Worker (`ReadLog::APP`) wie Server-Logs.
 6. „Vorhandenes übernehmen“ (E-226) liest mit `app-read` über den Abfrage-Worker (`ReadAppDirectory`) Compose-Datei und Variablen eines vorhandenen Verzeichnisses und gibt sie dem Formular „Neues Projekt“ mit (verschlüsselte Sitzung, nur für die nächste Seite).
+7. Die Auslastung (E-231) liest `app-stats` im Abfrage-Worker (`ReadAppUsage`); `App\Apps\AppUsage` hält das Ergebnis je Server kurz im Cache und startet eine neue Abfrage erst, wenn der Stand älter als 10 Sekunden ist. `App\Livewire\AppUsageCell` zeigt die Werte in der App-Übersicht und auf der Projektseite.
 
 ## Ablauf: Domain einer Docker-App
 
