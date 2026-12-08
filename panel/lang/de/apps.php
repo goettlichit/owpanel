@@ -30,6 +30,8 @@ return [
         'stop' => 'App wird angehalten …',
         'restart' => 'App startet neu …',
         'refresh' => 'Zustand wird gelesen …',
+        'images' => 'Registry wird gefragt …',
+        'update' => 'Backup und Update laufen …',
         'remove' => 'App wird entfernt …',
     ],
 
@@ -117,6 +119,22 @@ return [
         'service_actions' => 'Aktionen',
         'last_task' => 'Letzte Aufgabe',
         'error' => 'Die letzte Aufgabe ist fehlgeschlagen: :error',
+        'images' => 'Images',
+        'images_states' => [
+            'current' => 'aktuell',
+            'update' => 'Update verfügbar',
+            'pinned' => 'fest (Digest)',
+            'unknown' => 'nicht prüfbar',
+        ],
+        'images_none' => 'noch nicht geprüft',
+        'images_updates' => 'Update für :services',
+        'images_current' => 'alle aktuell',
+        'images_unknown' => '{1} Ein Image ließ sich nicht prüfen (z. B. private Registry).|[2,*] :count Images ließen sich nicht prüfen (z. B. private Registry).',
+        'images_checked' => 'geprüft',
+        'update_hint' => '„Aktualisieren“ legt zuerst ein Backup an (Art „vor Update“), lädt dann die neuen Images und startet die laufenden Container damit neu; angehaltene bleiben angehalten. Lies vorher die Versionshinweise: ein neues Image kann Daten umstellen.',
+        'update_hint_no_backup' => 'Für den Server ist kein Backup-Ziel eingerichtet; „Aktualisieren“ läuft dann ohne Backup.',
+        'update_confirm' => 'Images von :name jetzt aktualisieren? Vorher entsteht ein Backup.',
+        'update_confirm_no_backup' => 'Images von :name jetzt aktualisieren? Es gibt kein Backup-Ziel, vorher entsteht also kein Backup.',
     ],
 
     'actions' => [
@@ -125,6 +143,8 @@ return [
         'restart' => 'Neu starten',
         'refresh' => 'Zustand lesen',
         'deploy' => 'Neu einrichten',
+        'images' => 'Jetzt prüfen',
+        'update' => 'Aktualisieren',
     ],
 
     'compose' => [
@@ -241,6 +261,9 @@ return [
         'stop' => 'Die App wird angehalten.',
         'restart' => 'Die App wird neu gestartet.',
         'refresh' => 'Der Zustand wird gelesen.',
+        'images' => 'Der Server fragt die Registry nach neuen Images.',
+        'update' => 'Erst entsteht ein Backup, dann werden die Images aktualisiert.',
+        'update_without_backup' => 'Die Images werden aktualisiert. Ohne Backup-Ziel entsteht vorher kein Backup.',
         'removing' => 'Die App wird entfernt.',
         'removed' => 'Die App :name ist entfernt.',
     ],

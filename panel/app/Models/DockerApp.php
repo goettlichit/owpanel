@@ -28,6 +28,8 @@ use Illuminate\Support\HtmlString;
  * @property string|null $error
  * @property list<array{service: string, state: string, health: string, image: string, exit_code: int, started_at: string|null}>|null $services
  * @property list<string>|null $stopped_services
+ * @property list<array{service: string, image: string, state: string}>|null $images
+ * @property Carbon|null $images_checked_at
  */
 class DockerApp extends Model
 {
@@ -47,6 +49,12 @@ class DockerApp extends Model
     public const STATUS_FAILED = 'failed';
 
     public const STATUS_REMOVING = 'removing';
+
+    /** What app-images says about an image (E-237). */
+    public const IMAGE_STATES = ['current', 'update', 'pinned', 'unknown'];
+
+    /** Hours between two checks of the images of an application server (E-237). */
+    public const IMAGE_INTERVAL_HOURS = 6;
 
     /**
      * Lowercase letters, digits and hyphens, 2 to 32 characters, as
@@ -73,6 +81,8 @@ class DockerApp extends Model
             'env' => 'encrypted',
             'services' => 'array',
             'stopped_services' => 'array',
+            'images' => 'array',
+            'images_checked_at' => 'datetime',
             'checked_at' => 'datetime',
             'backup_stop' => 'boolean',
             'backup_enabled' => 'boolean',
@@ -228,6 +238,28 @@ class DockerApp extends Model
 
             return;
         }
+        if ($task->script === ServerScript::AppImages) {
+            $images = $succeeded ? self::parseImages($result['apps'][0]['images'] ?? null) : null;
+            if ($images !== null) {
+                $this->forceFill(['images' => $images, 'images_checked_at' => now()])->save();
+            }
+
+            return;
+        }
+        // An update pulled every image (E-237); a failed one changed nothing
+        // that stays, the previous images run again.
+        if ($task->script === ServerScript::AppUpdate) {
+            $services = $succeeded ? self::parseServices($result['services'] ?? null) : null;
+            if ($succeeded) {
+                $this->forceFill([
+                    'images' => array_map(fn (array $image): array => [...$image, 'state' => $image['state'] === 'update' ? 'current' : $image['state']], (array) $this->images),
+                    'images_checked_at' => now(),
+                    ...($services !== null && $services !== [] ? ['services' => $services, 'checked_at' => now(), 'status' => self::statusOf($services)] : []),
+                ])->save();
+            }
+
+            return;
+        }
         // Backups and restores start the app again themselves (E-233): their
         // result only brings the state of the containers; a failed backup
         // does not make the app failed, its message says so.
@@ -246,6 +278,8 @@ class DockerApp extends Model
             // Domains wait for the ports: being removed, they go now; a
             // failed run leaves new and leaving ones failed (E-227).
             if ($succeeded) {
+                // Perhaps other images now: the next check looks at once (E-237).
+                $this->images_checked_at = null;
                 foreach ($this->domains()->where('status', AppDomain::STATUS_REMOVING)->get() as $domain) {
                     app(AppDomains::class)->removeOwnedDns($domain, $task->user);
                     $domain->delete();
@@ -414,5 +448,56 @@ class DockerApp extends Model
         }
 
         return $services;
+    }
+
+    /**
+     * The answer of app-images for one app (E-237), checked; null if it is
+     * not one.
+     *
+     * @return list<array{service: string, image: string, state: string}>|null
+     */
+    public static function parseImages(mixed $value): ?array
+    {
+        if (! is_array($value) || ! array_is_list($value) || count($value) > 100) {
+            return null;
+        }
+        $images = [];
+        foreach ($value as $image) {
+            if (! is_array($image) || ! is_string($image['service'] ?? null) || ! preg_match(self::SERVICE_PATTERN, $image['service'])
+                || ! is_string($image['image'] ?? null) || mb_strlen($image['image']) > 255 || preg_match('/[\x00-\x1f\x7f]/', $image['image'])
+                || ! in_array($image['state'] ?? null, self::IMAGE_STATES, true)) {
+                return null;
+            }
+            $images[] = ['service' => $image['service'], 'image' => $image['image'], 'state' => $image['state']];
+        }
+
+        return $images;
+    }
+
+    /**
+     * The services with a newer image in the registry (E-237).
+     *
+     * @return list<string>
+     */
+    public function imageUpdates(): array
+    {
+        return array_values(array_map(
+            fn (array $image): string => $image['service'],
+            array_filter(is_array($this->images) ? $this->images : [], fn (array $image): bool => $image['state'] === 'update'),
+        ));
+    }
+
+    /**
+     * The state of the image of one service, null before the first check.
+     */
+    public function imageState(string $service): ?string
+    {
+        foreach (is_array($this->images) ? $this->images : [] as $image) {
+            if ($image['service'] === $service) {
+                return $image['state'];
+            }
+        }
+
+        return null;
     }
 }

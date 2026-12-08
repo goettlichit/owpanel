@@ -30,6 +30,8 @@ return [
         'stop' => 'Stopping the app …',
         'restart' => 'Restarting the app …',
         'refresh' => 'Reading the state …',
+        'images' => 'Asking the registry …',
+        'update' => 'Backup and update running …',
         'remove' => 'Removing the app …',
     ],
 
@@ -117,6 +119,22 @@ return [
         'service_actions' => 'Actions',
         'last_task' => 'Last task',
         'error' => 'The last task failed: :error',
+        'images' => 'Images',
+        'images_states' => [
+            'current' => 'up to date',
+            'update' => 'update available',
+            'pinned' => 'pinned (digest)',
+            'unknown' => 'cannot be checked',
+        ],
+        'images_none' => 'not checked yet',
+        'images_updates' => 'Update for :services',
+        'images_current' => 'all up to date',
+        'images_unknown' => '{1} One image could not be checked (e.g. a private registry).|[2,*] :count images could not be checked (e.g. a private registry).',
+        'images_checked' => 'checked',
+        'update_hint' => '“Update” takes a backup first (kind “before update”), then pulls the new images and recreates the running containers with them; stopped ones stay stopped. Read the release notes first: a new image may convert data.',
+        'update_hint_no_backup' => 'The server has no backup target; “Update” then runs without a backup.',
+        'update_confirm' => 'Update the images of :name now? A backup is taken first.',
+        'update_confirm_no_backup' => 'Update the images of :name now? There is no backup target, so no backup is taken first.',
     ],
 
     'actions' => [
@@ -125,6 +143,8 @@ return [
         'restart' => 'Restart',
         'refresh' => 'Read state',
         'deploy' => 'Set up again',
+        'images' => 'Check now',
+        'update' => 'Update',
     ],
 
     'compose' => [
@@ -241,6 +261,9 @@ return [
         'stop' => 'The app is stopping.',
         'restart' => 'The app is restarting.',
         'refresh' => 'The state is being read.',
+        'images' => 'The server asks the registry for new images.',
+        'update' => 'A backup comes first, then the images are updated.',
+        'update_without_backup' => 'The images are updated. Without a backup target there is no backup before.',
         'removing' => 'The app is being removed.',
         'removed' => 'App :name has been removed.',
     ],

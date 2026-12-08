@@ -626,6 +626,31 @@ class NotificationTest extends TestCase
         $this->assertFalse(Notifier::isOpen($key));
     }
 
+    public function test_new_images_of_a_project_raise_and_resolve(): void
+    {
+        Queue::fake();
+        $this->device($this->admin());
+        $server = Server::factory()->application()->create(['name' => 'app1', 'checked_at' => now(), 'last_seen_at' => now()]);
+        $app = $this->dockerApp($server, [['web', 'running']]);
+        $key = "app_image_update:{$app->id}";
+
+        // Not checked yet: nothing.
+        (new AlertChecker)->run();
+        $this->assertFalse(Notifier::isOpen($key));
+
+        $app->forceFill(['images' => [['service' => 'web', 'image' => 'nginx:alpine', 'state' => 'update'], ['service' => 'db', 'image' => 'x', 'state' => 'unknown']]])->save();
+        (new AlertChecker)->run();
+        $this->assertTrue(Notifier::isOpen($key));
+        $message = $this->pushed('app_image_update')[0]->messages[0];
+        $this->assertSame('Neue Images für demo auf app1', MessageText::title($message));
+        $this->assertStringContainsString('web', MessageText::body($message));
+
+        $app->forceFill(['images' => [['service' => 'web', 'image' => 'nginx:alpine', 'state' => 'current']]])->save();
+        (new AlertChecker)->run();
+        $this->assertFalse(Notifier::isOpen($key));
+        $this->assertCount(2, $this->pushed('app_image_update'));
+    }
+
     public function test_containers_stopped_by_hand_are_remembered(): void
     {
         $server = Server::factory()->application()->create();

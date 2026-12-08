@@ -231,8 +231,10 @@ class DockerAppTest extends TestCase
 
         app(MaintenanceCheck::class)->run($this->server);
 
-        $this->assertSame(['server-updates', 'app-status'], $runner->scripts());
+        // The images are checked at once, as never before (E-237); here the check fails.
+        $this->assertSame(['server-updates', 'app-status', 'app-images'], $runner->scripts());
         $app->refresh();
+        $this->assertNull($app->images);
         $this->assertSame(DockerApp::STATUS_STOPPED, $app->status);
         $this->assertSame(137, $app->services[0]['exit_code']);
     }

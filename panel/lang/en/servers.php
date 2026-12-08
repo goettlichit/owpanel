@@ -47,8 +47,8 @@ return [
     ],
     'leftovers' => [
         'title' => 'Unknown leftovers on the server',
-        'text' => 'The daily comparison found things on this server that belong to no website or database in the panel, for example after an interrupted move or deletion.',
-        'hint' => 'The panel does not delete them itself. Check them over SSH and remove them by hand if they are no longer needed; the next comparison then takes the notice back.',
+        'text' => 'The daily comparison found things on this server that belong to no website, database or project in the panel, for example after an interrupted move or deletion.',
+        'hint' => 'The panel does not delete them itself. Check them over SSH and remove them by hand if they are no longer needed; the next comparison then takes the notice back. A directory under /srv/owpanel/apps comes back into the panel with Apps → New project → “Take over existing”.',
         'checked' => 'Last compared:',
         'kinds' => [
             'sites' => 'Website directories in /var/www',
@@ -58,6 +58,8 @@ return [
             'databases' => 'Databases',
             'gateways' => 'nginx configurations at the gateway',
             'upstreams' => 'Upstreams at the gateway (server ID)',
+            'apps' => 'Directories in /srv/owpanel/apps without a project',
+            'projects' => 'Compose projects not from the panel',
         ],
     ],
     'remove' => [

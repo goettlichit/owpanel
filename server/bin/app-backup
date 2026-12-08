@@ -3,10 +3,12 @@
 # with Compose file, variables and data/ into the restic repository of the
 # server. By default the running containers are stopped for it and started
 # again afterwards, also when the backup fails; with --live they keep
-# running. Tags: app, app:<name> and schedule or manual. Old scheduled
-# backups of the app are removed like those of websites.
+# running. Tags: app, app:<name> and schedule, manual or update (before an
+# update of the images, E-237). Old scheduled backups of the app are
+# removed like those of websites, of those before updates the last five
+# stay.
 #
-#   app-backup --name <name> [--manual] [--live] [--keep-hourly N]
+#   app-backup --name <name> [--manual | --before-update] [--live] [--keep-hourly N]
 #              [--keep-daily N --keep-weekly N --keep-monthly N]
 set -euo pipefail
 
@@ -18,7 +20,7 @@ source /opt/owpanel/lib/backup.sh
 source /opt/owpanel/lib/app.sh
 
 usage() {
-  owp_die "invalid_arguments" "usage: app-backup --name <name> [--manual] [--live] [--keep-hourly N] [--keep-daily N --keep-weekly N --keep-monthly N]"
+  owp_die "invalid_arguments" "usage: app-backup --name <name> [--manual | --before-update] [--live] [--keep-hourly N] [--keep-daily N --keep-weekly N --keep-monthly N]"
 }
 
 # The services stopped for the backup, started again on every way out.
@@ -59,8 +61,9 @@ main() {
         esac
         shift 2
         ;;
-      --manual)
-        kind="manual"
+      --manual | --before-update)
+        [[ "$kind" == schedule ]] || usage
+        [[ "$1" == --manual ]] && kind="manual" || kind="update"
         shift
         ;;
       --live)
@@ -104,10 +107,17 @@ main() {
   added="$(sed -n 's/.*"data_added":\([0-9]*\).*/\1/p' <<<"$summary")"
   bytes="$(sed -n 's/.*"total_bytes_processed":\([0-9]*\).*/\1/p' <<<"$summary")"
 
-  owp_log "removing old scheduled backups of ${name} (keep ${hourly} hourly, ${daily} daily, ${weekly} weekly, ${monthly} monthly)"
-  if ! owp_restic forget --quiet --prune --tag "app:${name},schedule" --group-by tags \
-    --keep-hourly "$hourly" --keep-daily "$daily" --keep-weekly "$weekly" --keep-monthly "$monthly" >/dev/null 2>"${OWP_TMPDIR}/restic.err"; then
-    owp_warn "removing old backups failed: $(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+  if [[ "$kind" == update ]]; then
+    owp_log "keeping the last five backups of ${name} before updates"
+    if ! owp_restic forget --quiet --prune --tag "app:${name},update" --group-by tags --keep-last 5 >/dev/null 2>"${OWP_TMPDIR}/restic.err"; then
+      owp_warn "removing old backups failed: $(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+    fi
+  else
+    owp_log "removing old scheduled backups of ${name} (keep ${hourly} hourly, ${daily} daily, ${weekly} weekly, ${monthly} monthly)"
+    if ! owp_restic forget --quiet --prune --tag "app:${name},schedule" --group-by tags \
+      --keep-hourly "$hourly" --keep-daily "$daily" --keep-weekly "$weekly" --keep-monthly "$monthly" >/dev/null 2>"${OWP_TMPDIR}/restic.err"; then
+      owp_warn "removing old backups failed: $(tail -n 1 "${OWP_TMPDIR}/restic.err")"
+    fi
   fi
   services="$(owp_app_services_json "$name")"
   owp_result_ok "\"name\":\"${name}\",\"snapshot\":\"${snapshot:0:8}\",\"kind\":\"${kind}\",\"bytes\":${bytes:-0},\"bytes_added\":${added:-0},\"services\":${services}"

@@ -267,11 +267,12 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 - [x] Einzelne Container einer App starten, anhalten und neu starten (E-229, PR #67, abgenommen am 2026-12-07)
 - [x] Benachrichtigungen für Apps: Projekt läuft nicht vollständig, Zertifikat einer App-Domain läuft ab, DNS-Warten abgelaufen; betroffene Projekte bei „Server nicht erreichbar“ (E-230, PR #68, abgenommen am 2026-12-07)
 - [x] Auslastung je Projekt (CPU, RAM) in der App-Übersicht und auf der Projektseite; Ruhe bei Neustarts für alle Server (E-232) (E-231, E-232, PR #69, abgenommen am 2026-12-08)
-- [ ] Neue Images melden und per Knopf mit Sicherung einspielen; Benachrichtigungen (E-223)
+- [ ] (in Arbeit: Draft-PR `feature/app-images`, E-237) Neue Images melden und per Knopf mit Backup einspielen; Benachrichtigungen; täglicher Abgleich unbekannter Projekte und Verzeichnisse (E-223)
 - [x] Sicherung des App-Verzeichnisses mit restic (je App anhalten oder laufend, im Zeitplan des Servers), Wiederherstellung von data/ (E-233, PR #70, abgenommen am 2026-12-08)
 - [x] Backups entfernter Apps anzeigen und löschen; beim Entfernen wahlweise mitlöschen (E-234, PR #71, abgenommen am 2026-12-08)
-- [ ] (in Arbeit: Draft-PR `feature/app-restore-project`, E-235) Entfernte App aus dem Backup als Projekt zurückholen
-- [ ] Umzug einer App wie in Meilenstein 5.1, täglicher Abgleich unbekannter Projekte (E-223)
+- [x] Entfernte App aus dem Backup als Projekt zurückholen; Apps → Backups (E-235, PR #72, abgenommen am 2026-12-08)
+- [x] Webseiten → Backups; Menüs mit Linie vor „anlegen“ (E-236, PR #73, abgenommen am 2026-12-08)
+- [ ] Umzug einer App wie in Meilenstein 5.1 (E-223)
 - [ ] Anleitung auf Deutsch und Englisch mit Beispiel für Pocket ID, auch für den Umstieg vom Nginx Proxy Manager
 
 **Fertig, wenn:** Pocket ID läuft als App auf einem Anwendungs-Server, ist über das Gateway mit Zertifikat und HTTP/3 erreichbar, und der Nginx Proxy Manager wird nicht mehr gebraucht.

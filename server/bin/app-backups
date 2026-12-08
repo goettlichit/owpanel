@@ -22,6 +22,7 @@ readonly LIST_FILTER='
         added: (.summary.data_added // null),
         kind: (if ((.tags // []) | index("restore")) then "restore"
                elif ((.tags // []) | index("manual")) then "manual"
+               elif ((.tags // []) | index("update")) then "update"
                else "schedule" end)
       } ]
   | sort_by(.time // "") | reverse | .[0:200]

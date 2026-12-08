@@ -1023,6 +1023,41 @@ final readonly class ScriptCall
     }
 
     /**
+     * The backup before an update of the images (app-backup --before-update,
+     * E-237); the last five stay.
+     */
+    public static function appBackupBeforeUpdate(string $name, bool $live): self
+    {
+        self::assertAppName($name);
+
+        return new self(ServerScript::AppBackup, ['--name', $name, '--before-update', ...($live ? ['--live'] : [])]);
+    }
+
+    /**
+     * Whether newer images wait in the registries, for one app or all of
+     * the server (server/bin/app-images, E-237).
+     */
+    public static function appImages(?string $name = null): self
+    {
+        if ($name !== null) {
+            self::assertAppName($name);
+        }
+
+        return new self(ServerScript::AppImages, $name === null ? [] : ['--name', $name]);
+    }
+
+    /**
+     * Pulls the images of an app and recreates its running services
+     * (server/bin/app-update, E-237).
+     */
+    public static function appUpdate(string $name): self
+    {
+        self::assertAppName($name);
+
+        return new self(ServerScript::AppUpdate, ['--name', $name]);
+    }
+
+    /**
      * CPU and memory of the containers of all apps (server/bin/app-stats, E-231).
      */
     public static function appStats(): self

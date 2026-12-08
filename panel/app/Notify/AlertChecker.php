@@ -475,6 +475,15 @@ final class AlertChecker
             ['app' => $app->name, 'server' => (string) $app->server?->name, 'services' => implode(', ', $down)],
             route('apps.show', $app),
         );
+
+        // Newer images in the registries (E-237): updated by hand only.
+        $updates = $app->imageUpdates();
+        $this->apply(
+            NotificationEvent::AppImageUpdate, "app_image_update:{$app->getKey()}",
+            is_array($app->images) && $app->status !== DockerApp::STATUS_REMOVING ? $updates !== [] : null,
+            ['app' => $app->name, 'server' => (string) $app->server?->name, 'services' => implode(', ', $updates)],
+            route('apps.show', $app),
+        );
     }
 
     /**

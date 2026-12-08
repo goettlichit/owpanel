@@ -22,7 +22,7 @@
                         <tr wire:key="app-backup-{{ $snapshot['id'] }}">
                             <td><code>{{ $snapshot['id'] }}</code></td>
                             <td>
-                                @php($tone = ['manual' => 'green', 'restore' => 'orange'][$snapshot['kind']] ?? 'blue')
+                                @php($tone = ['manual' => 'green', 'restore' => 'orange', 'update' => 'purple'][$snapshot['kind']] ?? 'blue')
                                 <span class="badge bg-{{ $tone }}-lt">{{ __('backups.kinds.'.$snapshot['kind']) }}</span>
                             </td>
                             <td>@if ($snapshot['time'])<x-time :value="\Illuminate\Support\Carbon::parse($snapshot['time'])" />@endif</td>
