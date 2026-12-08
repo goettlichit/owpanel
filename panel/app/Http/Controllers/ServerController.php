@@ -205,6 +205,8 @@ class ServerController extends Controller
             return back()->with('error', __('servers.reboot.busy'));
         }
 
+        // The alerts the restart sets off on purpose wait (E-232).
+        $server->forceFill(['restart_planned_until' => now()->addMinutes(Server::RESTART_QUIET_MINUTES)])->save();
         $task = ServerTask::start($server, ScriptCall::serverReboot(), $request->user());
         Audit::record('server.reboot_requested', $server, ['server' => $server->getKey()], $request->user());
 

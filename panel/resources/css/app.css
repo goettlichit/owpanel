@@ -680,3 +680,9 @@
 .card-table > .table-group-divider {
     border-top: 3px solid light-dark(var(--tblr-gray-400), var(--tblr-gray-500));
 }
+
+/* Containers of an app (E-231): state and usage are one block, without a
+   line between them. */
+.ow-service-block > tr:first-child > td:not([rowspan]) {
+    border-bottom-width: 0;
+}

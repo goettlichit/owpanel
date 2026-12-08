@@ -91,7 +91,9 @@ class StatusCheck
         } catch (Throwable $e) {
             report($e);
         }
-        if ($restarted) {
+        // A restart from the panel was expected; its task says it is done
+        // and "restart no longer needed" ends (E-232).
+        if ($restarted && ! $server->restartPlanned()) {
             Events::serverRestarted($server, $bootedAt);
         }
 

@@ -40,6 +40,7 @@ return [
         'status' => 'Zustand',
         'services' => 'Container',
         'usage' => 'Auslastung',
+        'usage_per_service' => 'Je Container',
         'compose' => 'Compose-Datei',
         'env' => 'Variablen',
     ],

@@ -96,6 +96,7 @@ class Server extends Model
             'port' => 'integer',
             'cpu_cores' => 'integer',
             'booted_at' => 'datetime',
+            'restart_planned_until' => 'datetime',
             'reboot_required' => 'boolean',
             // The panel runs on this server (M5-2, E-192); set by the installer.
             'hosts_panel' => 'boolean',
@@ -654,4 +655,30 @@ class Server extends Model
     {
         return in_array($site->php_version, $this->phpVersions(), true) ? $site->php_version : null;
     }
+
+    /** How long the alerts of a restart from the panel wait (E-232). */
+    public const RESTART_QUIET_MINUTES = 15;
+
+    /** How long after a start services may still be coming up (E-232). */
+    public const BOOT_GRACE_MINUTES = 10;
+
+    /**
+     * A restart from the panel is under way: the server being away, its
+     * services and containers starting and the restart itself are expected
+     * (E-232).
+     */
+    public function restartPlanned(): bool
+    {
+        return $this->restart_planned_until !== null && $this->restart_planned_until->isFuture();
+    }
+
+    /**
+     * The server started only minutes ago, from the panel or not: services
+     * and containers may still be starting (E-232).
+     */
+    public function starting(): bool
+    {
+        return $this->booted_at !== null && $this->booted_at->greaterThan(now()->subMinutes(self::BOOT_GRACE_MINUTES));
+    }
+
 }

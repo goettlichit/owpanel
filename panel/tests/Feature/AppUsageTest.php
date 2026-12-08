@@ -73,15 +73,19 @@ class AppUsageTest extends TestCase
         $this->assertSame(13907200, $usage['memory_bytes']);
         $this->assertSame(['web', 'redis'], array_keys($usage['services']));
 
-        Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project, 'detailed' => true])
+        Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project])
             ->assertSee(__('apps.usage.cpu', ['value' => Units::percent(0.73)]))
             ->assertSee(__('apps.usage.memory', ['value' => Units::bytes(13907200)]))
-            ->assertSee('redis')
             ->call('poll');
+        Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project, 'perService' => true])
+            ->assertSee('web')->assertSee('redis')->assertSee(__('apps.usage.memory', ['value' => Units::bytes(800000)]));
+        Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project, 'service' => 'redis'])
+            ->assertSee(__('apps.usage.cpu', ['value' => Units::percent(0.1)]))->assertDontSee(Units::bytes(13107200));
+        Livewire::actingAs($admin)->test(AppUsageCell::class, ['app' => $this->project, 'service' => 'gone'])->assertSee('–');
         // Fresh: no new reading.
         Queue::assertPushed(ReadAppUsage::class, 1);
 
-        $this->actingAs($admin)->get('/apps')->assertOk()->assertSee(__('apps.fields.usage'));
+        $this->actingAs($admin)->get('/apps')->assertOk()->assertSee(__('apps.fields.usage'))->assertSee(__('apps.fields.usage_per_service'));
         $this->actingAs($admin)->get("/apps/{$this->project->id}")->assertOk()->assertSee(__('apps.fields.usage'));
     }
 

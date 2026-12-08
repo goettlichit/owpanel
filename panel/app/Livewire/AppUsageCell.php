@@ -10,8 +10,8 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * CPU and memory of a project (E-231), in the list of apps and on the
- * project's page; with $detailed also per container. Reads again every
+ * CPU and memory of a project (E-231): the sum, with $perService one line
+ * per container, with $service only that container. Reads again every
  * few seconds while it is visible. The page itself never waits for a
  * reading: it starts with the first poll right after loading.
  */
@@ -21,12 +21,16 @@ class AppUsageCell extends Component
     public string $appId;
 
     #[Locked]
-    public bool $detailed = false;
+    public bool $perService = false;
 
-    public function mount(DockerApp $app, bool $detailed = false): void
+    #[Locked]
+    public ?string $service = null;
+
+    public function mount(DockerApp $app, bool $perService = false, ?string $service = null): void
     {
         $this->appId = $app->getKey();
-        $this->detailed = $detailed;
+        $this->perService = $perService;
+        $this->service = $service;
     }
 
     /**
@@ -54,9 +58,11 @@ class AppUsageCell extends Component
     {
         $app = $this->project();
 
+        $usage = AppUsage::forApp($app);
+
         return view('livewire.app-usage-cell', [
-            'usage' => AppUsage::forApp($app),
-            'detailed' => $this->detailed,
+            'usage' => $usage,
+            'one' => $this->service !== null ? ($usage['services'][$this->service] ?? null) : null,
         ]);
     }
 }

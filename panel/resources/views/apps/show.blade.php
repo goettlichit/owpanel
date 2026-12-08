@@ -42,7 +42,7 @@
                     <dt class="col-sm-5">{{ __('apps.show.directory') }}</dt>
                     <dd class="col-sm-7"><code>/srv/owpanel/apps/{{ $dockerApp->name }}/</code></dd>
                     <dt class="col-sm-5">{{ __('apps.fields.usage') }}</dt>
-                    <dd class="col-sm-7"><livewire:app-usage-cell :app="$dockerApp" :detailed="true" /></dd>
+                    <dd class="col-sm-7"><livewire:app-usage-cell :app="$dockerApp" /></dd>
                     <dt class="col-sm-5">{{ __('apps.show.checked') }}</dt>
                     <dd class="col-sm-7">@if ($dockerApp->checked_at)<x-time :value="$dockerApp->checked_at" />@else – @endif</dd>
                     @if ($lastTask)
@@ -75,10 +75,11 @@
                                     @endcan
                                 </tr>
                             </thead>
-                            <tbody>
-                                @foreach ($dockerApp->services as $service)
+                            {{-- Two lines per container: the state, below it the usage (E-231). --}}
+                            @foreach ($dockerApp->services as $service)
+                                <tbody class="ow-service-block">
                                     <tr>
-                                        <td><a href="{{ route('apps.logs', [$dockerApp, 'log' => $service['service']]) }}" class="font-monospace">{{ $service['service'] }}</a></td>
+                                        <td rowspan="2" class="align-top"><a href="{{ route('apps.logs', [$dockerApp, 'log' => $service['service']]) }}" class="font-monospace">{{ $service['service'] }}</a></td>
                                         <td>
                                             <x-badge :tone="$service['state'] === 'running' ? 'ok' : ($service['state'] === 'exited' && $service['exit_code'] !== 0 ? 'danger' : 'neutral')">{{ $service['state'] ?: '–' }}</x-badge>
                                             @if ($service['health'] !== '')
@@ -107,8 +108,16 @@
                                             </td>
                                         @endcan
                                     </tr>
-                                @endforeach
-                            </tbody>
+                                    <tr>
+                                        <td colspan="{{ auth()->user()->can('update', $dockerApp) ? 4 : 3 }}" class="pt-0">
+                                            <div class="d-flex align-items-baseline gap-2">
+                                                <span class="text-secondary small">{{ __('apps.fields.usage') }}</span>
+                                                <livewire:app-usage-cell :app="$dockerApp" :service="$service['service']" :key="'usage-'.$dockerApp->id.'-'.$service['service']" />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            @endforeach
                         </table>
                     </div>
                 @endif
