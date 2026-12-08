@@ -233,7 +233,7 @@ class DockerApp extends Model
         // does not make the app failed, its message says so.
         if (in_array($task->script, [ServerScript::AppBackup, ServerScript::AppRestore], true)) {
             $services = self::parseServices($result['services'] ?? null);
-            if ($services !== null) {
+            if ($services !== null && $services !== []) {
                 $this->forceFill(['services' => $services, 'checked_at' => now(), 'status' => self::statusOf($services)])->save();
             }
 

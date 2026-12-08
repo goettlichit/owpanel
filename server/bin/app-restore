@@ -89,7 +89,7 @@ main() {
   owp_restic restore "$full" --target "$target" --include "${dir}/data" >/dev/null 2>"${OWP_TMPDIR}/restic.err" \
     || app_die "restore_failed" "$(tail -n 1 "${OWP_TMPDIR}/restic.err")"
   [[ -d "${target}${dir}/data" ]] || app_die "restore_failed" "the backup holds no data/ of app ${name}"
-  install -d -o root -g root -m 0755 "${dir}/data"
+  install -d -m 0755 "${dir}/data"
   owp_log "replacing ${dir}/data"
   rsync -aH --numeric-ids --delete "${target}${dir}/data/" "${dir}/data/" \
     || app_die "restore_failed" "copying the data back failed"
