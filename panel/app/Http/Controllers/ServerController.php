@@ -103,6 +103,19 @@ class ServerController extends Controller
     }
 
     /**
+     * Compares the server with the panel again within the next minute, not
+     * only the next day (E-241): the maintenance check runs at once and
+     * takes the daily comparison with it.
+     */
+    public function checkLeftovers(Server $server): RedirectResponse
+    {
+        Gate::authorize('checkUpdates', $server);
+        $server->forceFill(['leftovers_checked_at' => null, 'updates_checked_at' => null])->save();
+
+        return back()->with('status', __('servers.leftovers.check_started'));
+    }
+
+    /**
      * Installs everything the last check listed (apt-get dist-upgrade).
      */
     public function installUpdates(Request $request, Server $server): RedirectResponse

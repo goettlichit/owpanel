@@ -419,6 +419,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/servers/{server}/test', [ServerController::class, 'test'])
             ->middleware('throttle:10,1')
             ->name('servers.test');
+        Route::post('/servers/{server}/leftovers/check', [ServerController::class, 'checkLeftovers'])
+            ->middleware('throttle:10,1')
+            ->name('servers.leftovers.check');
         Route::post('/servers/{server}/updates/check', [ServerController::class, 'checkUpdates'])
             ->middleware('throttle:10,1')
             ->name('servers.updates.check');

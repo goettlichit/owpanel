@@ -182,7 +182,7 @@ Grundlage sind E-021, E-084, E-085 und E-123 bis E-130. Die API folgt in Meilens
 ## Meilenstein 8: Öffentliche Version
 
 - [x] Update-Mechanismus für Panel und Serverskripte (Release 0.2.0), erst nach dem ersten öffentlichen Release und gegen echte Releases; Testversionen werden bis dahin von Hand mit `get-owpanel --dev` eingespielt (E-155). Per Knopf und automatisch für Patch-Versionen (E-185). Schritte: Skript `panel-update` (U1a, erledigt), „Panel aktualisieren“ und automatische Updates im Panel (U1b, erledigt), `server-scripts-update` (U2a, E-187, erledigt), Versionssperre und Nachziehen der Server (U2b, E-188)
-- [ ] Dokumentation auf Deutsch und Englisch (Grundstock seit Meilenstein 4.1 auf der Website, E-109); am 2026-11-19 und 2026-11-20 auf den Stand nach Sicherheitsprüfung und neuen Benachrichtigungen gebracht, mit Lizenz und Weg für Rückmeldungen (E-158, PR #95); am 2026-11-22 durchgesehen: Optionen des Installers, Größe des Servers, signierte Releases, Hinweise für weitere Server; am 2026-11-23 in „Für Administratoren“ und „Für Kunden“ geteilt, mit sieben Seiten für Kunden und „Hilfe“ im Kundenbereich (E-178), mit einer Auswahl zwischen beiden vor der Dokumentation (E-183); am 2026-12-05 auf den Stand von 0.9.1 gebracht (Mailcow-Server mit Sicherung, Dienste mit Docker, mitlaufendes Protokoll, Startseite)
+- [ ] Dokumentation auf Deutsch und Englisch (Grundstock seit Meilenstein 4.1 auf der Website, E-109); am 2026-11-19 und 2026-11-20 auf den Stand nach Sicherheitsprüfung und neuen Benachrichtigungen gebracht, mit Lizenz und Weg für Rückmeldungen (E-158, PR #95); am 2026-11-22 durchgesehen: Optionen des Installers, Größe des Servers, signierte Releases, Hinweise für weitere Server; am 2026-11-23 in „Für Administratoren“ und „Für Kunden“ geteilt, mit sieben Seiten für Kunden und „Hilfe“ im Kundenbereich (E-178), mit einer Auswahl zwischen beiden vor der Dokumentation (E-183); am 2026-12-05 auf den Stand von 0.9.1 gebracht (Mailcow-Server mit Sicherung, Dienste mit Docker, mitlaufendes Protokoll, Startseite); am 2026-12-09 auf den Stand von 0.10.0 (Seite „Docker-Apps“, Startseite mit Docker-Apps)
 - [x] Vollständiger Test von der Grundinstallation an auf einem frischen Server (am 2026-11-23 abgehakt, nach den Korrekturen aus PR #100 bis #107)
 - [x] Lizenz bestätigt: AGPL-3.0-or-later, keine Bezahlfunktionen (E-158)
 - [ ] Projekt-Homepage mit Vorstellung und Dokumentation (vorgezogen in Meilenstein 4.1)
@@ -275,7 +275,9 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 - [x] Entfernte App aus dem Backup als Projekt zurückholen; Apps → Backups (E-235, PR #72, abgenommen am 2026-12-08)
 - [x] Webseiten → Backups; Menüs mit Linie vor „anlegen“ (E-236, PR #73, abgenommen am 2026-12-08)
 - [ ] Umzug einer App wie in Meilenstein 5.1 (E-223)
-- [ ] (in Arbeit: Draft-PR `docs/apps`) Anleitung auf Deutsch und Englisch mit Beispiel für Pocket ID, auch für den Umstieg vom Nginx Proxy Manager: Seite „Docker-Apps“ auf owpanel.org, Verweise unter „Mehrere Server“ und „Backups“
+- [x] Anleitung auf Deutsch und Englisch mit Beispiel für Pocket ID, auch für den Umstieg vom Nginx Proxy Manager: Seite „Docker-Apps“ auf owpanel.org, Verweise unter „Mehrere Server“ und „Backups“ (PR #77)
+- [ ] Release 0.10.0 mit allem oben außer dem Umzug; Umzug einer App folgt, sobald es einen zweiten Anwendungs-Server zum Testen gibt
+- [ ] Pocket ID auf gw01 als App nach der Anleitung (Abnahme des Meilensteins)
 
 **Fertig, wenn:** Pocket ID läuft als App auf einem Anwendungs-Server, ist über das Gateway mit Zertifikat und HTTP/3 erreichbar, und der Nginx Proxy Manager wird nicht mehr gebraucht.
 

@@ -130,6 +130,26 @@ class ServerTask extends Model
     }
 
     /**
+     * Safety net once a minute: a task still waits although the task before
+     * it ended more than five minutes ago, because releasing it was cut
+     * off. Run so late it may no longer fit, so it is skipped like after a
+     * failure, with all that wait for it.
+     */
+    public static function skipOrphans(): int
+    {
+        $orphans = self::query()
+            ->where('status', TaskStatus::Pending->value)
+            ->whereNotNull('after_task_id')
+            ->whereHas('after', fn ($query) => $query
+                ->whereNotIn('status', [TaskStatus::Pending->value, TaskStatus::Running->value])
+                ->where('finished_at', '<', now()->subMinutes(5)))
+            ->get();
+        $orphans->each(fn (self $task) => $task->skip());
+
+        return $orphans->count();
+    }
+
+    /**
      * Ends a waiting task without running it, because a task before it
      * failed. Websites and databases stay as they are, and no message goes
      * out; the failed task has reported already.
