@@ -17,6 +17,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Tests\Fakes\ScriptedRunner;
 use Tests\TestCase;
 
@@ -125,11 +126,60 @@ class ServerRemovalTest extends TestCase
         $this->assertSame('test_failed', $web->removal_error);
         $this->get("/servers/{$web->id}")->assertSee(__('servers.remove.failed'))->assertSee('test_failed');
 
-        // A failing Storage Box keeps the server, too.
+        // A failing Storage Box keeps the server, too, after three tries.
+        Sleep::fake();
         $this->runner();
-        $this->hetzner(500);
+        $api = $this->hetzner(500);
         $this->post("/servers/{$web->id}/remove", ['confirm' => 'web1', 'backups' => '1']);
-        $this->assertSame('subaccount_failed', $web->fresh()->removal_error);
+        $this->assertSame('subaccount_failed: api_error', $web->fresh()->removal_error);
+        $this->assertCount(ServerRemoval::SUBACCOUNT_TRIES, array_filter($api->getArrayCopy(), fn ($call) => str_starts_with($call, 'DELETE')));
+        Sleep::assertSleptTimes(ServerRemoval::SUBACCOUNT_TRIES - 1);
+        $this->get("/servers/{$web->id}")->assertSee(__('servers.remove.subaccount_retry'))->assertSee(__('servers.remove.detached'));
+    }
+
+    public function test_a_storage_box_that_answers_late_is_tried_again(): void
+    {
+        Sleep::fake();
+        $runner = $this->runner();
+        Setting::put(Setting::HETZNER_TOKEN, Crypt::encryptString(str_repeat('t', 64)));
+        HetznerCloud::$pollMicroseconds = 0;
+        $deletes = 0;
+        Http::fake(function (Request $request) use (&$deletes) {
+            if ($request->method() !== 'DELETE') {
+                return Http::response(['action' => ['status' => 'success']]);
+            }
+            $deletes++;
+
+            return $deletes === 1
+                ? Http::response(['error' => ['code' => 'service_unavailable', 'message' => 'service did not respond in time']], 503)
+                : Http::response(['action' => ['id' => 400, 'status' => 'running']], 201);
+        });
+
+        $this->actingAs($this->admin())->post("/servers/{$this->web->id}/remove", ['confirm' => 'web1', 'backups' => '1'])->assertRedirect('/servers');
+
+        $this->assertSame(2, $deletes);
+        $this->assertNull(Server::find($this->web->id));
+        $this->assertSame(['server-detach', 'gateway-site'], $runner->scripts());
+    }
+
+    public function test_a_server_already_detached_is_not_asked_again(): void
+    {
+        Sleep::fake();
+        $runner = $this->runner();
+        $this->hetzner(503);
+        $this->actingAs($this->admin())->post("/servers/{$this->web->id}/remove", ['confirm' => 'web1', 'backups' => '1']);
+        $this->assertSame(ServerRemoval::FAILED, $this->web->fresh()->removal_state);
+
+        // Detached, so the panel can no longer log in.
+        $this->web->forceFill(['last_seen_at' => now()->subHour()])->save();
+        $runner->calls = [];
+        $api = $this->hetzner();
+        $this->get("/servers/{$this->web->id}")->assertDontSee(__('servers.remove.offline'));
+        $this->post("/servers/{$this->web->id}/remove", ['confirm' => 'web1', 'backups' => '1'])->assertRedirect('/servers');
+
+        $this->assertSame(['gateway-site'], $runner->scripts());
+        $this->assertContains('DELETE /v1/storage_boxes/7/subaccounts/3', $api->getArrayCopy());
+        $this->assertNull(Server::find($this->web->id));
     }
 
     public function test_an_unreachable_server_leaves_only_when_confirmed_and_without_detach(): void

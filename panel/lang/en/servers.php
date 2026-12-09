@@ -82,6 +82,8 @@ return [
         'started' => 'The server is being removed. Tasks show the progress.',
         'running' => 'The server is being removed. Once all steps are done, it leaves the list.',
         'failed' => 'The removal failed; the server stays in the panel. Reason:',
+        'subaccount_retry' => 'Hetzner\'s Storage Box API did not answer, not even after three tries. This is mostly temporary: try again in a few minutes.',
+        'detached' => 'The server is already detached from the panel. Another try does only the remaining steps, without asking the server.',
         'refused' => [
             'panel' => 'The panel server cannot be removed.',
             'running' => 'The server is being removed.',

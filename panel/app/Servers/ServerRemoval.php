@@ -5,6 +5,7 @@ namespace App\Servers;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Hetzner\HetznerCloud;
+use App\Hetzner\HetznerException;
 use App\Models\Database;
 use App\Models\DockerApp;
 use App\Models\Server;
@@ -13,6 +14,7 @@ use App\Models\Site;
 use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Sleep;
 use Throwable;
 
 /**
@@ -33,6 +35,11 @@ final class ServerRemoval
     public const RUNNING = 'running';
 
     public const FAILED = 'failed';
+
+    /** Tries to delete the subaccount, and the seconds between them (E-242). */
+    public const SUBACCOUNT_TRIES = 3;
+
+    public const SUBACCOUNT_WAIT_SECONDS = 15;
 
     /**
      * Why the server cannot be removed now, as a key of
@@ -63,10 +70,13 @@ final class ServerRemoval
     {
         $batch = self::BATCH_PREFIX.$server->getKey();
         $backups = $backups && $server->backupConfigured();
+        // A server an earlier try already detached no longer lets the panel
+        // in; that step is done (E-242).
+        $detached = self::detachedTask($server);
         $server->forceFill(['removal_state' => self::RUNNING, 'removal_backups' => $backups, 'removal_error' => null])->save();
-        Audit::record('server.removal_started', $server, ['name' => $server->name, 'backups' => $backups, 'offline' => $offline], $user);
+        Audit::record('server.removal_started', $server, ['name' => $server->name, 'backups' => $backups, 'offline' => $offline, 'detached' => $detached !== null], $user);
 
-        $detach = $offline ? null : ServerTask::start($server, ScriptCall::serverDetach($backups), $user, batch: $batch);
+        $detach = $detached ?? ($offline ? null : ServerTask::start($server, ScriptCall::serverDetach($backups), $user, batch: $batch));
         $panel = Server::panelHost();
         if ($server->observed()) {
             if ($detach === null) {
@@ -81,6 +91,22 @@ final class ServerRemoval
             return;
         }
         ServerTask::start($panel, ScriptCall::gatewayRemoveBackend($server->backendId()), $user, after: $detach, batch: $batch);
+    }
+
+    /**
+     * The step of an earlier try that already detached the server, if any.
+     */
+    public static function detachedTask(Server $server): ?ServerTask
+    {
+        if ($server->removal_state !== self::FAILED) {
+            return null;
+        }
+
+        return ServerTask::where('server_id', $server->getKey())
+            ->where('batch', self::BATCH_PREFIX.$server->getKey())
+            ->where('script', ServerScript::ServerDetach->value)
+            ->where('status', TaskStatus::Succeeded->value)
+            ->latest('created_at')->first();
     }
 
     public static function owns(ServerTask $task): bool
@@ -111,13 +137,24 @@ final class ServerRemoval
     private static function finish(Server $server, ?User $user): void
     {
         if ($server->removal_backups && $server->backup_box_id !== null && $server->backup_subaccount_id !== null) {
-            try {
-                HetznerCloud::fromSettings()->deleteSubaccount((int) $server->backup_box_id, (int) $server->backup_subaccount_id);
-            } catch (Throwable $e) {
-                report($e);
-                self::fail($server, 'subaccount_failed');
+            // The Storage Box API at times does not answer in time; a short
+            // wait mostly helps (E-242).
+            for ($try = 1; ; $try++) {
+                try {
+                    HetznerCloud::fromSettings()->deleteSubaccount((int) $server->backup_box_id, (int) $server->backup_subaccount_id);
+                    break;
+                } catch (Throwable $e) {
+                    $passing = $e instanceof HetznerException && in_array($e->errorCode, ['api_error', 'connection_failed', 'rate_limited', 'timeout'], true);
+                    if ($passing && $try < self::SUBACCOUNT_TRIES) {
+                        Sleep::for(self::SUBACCOUNT_WAIT_SECONDS)->seconds();
 
-                return;
+                        continue;
+                    }
+                    report($e);
+                    self::fail($server, 'subaccount_failed: '.$e->getMessage());
+
+                    return;
+                }
             }
         }
 

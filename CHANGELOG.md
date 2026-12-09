@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Fixed
+- "Remove server" tries deleting the subaccount up to three times when the Storage Box API of Hetzner does not answer in time, shows Hetzner's message if it still fails, and a new try no longer asks an already detached server again.
+
 ## [0.10.0] - 2026-12-09
 
 Update from 0.9.1 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute. Docker apps need a new application server; the panel server and existing servers get no Docker.
