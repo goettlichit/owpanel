@@ -6,6 +6,34 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-09
+
+Update from 0.9.1 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute. Docker apps need a new application server; the panel server and existing servers get no Docker.
+
+### Added
+- Application servers: "Add server" offers "Application server" for Docker apps (fresh Debian 13 on amd64 in the private network). Joining sets up the panel's access, security updates, firewall, fail2ban, NGINX as backend, restic and Docker from Docker's package repository with automatic updates; no PHP, MariaDB or websites.
+- Docker apps under the new menu "Apps", for administrators only: a project is a pasted Compose file with variables, stored encrypted in the panel and shown only on request. The server checks every Compose file before it starts (no extended privileges, host namespaces, `build`, named volumes, external networks, Docker socket, own ports or bind mounts outside `./data/`). "Take over existing" adopts a project directory already on the server.
+- Domains for apps through the gateway with certificate, HTTP/3, WebSockets, upload size and timeout. The panel publishes the port on `127.0.0.1` only, can create the DNS records through the Hetzner API and asks for the certificate once DNS points to the gateway; DNS records it set go with the domain.
+- Project page with containers, images, health and CPU and memory usage, refreshing every few seconds; start, stop and restart for the whole app or single containers; logs per container; editing the Compose file and the variables, with the previous version coming back if the app does not start.
+- Notifications for apps: project not fully running, DNS of an app domain missing, certificate of an app domain expires, update available for a project. "Server unreachable" names the affected websites and projects.
+- Image updates: every six hours the application server asks the registries whether newer images exist, without downloading anything. "Update" takes a backup first, then pulls and recreates the containers that were running, puts the previous images back if the app does not run, and removes the old images afterwards. Updates are by hand only.
+- Backups of apps: the whole project directory on the server's schedule and retention, stopped briefly (default) or while running; "Back up now", restore of `data/` with a backup of the current state first, deleting single backups. Apps → Backups lists the backups of all projects and of deleted projects; a deleted project can be brought back from its newest backup.
+- Apps → Network shows the Docker networks of each application server with subnet, gateway and the running containers with their addresses and ports.
+- "Delete project" with the choice to keep the data directory and the backups.
+- The daily comparison also reports app directories without a project and Compose projects not from the panel.
+- The start page has an "Apps" card next to the servers, and the welcome card explains the page with buttons to create a website, a customer and a project.
+- Websites → Backups lists the website backups of all servers; Server → Backups keeps backup target, schedule, retention and the panel backup.
+- Guide "Docker apps" on owpanel.org with Pocket ID as an example and how to move from Nginx Proxy Manager.
+
+### Changed
+- After a restart of a server, notifications about stopped services and projects wait ten minutes, and a restart from the panel does not report the server as unreachable for 15 minutes.
+- The menus of websites, customers, servers and apps list first and have "create" last, below a line.
+- After a task the page reloads itself again; on the panel server one poll later, so Safari over HTTP/3 survives the reload of nginx.
+- The gateway passes WebSockets for all websites.
+
+### Security
+- Passkey libraries updated: `spomky-labs/pki-framework` 1.6.4, `spomky-labs/cbor-php` 3.4.3, `web-auth/webauthn-lib` 5.3.18.
+
 ## [0.9.1] - 2026-12-05
 
 Update from 0.9.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute. A Mailcow server added with 0.9.0 installs restic by itself when its backup is set up under Server → Backups.

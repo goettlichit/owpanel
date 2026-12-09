@@ -25,7 +25,7 @@ echo "9abd42ad9d07352c63aa3924fab197c228cfd3e252ec318b4ef4b9a2951bfb5a  get-owpa
 bash get-owpanel
 ```
 
-With `--version 0.9.1` you install a given release instead of the newest.
+With `--version 0.10.0` you install a given release instead of the newest.
 
 ::: info
 The public key of the releases has the fingerprint `SHA256:nyG5UqHzb6roksup2dgAXJoWO57px1eDWM2zLWh+z4E`. GitHub hands out test builds for development (`bash get-owpanel --dev`) only with a fine-grained token with "Actions: Read"; the script asks for it.
