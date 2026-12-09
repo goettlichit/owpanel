@@ -21,6 +21,11 @@ Schedule::call(fn () => PanelWorkers::tick())
     ->name('owpanel:heartbeat')
     ->everyMinute();
 
+// Tasks left waiting after the task before them ended (E-106).
+Schedule::call(fn () => ServerTask::skipOrphans())
+    ->name('owpanel:orphan-tasks')
+    ->everyMinute();
+
 // Heartbeat to an outside monitoring, if set up (E-160).
 Schedule::call(function () {
     if (Heartbeat::url() !== null) {

@@ -207,9 +207,15 @@ class RunServerTask implements ShouldQueue
                 report($e);
             }
         } else {
-            $task->site?->taskFinished($task);
-            $task->database?->taskFinished($task);
-            $task->app?->taskFinished($task);
+            // A mistake in one of them must not keep the next tasks waiting
+            // for good either.
+            foreach ([$task->site, $task->database, $task->app] as $owner) {
+                try {
+                    $owner?->taskFinished($task);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
         }
         if ($task->script === ServerScript::BackupSetup) {
             $task->server->backupSetupFinished($task);
@@ -237,7 +243,11 @@ class RunServerTask implements ShouldQueue
         if ($task->script === ServerScript::ServerUpgrade || $task->script === ServerScript::MailcowUpdate) {
             $task->server->forceFill(['updates_checked_at' => null])->save();
         }
-        Events::taskFinished($task);
+        try {
+            Events::taskFinished($task);
+        } catch (Throwable $e) {
+            report($e);
+        }
         // Tasks that wait for this one start now, or are skipped (E-106).
         $task->releaseFollowers();
         // Last: the end of a removal deletes the server with its tasks (E-213).

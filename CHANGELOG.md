@@ -31,6 +31,9 @@ Update from 0.9.1 from within the panel. Added servers get the matching scripts 
 - After a task the page reloads itself again; on the panel server one poll later, so Safari over HTTP/3 survives the reload of nginx.
 - The gateway passes WebSockets for all websites.
 
+### Fixed
+- A task waiting for another one no longer stays pending for good when an error interrupts the end of the task before it; such tasks are skipped after five minutes, so the installer no longer waits ten minutes for them before the restart.
+
 ### Security
 - Passkey libraries updated: `spomky-labs/pki-framework` 1.6.4, `spomky-labs/cbor-php` 3.4.3, `web-auth/webauthn-lib` 5.3.18.
 
