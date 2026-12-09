@@ -94,6 +94,24 @@ class AppImagesTest extends TestCase
         $this->assertSame(['server-updates', 'app-status', 'app-images'], $runner->scripts());
     }
 
+    public function test_compare_now_runs_the_comparison_within_the_next_minute(): void
+    {
+        $runner = $this->runner();
+        $admin = $this->admin();
+        $this->server->forceFill(['leftovers' => ['apps' => ['imgtest']], 'leftovers_checked_at' => now(), 'updates_checked_at' => now()])->save();
+
+        $this->actingAs($admin)->get("/servers/{$this->server->id}")->assertSee(route('servers.leftovers.check', $this->server));
+        $this->actingAs($admin)->post("/servers/{$this->server->id}/leftovers/check")
+            ->assertSessionHas('status', __('servers.leftovers.check_started'));
+        $this->assertNull($this->server->fresh()->leftovers_checked_at);
+        $this->assertNull($this->server->fresh()->updates_checked_at);
+        $this->actingAs(User::factory()->create())->post("/servers/{$this->server->id}/leftovers/check")->assertForbidden();
+
+        app(MaintenanceCheck::class)->run($this->server->fresh());
+        $this->assertSame(['apps' => ['old'], 'projects' => ['mailcow']], $this->server->fresh()->leftovers);
+        $this->assertContains('app-status', $runner->scripts());
+    }
+
     public function test_an_application_server_without_apps_is_still_compared(): void
     {
         $this->project->delete();

@@ -24,6 +24,7 @@ Update from 0.9.1 from within the panel. Added servers get the matching scripts 
 - The start page has an "Apps" card next to the servers, and the welcome card explains the page with buttons to create a website, a customer and a project.
 - Websites → Backups lists the website backups of all servers; Server → Backups keeps backup target, schedule, retention and the panel backup.
 - Guide "Docker apps" on owpanel.org with Pocket ID as an example and how to move from Nginx Proxy Manager.
+- "Compare now" on the card of unknown leftovers runs the daily comparison of the server within the next minute.
 
 ### Changed
 - After a restart of a server, notifications about stopped services and projects wait ten minutes, and a restart from the panel does not report the server as unreachable for 15 minutes.

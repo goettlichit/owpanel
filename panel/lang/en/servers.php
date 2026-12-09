@@ -50,6 +50,8 @@ return [
         'text' => 'The daily comparison found things on this server that belong to no website, database or project in the panel, for example after an interrupted move or deletion.',
         'hint' => 'The panel does not delete them itself. Check them over SSH and remove them by hand if they are no longer needed; the next comparison then takes the notice back. A directory under /srv/owpanel/apps comes back into the panel with Apps → New project → “Take over existing”.',
         'checked' => 'Last compared:',
+        'check' => 'Compare now',
+        'check_started' => 'The server is compared again within the next minute. Reload the page afterwards.',
         'kinds' => [
             'sites' => 'Website directories in /var/www',
             'users' => 'Linux users',

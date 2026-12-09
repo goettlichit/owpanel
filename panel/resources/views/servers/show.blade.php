@@ -29,6 +29,14 @@
                         {{ __('servers.leftovers.hint') }}
                         {{ __('servers.leftovers.checked') }} <x-time :value="$server->leftovers_checked_at" />
                     </div>
+                    @can('checkUpdates', $server)
+                        <x-slot:footer>
+                            <form method="POST" action="{{ route('servers.leftovers.check', $server) }}">
+                                @csrf
+                                <button type="submit" class="btn btn-outline-secondary"><x-icon name="refresh" class="me-1" />{{ __('servers.leftovers.check') }}</button>
+                            </form>
+                        </x-slot:footer>
+                    @endcan
                 </x-card>
             </div>
         @endif
