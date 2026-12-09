@@ -8,6 +8,7 @@ use App\Models\DockerApp;
 use App\Models\Server;
 use App\Models\ServerTask;
 use App\Models\Site;
+use App\Servers\ServerRemoval;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -150,7 +151,11 @@ class TaskWatcher extends Component
         return match ($this->type) {
             'site' => $query->where('site_id', $this->subject),
             'app' => $query->where('app_id', $this->subject),
-            'server' => $query->where('server_id', $this->subject),
+            // With the steps of its removal on the panel server (E-213), so
+            // the page follows the removal to its end and then goes to the
+            // list (E-243).
+            'server' => $query->where(fn (Builder $scope) => $scope->where('server_id', $this->subject)
+                ->orWhere('batch', ServerRemoval::BATCH_PREFIX.$this->subject)),
             default => $query->where('user_id', auth()->id()),
         };
     }
