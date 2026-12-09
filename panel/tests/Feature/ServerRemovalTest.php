@@ -166,14 +166,27 @@ class ServerRemovalTest extends TestCase
     {
         Sleep::fake();
         $runner = $this->runner();
-        $this->hetzner(503);
+        Setting::put(Setting::HETZNER_TOKEN, Crypt::encryptString(str_repeat('t', 64)));
+        HetznerCloud::$pollMicroseconds = 0;
+        $answers = 503;
+        $api = new \ArrayObject;
+        Http::fake(function (Request $request) use (&$answers, $api) {
+            $api[] = $request->method().' '.parse_url($request->url(), PHP_URL_PATH);
+            if ($request->method() !== 'DELETE') {
+                return Http::response(['action' => ['status' => 'success']]);
+            }
+
+            return $answers === 503
+                ? Http::response(['error' => ['code' => 'service_unavailable', 'message' => 'service did not respond in time']], 503)
+                : Http::response(['action' => ['id' => 400, 'status' => 'running']], 201);
+        });
         $this->actingAs($this->admin())->post("/servers/{$this->web->id}/remove", ['confirm' => 'web1', 'backups' => '1']);
-        $this->assertSame(ServerRemoval::FAILED, $this->web->fresh()->removal_state);
+        $this->assertSame('subaccount_failed: service did not respond in time', $this->web->fresh()->removal_error);
 
         // Detached, so the panel can no longer log in.
         $this->web->forceFill(['last_seen_at' => now()->subHour()])->save();
         $runner->calls = [];
-        $api = $this->hetzner();
+        $answers = 201;
         $this->get("/servers/{$this->web->id}")->assertDontSee(__('servers.remove.offline'));
         $this->post("/servers/{$this->web->id}/remove", ['confirm' => 'web1', 'backups' => '1'])->assertRedirect('/servers');
 
