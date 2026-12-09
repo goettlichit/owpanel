@@ -33,7 +33,7 @@
                         <x-slot:footer>
                             <form method="POST" action="{{ route('servers.leftovers.check', $server) }}">
                                 @csrf
-                                <button type="submit" class="btn btn-outline-secondary"><x-icon name="refresh" class="me-1" />{{ __('servers.leftovers.check') }}</button>
+                                <button type="submit" class="btn btn-outline-primary"><x-icon name="refresh" class="me-1" />{{ __('servers.leftovers.check') }}</button>
                             </form>
                         </x-slot:footer>
                     @endcan
