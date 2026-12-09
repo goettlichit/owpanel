@@ -159,4 +159,23 @@ class TaskWatcherTest extends TestCase
         $watcher->call('check')->assertRedirect(route('servers.index'));
         $this->assertSame(__('servers.remove.done', ['name' => 'mail1']), session('status'));
     }
+
+    public function test_the_server_page_follows_the_removal_steps_on_the_panel_server(): void
+    {
+        // After server-detach only the gateway step on the panel server is
+        // open; the page keeps polling and goes to the list at the end (E-243).
+        $admin = User::factory()->admin()->withTwoFactor()->create();
+        $panel = Server::factory()->panel()->create();
+        $server = Server::factory()->create(['name' => 'app1']);
+        $gateway = ServerTask::factory()->create(['server_id' => $panel->id, 'user_id' => $admin->id, 'script' => ServerScript::GatewaySite,
+            'status' => TaskStatus::Running, 'batch' => 'remove:'.$server->id]);
+        ServerTask::factory()->create(['server_id' => $panel->id, 'script' => ServerScript::GatewaySite, 'status' => TaskStatus::Running]);
+
+        $watcher = Livewire::actingAs($admin)->test(TaskWatcher::class, ['type' => 'server', 'subject' => $server->id])
+            ->assertSee('wire:poll.2s="check"', false)->assertSet('watching', [$gateway->id]);
+
+        $server->delete();
+        $watcher->call('check')->assertRedirect(route('servers.index'));
+        $this->assertSame(__('servers.remove.done', ['name' => 'app1']), session('status'));
+    }
 }
