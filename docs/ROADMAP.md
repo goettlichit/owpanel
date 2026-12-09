@@ -276,7 +276,7 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 - [x] Webseiten → Backups; Menüs mit Linie vor „anlegen“ (E-236, PR #73, abgenommen am 2026-12-08)
 - [ ] Umzug einer App wie in Meilenstein 5.1 (E-223)
 - [x] Anleitung auf Deutsch und Englisch mit Beispiel für Pocket ID, auch für den Umstieg vom Nginx Proxy Manager: Seite „Docker-Apps“ auf owpanel.org, Verweise unter „Mehrere Server“ und „Backups“ (PR #77)
-- [ ] Release 0.10.0 mit allem oben außer dem Umzug; Umzug einer App folgt, sobald es einen zweiten Anwendungs-Server zum Testen gibt
+- [x] Release 0.10.0 am 2026-12-09 mit allem oben außer dem Umzug, am selben Tag 0.10.1 mit zwei Korrekturen bei „Server entfernen“ (E-242, E-243); der Umzug einer App folgt, sobald es einen zweiten Anwendungs-Server zum Testen gibt
 - [ ] Pocket ID auf gw01 als App nach der Anleitung (Abnahme des Meilensteins)
 
 **Fertig, wenn:** Pocket ID läuft als App auf einem Anwendungs-Server, ist über das Gateway mit Zertifikat und HTTP/3 erreichbar, und der Nginx Proxy Manager wird nicht mehr gebraucht.

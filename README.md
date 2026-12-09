@@ -4,7 +4,7 @@
 
 **OWPanel** steht für **Open Web Panel** und ist ein einfaches, zweisprachiges Server-Control-Panel für Debian: so leicht zu bedienen wie CloudPanel. Du startest mit einem einzelnen Server und erweiterst bei Bedarf auf mehrere.
 
-> **Status:** Version 0.10.0. Sie läuft als einzelner Server (Standalone) oder mit weiteren Website-Servern hinter dem Panel als Eingangstor, zwischen denen Websites mit ihren Sicherungen umziehen, auf Wunsch mit eigener IPv6 je Website, mit Websites, Datenbanken, Kunden und Kundenbereich, Paketen, Backups und Wiederherstellung, Benachrichtigungen, Firewall mit Sperrlisten, Pocket ID und DNS über die Hetzner-API, betreut auf Wunsch einen Mailserver mit Mailcow mit und sichert ihn mit Mailcows eigener Sicherung, betreibt eigene Dienste als Docker-Apps auf Anwendungs-Servern und aktualisiert sich per Klick oder nachts selbst. Bis Version 1.0 kann sich noch einiges ändern; als Nächstes kommt die API für die eigene Homepage (siehe [docs/ROADMAP.md](docs/ROADMAP.md)).
+> **Status:** Version 0.10.1. Sie läuft als einzelner Server (Standalone) oder mit weiteren Website-Servern hinter dem Panel als Eingangstor, zwischen denen Websites mit ihren Sicherungen umziehen, auf Wunsch mit eigener IPv6 je Website, mit Websites, Datenbanken, Kunden und Kundenbereich, Paketen, Backups und Wiederherstellung, Benachrichtigungen, Firewall mit Sperrlisten, Pocket ID und DNS über die Hetzner-API, betreut auf Wunsch einen Mailserver mit Mailcow mit und sichert ihn mit Mailcows eigener Sicherung, betreibt eigene Dienste als Docker-Apps auf Anwendungs-Servern und aktualisiert sich per Klick oder nachts selbst. Bis Version 1.0 kann sich noch einiges ändern; als Nächstes kommt die API für die eigene Homepage (siehe [docs/ROADMAP.md](docs/ROADMAP.md)).
 > Alle Festlegungen sind vorläufig. Änderungen werden in [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md) festgehalten.
 
 ## Kernidee
@@ -88,7 +88,7 @@ Das Startskript `get-owpanel` lädt das neueste Release von GitHub, prüft Prüf
 ```sh
 curl -fsSL -o get-owpanel https://raw.githubusercontent.com/goettlichit/owpanel/main/get-owpanel
 echo "9abd42ad9d07352c63aa3924fab197c228cfd3e252ec318b4ef4b9a2951bfb5a  get-owpanel" | sha256sum -c
-bash get-owpanel                 # neuestes Release, mit --version 0.10.0 ein bestimmtes
+bash get-owpanel                 # neuestes Release, mit --version 0.10.1 ein bestimmtes
 ```
 
 Bei einer ersten Installation fragt der Installer, ob er ein neues Panel einrichten oder ein verlorenes aus seiner Sicherung auf der Storage Box wiederherstellen soll; siehe [docs/WIEDERHERSTELLUNG.md](docs/WIEDERHERSTELLUNG.md).
