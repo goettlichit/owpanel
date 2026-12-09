@@ -39,6 +39,10 @@ A server with [Mailcow](https://mailcow.email) in the same private network can b
 - **Mailcow updates:** under **Server → (server) → Mailcow** the panel checks read only every six hours whether there is a newer state and reports it. **Update Mailcow** runs Mailcow's `update.sh`, shows its output live and takes the answers to its questions. Take a snapshot first; the button for it is right there.
 - **Backup:** with Mailcow's own backup to the Storage Box, restore in the panel; see [Backups](docs:backups#a-mail-server-with-mailcow).
 
+## An application server for Docker apps
+
+Your own services such as Pocket ID run as Docker apps on an **application server**, joined under **Servers → Add server → Application server** (Debian 13 on amd64, in the same private network). It gets Docker but no websites and databases; visitors reach the apps through the gateway like websites. Everything else is under [Docker apps](docs:apps).
+
 ## When a server fails
 
 - **A website server is lost:** set up a new machine in the same network, connect it with a new code under **Server → (server) → Connection → Reconnect server**, then rebuild the websites from their backups under **Server → Backups**. The server keeps its name, websites and subaccount; only its host key is new.

@@ -1,0 +1,177 @@
+---
+title: Docker apps
+description: Your own services as Docker projects on an application server, with domains, backups, updates and network; Pocket ID as an example and moving from Nginx Proxy Manager.
+group: Operation
+icon: brand-docker
+slug: apps
+---
+
+Besides websites, OWPanel runs your own services as Docker apps, such as Pocket ID, a wiki or a monitoring tool. An app is a Docker Compose project on a separate **application server**. Visitors reach it through the panel's gateway with a certificate and HTTP/3, just like websites. Apps are for administrators only; customers do not see them.
+
+## How it fits together
+
+```
+Visitor ─HTTPS/HTTP3─▶ Gateway (panel server) ─TLS, private network─▶ Application server ─▶ 127.0.0.1:<port> ─▶ Container
+```
+
+- **Apps run on application servers only.** The panel server gets no Docker, not even in an installation with a single server. An application server holds no websites and no databases.
+- **Each app has its own directory** `/srv/owpanel/apps/<name>/` with the Compose file, the variables and the folder `data/` for all its data. The Compose project is called `owpanel-<name>`.
+- **The panel assigns the ports.** Containers publish nothing themselves; the panel gives each domain a port from 20000 to 29999, on `127.0.0.1` of the server only. From outside, the application server is reachable over SSH only.
+- **Every Compose file is checked** before it starts. Not allowed are extended privileges (`privileged`, `cap_add`, devices), the network or other namespaces of the host, `build`, named volumes, external networks, the Docker socket, own `container_name`, `ports` and bind mounts outside `./data/`. If the server refuses, the reason is in the log of the task.
+
+## Joining an application server
+
+1. Create a fresh server with **Debian 13 on amd64** in the same private Hetzner network as the panel server. arm64 is not supported for application servers, so that all apps use the same images.
+2. Under **Servers → Add server**, choose **Application server** and run the command shown as root on the new server, as described under [Multiple servers](docs:multi-server).
+3. Joining sets up access, security updates, the firewall, fail2ban, NGINX as backend, restic and Docker from Docker's package repository. Docker then updates itself with the automatic updates.
+
+The server then appears in the server list under **Application servers**, and under **Apps** you can create projects on it.
+
+::: tip
+Set up a backup target for the application server too, under **Servers → (server) → Backups**. Without one there are no backups of the apps and none before an update.
+:::
+
+## Creating a project
+
+Under **Apps → New project**:
+
+| Field | Content |
+|---|---|
+| Application server | Where the project runs. |
+| Project name | Lowercase letters, digits and hyphens, 2 to 32 characters, such as `pocket-id`. It stays; directory and Compose project are named after it. |
+| Compose file | The file as Docker Compose reads it, but without `ports`. Data only as a bind mount under `./data/`, such as `./data:/app/data`. |
+| Variables | One variable per line, `NAME=value`. They go into the Compose file with `${NAME}`. |
+
+**Create and start project** checks the file on the server, pulls the images and starts the containers. With large images this can take a few minutes; the task shows the progress.
+
+::: info
+The panel stores the variables encrypted. On the server they are a file only root can read. They are shown only on request under **Variables**, and that goes into the audit log. Put them into `environment:` with `${NAME}` rather than through `env_file`: the panel reads the Compose file as a user without rights, who cannot open other files.
+:::
+
+If the directory of a project is already on the server, for example after a manual move or after deleting with “keep data”, **Take over existing** loads the Compose file and variables into the form. The data in `data/` stays; nothing starts until **Create and start project**.
+
+## Domains
+
+Under **Apps → (project) → Domains**, the app gets one or more domains. For each domain you choose the **Container (service)** and the **Port in the container** the app listens on, plus upload size (default 100 MB) and timeout (default 300 seconds). WebSockets always pass through.
+
+The panel sets the domain up in four steps: publish the port on `127.0.0.1`, backend on the application server, gateway over HTTP, then the certificate. If the A and AAAA records are missing, it creates them through the Hetzner API on request, see [DNS](docs:dns). It waits up to 30 minutes until the name servers point to the gateway and only then asks Let's Encrypt for the certificate. The page shows the step and refreshes itself.
+
+When a domain or the whole project is removed, the certificate goes with it, and so do the DNS records the panel set, as long as they still point to the gateway unchanged.
+
+## Day to day
+
+- **State:** The project page shows each container with image, state, health and usage. You can start, stop and restart the whole app or single containers. Containers stopped by hand do not count as a fault.
+- **Overview:** **Apps → All projects** shows for each project how many containers run, the DNS state and the usage. The panel's start page has the **Apps** card for it.
+- **Logs:** The output of each container under **Logs**.
+- **Changing the Compose file or the variables** restarts the app with the new version. If it does not start with it, the previous one comes back.
+- **Network:** **Apps → Network** shows the Docker networks of each application server with subnet and gateway, and in them the running containers with IPv4, IPv6 and ports.
+- **Notifications:** “Project not fully running” when a container is down or `unhealthy`, “DNS of an app domain missing”, “Certificate expires” and “Update available for a project”, see [Notifications](docs:notifications). After a server restart, the panel waits ten minutes for all containers to come up.
+- **Leftovers:** The daily comparison reports directories under `/srv/owpanel/apps/` without a project in the panel and Compose projects not from the panel.
+
+## Image updates
+
+Every six hours the application server asks the registry whether there is a newer image for the containers. It downloads nothing. **Check now** under **State → Images** asks at once. The panel shows a new image as **update available** at the container, in the overview and as a notification. Images from private registries and images pinned to a digest (`@sha256:…`) are not checked.
+
+Updates are by hand only, because a new image may convert data. Read the app's release notes first. **Update**
+
+1. first takes a backup of the project (kind “before update”, the last five are kept). If it fails, nothing is updated.
+2. pulls all images and recreates the containers that were running. Containers stopped by hand stay stopped and take the new image at their next start.
+3. checks after ten seconds that everything runs. Otherwise the previous images run again. If the new image already converted data, restore the backup “before update” under **Backups**.
+4. then removes the old images from the server.
+
+A tag like `:latest` or `:v2` therefore follows every new release. To change versions deliberately, write the exact version into the Compose file and change it on the project page in the **Compose file** card with **Save and set up again**. If the app does not start with it, the previous version comes back.
+
+## Backups
+
+The whole project directory with Compose file, variables and `data/` is backed up into the application server's repository on the Storage Box, with the server's schedule and retention. More under [Backups](docs:backups).
+
+- **Settings** under **Apps → (project) → Backups:** automatic backup on or off, and whether the app is stopped briefly for it (default). Stopping briefly is the safe way for databases in containers; backing up while running only suits apps whose files are consistent at any moment.
+- **Back up now** takes a backup by hand.
+- **Restore** puts back `data/` only: the project is stopped, the current state backed up first (kind “before restore”), then replaced and started again. Compose file and variables stay as the panel holds them.
+- **Delete** (bin) removes a single backup for good.
+- **Apps → Backups** shows for each application server the backups of all projects and, under **Backups of deleted projects**, those whose project no longer exists. There, **Restore as project** brings the whole directory back from the newest backup, then **Take over** creates the project again. Set up the domains again afterwards.
+
+## Deleting a project
+
+**Apps → (project) → Delete project** stops the containers and removes them with their networks. To confirm, you type the project name.
+
+- **Keep the directory with the data on the server:** without the tick, `/srv/owpanel/apps/<name>/` is deleted too.
+- **Delete the backups as well:** without the tick they stay under **Apps → Backups → Backups of deleted projects**.
+
+Images stay on the server. An application server with projects cannot be removed; delete the projects first.
+
+## Example: Pocket ID
+
+[Pocket ID](https://pocket-id.org) is the passkey sign-in service that OWPanel can also use for [signing in with Pocket ID](docs:pocket-id). This is how it runs as an app:
+
+**Project name:** `pocket-id`
+
+**Compose file:**
+
+```yaml
+services:
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:v2
+    restart: unless-stopped
+    environment:
+      APP_URL: ${APP_URL}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      TRUST_PROXY: "true"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "/app/pocket-id", "healthcheck"]
+      interval: 1m30s
+      timeout: 5s
+      retries: 2
+      start_period: 10s
+```
+
+**Variables:**
+
+```
+APP_URL=https://id.example.com
+ENCRYPTION_KEY=<64 characters from: openssl rand -hex 32>
+```
+
+1. Generate the key on any computer with `openssl rand -hex 32` and keep it safe. Without it the data of Pocket ID can no longer be read; it is in the project's backup as well, though.
+2. **Create and start project.** The state then shows the container `pocket-id` as running and, after about a minute, as healthy.
+3. Under **Domains**, add the domain `id.example.com` with service `pocket-id` and port `1411`, with a certificate and the missing DNS records.
+4. Once the certificate is there, open `https://id.example.com/setup` and create the first administrator with a passkey.
+
+`TRUST_PROXY` may be `true` here: Pocket ID is reachable on `127.0.0.1` of the server only, so only through the gateway, which passes on the visitor's address. `APP_URL` must be exactly the domain Pocket ID is reached at, because passkeys are bound to it.
+
+## Moving from Nginx Proxy Manager
+
+If a service runs with Docker behind Nginx Proxy Manager today, this is how you move it. The example is Pocket ID on an old server in `/opt/pocket-id`:
+
+| Nginx Proxy Manager | OWPanel |
+|---|---|
+| Proxy host with target `pocket-id:1411` | Domain of the app with service and port |
+| SSL certificate, “Force SSL”, HTTP/2 | always, plus HTTP/3 |
+| “Websockets Support” | always on |
+| `ports:` in the Compose file | dropped, the panel assigns the port |
+| `container_name:` | dropped |
+| named volumes, `/opt/…` paths | bind mount under `./data/` |
+| `env_file: .env` | variables in the panel, with `${NAME}` in `environment:` |
+| shared network with the proxy (`external: true`) | dropped, each project has its own network |
+| Redirection hosts, streams, access lists, 404 hosts | not available |
+
+1. **Adapt the Compose file** following the table. Check whether the service writes data outside its volume; everything that has to stay must be under `./data/`.
+2. **Stop it on the old server**, so the data no longer changes:
+   ```bash
+   cd /opt/pocket-id && docker compose down
+   ```
+3. **Copy the data to the application server**, as root on the application server:
+   ```bash
+   mkdir -p /srv/owpanel/apps/pocket-id/data
+   rsync -a root@old-server:/opt/pocket-id/data/ /srv/owpanel/apps/pocket-id/data/
+   ```
+   If the folder was a named volume, copy from `/var/lib/docker/volumes/<volume>/_data/`.
+4. **Create the project** under **Apps → New project** with the same project name, the adapted Compose file and the values from the old `.env`. The copied data in `data/` is kept. For Pocket ID, `ENCRYPTION_KEY` must be the old key.
+5. **Add the domain** as above, with **Create missing DNS records**. If the domain still points to the old server, change A and AAAA in DNS to the panel server, or set them with **Set DNS** on the **Domains** page if the zone is at Hetzner. The certificate follows once the name servers return the new record.
+6. **Check**, then delete the proxy host in Nginx Proxy Manager. Once all services have moved, Nginx Proxy Manager can go.
+
+::: warning
+With Pocket ID, passkeys belong to the domain. Keep the same domain and the same `APP_URL`, or all users have to create new passkeys.
+:::

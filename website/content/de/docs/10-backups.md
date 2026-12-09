@@ -1,6 +1,6 @@
 ---
 title: Backups
-description: Webseiten, Panel und Mailcow mit restic auf eine Hetzner Storage Box sichern.
+description: Webseiten, Panel, Docker-Apps und Mailcow mit restic auf eine Hetzner Storage Box sichern.
 group: Sicherung
 icon: database-export
 slug: backups
@@ -60,6 +60,10 @@ Sicherung, Wiederherstellung und **Mailcow aktualisieren** laufen nie gleichzeit
 ::: warning
 Ein Stand lässt sich nur auf einem Server mit derselben Architektur ohne Weiteres zurückspielen (ARM auf ARM, x86 auf x86).
 :::
+
+## Docker-Apps
+
+Auf einem Anwendungs-Server sichert das Panel die Verzeichnisse der Docker-Apps mit Compose-Datei, Variablen und Daten, nach demselben Zeitplan und derselben Aufbewahrung. Ob ein Projekt dabei ist und ob es dafür kurz angehalten wird, stellst du beim Projekt ein; die Liste aller Backups steht unter **Apps → Backups**. Siehe [Docker-Apps](docs:apps#backups).
 
 ## Notfalldaten
 
