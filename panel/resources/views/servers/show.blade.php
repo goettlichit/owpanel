@@ -235,8 +235,17 @@
                             @if ($server->removal_state === \App\Servers\ServerRemoval::RUNNING)
                                 <div class="alert alert-info mb-0">{{ __('servers.remove.running') }}</div>
                             @else
+                                @php($removalDetached = \App\Servers\ServerRemoval::detachedTask($server) !== null)
                                 @if ($server->removal_state === \App\Servers\ServerRemoval::FAILED)
-                                    <div class="alert alert-danger">{{ __('servers.remove.failed') }} <code>{{ $server->removal_error }}</code></div>
+                                    <div class="alert alert-danger">
+                                        {{ __('servers.remove.failed') }} <code>{{ $server->removal_error }}</code>
+                                        @if (str_starts_with((string) $server->removal_error, 'subaccount_failed'))
+                                            <div class="mt-1">{{ __('servers.remove.subaccount_retry') }}</div>
+                                        @endif
+                                        @if ($removalDetached)
+                                            <div class="mt-1">{{ __('servers.remove.detached') }}</div>
+                                        @endif
+                                    </div>
                                 @endif
                                 @if ($removalRefusal !== null)
                                     <div class="alert alert-warning mb-0">{{ __('servers.remove.refused.'.$removalRefusal) }}</div>
@@ -249,7 +258,7 @@
                                             <span class="form-check-description">{{ __('servers.remove.backups_hint') }}</span>
                                         </label>
                                     @endif
-                                    @if ($server->onlineState() !== 'online')
+                                    @if ($server->onlineState() !== 'online' && ! $removalDetached)
                                         <label class="form-check">
                                             <input type="hidden" name="offline" value="0">
                                             <input type="checkbox" @class(['form-check-input', 'is-invalid' => $errors->has('offline')]) name="offline" value="1">

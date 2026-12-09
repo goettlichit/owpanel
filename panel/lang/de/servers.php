@@ -82,6 +82,8 @@ return [
         'started' => 'Der Server wird entfernt. Der Fortschritt steht unter Aufgaben.',
         'running' => 'Der Server wird gerade entfernt. Sobald alle Schritte fertig sind, verschwindet er aus der Liste.',
         'failed' => 'Das Entfernen ist fehlgeschlagen; der Server bleibt im Panel. Grund:',
+        'subaccount_retry' => 'Die Storage-Box-API von Hetzner hat nicht geantwortet, auch nach drei Versuchen. Das ist meist vorübergehend: Versuche es in ein paar Minuten noch einmal.',
+        'detached' => 'Der Server ist schon vom Panel getrennt. Ein neuer Versuch erledigt nur noch die restlichen Schritte, ohne den Server zu fragen.',
         'refused' => [
             'panel' => 'Der Panel-Server lässt sich nicht entfernen.',
             'running' => 'Der Server wird gerade entfernt.',

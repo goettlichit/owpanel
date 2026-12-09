@@ -30,8 +30,10 @@ class ServerRemovalController extends Controller
         }
         // A server that answers is always detached; the switch only counts
         // when it does not.
+        // A server an earlier try detached does not answer any more; that
+        // is expected, not a reason to ask (E-242).
         $offline = $server->onlineState() !== 'online';
-        if ($offline && ! $request->boolean('offline')) {
+        if ($offline && ! $request->boolean('offline') && ServerRemoval::detachedTask($server) === null) {
             throw ValidationException::withMessages(['offline' => __('servers.remove.offline_required')]);
         }
 
