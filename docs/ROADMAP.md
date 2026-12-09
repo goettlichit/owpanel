@@ -269,13 +269,13 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 - [x] Auslastung je Projekt (CPU, RAM) in der App-Übersicht und auf der Projektseite; Ruhe bei Neustarts für alle Server (E-232) (E-231, E-232, PR #69, abgenommen am 2026-12-08)
 - [x] Neue Images melden und per Knopf mit Backup einspielen; Benachrichtigungen; täglicher Abgleich unbekannter Projekte und Verzeichnisse (E-223); Kachel „Apps“ in der Übersicht, einzelne App-Backups löschen (E-237, E-238, PR #74, abgenommen am 2026-12-08)
 - [x] Apps → Netzwerk: Docker-Netzwerke mit Subnetz, Gateway und angeschlossenen Containern (E-239, PR #75, abgenommen am 2026-12-08)
-- [ ] (in Arbeit: Draft-PR `feature/app-delete-page`, E-240) „Projekt löschen“ als eigener Menüpunkt wie bei Webseiten
+- [x] „Projekt löschen“ als eigener Menüpunkt wie bei Webseiten (E-240, PR #76, abgenommen am 2026-12-08)
 - [x] Sicherung des App-Verzeichnisses mit restic (je App anhalten oder laufend, im Zeitplan des Servers), Wiederherstellung von data/ (E-233, PR #70, abgenommen am 2026-12-08)
 - [x] Backups entfernter Apps anzeigen und löschen; beim Entfernen wahlweise mitlöschen (E-234, PR #71, abgenommen am 2026-12-08)
 - [x] Entfernte App aus dem Backup als Projekt zurückholen; Apps → Backups (E-235, PR #72, abgenommen am 2026-12-08)
 - [x] Webseiten → Backups; Menüs mit Linie vor „anlegen“ (E-236, PR #73, abgenommen am 2026-12-08)
 - [ ] Umzug einer App wie in Meilenstein 5.1 (E-223)
-- [ ] Anleitung auf Deutsch und Englisch mit Beispiel für Pocket ID, auch für den Umstieg vom Nginx Proxy Manager
+- [ ] (in Arbeit: Draft-PR `docs/apps`) Anleitung auf Deutsch und Englisch mit Beispiel für Pocket ID, auch für den Umstieg vom Nginx Proxy Manager: Seite „Docker-Apps“ auf owpanel.org, Verweise unter „Mehrere Server“ und „Backups“
 
 **Fertig, wenn:** Pocket ID läuft als App auf einem Anwendungs-Server, ist über das Gateway mit Zertifikat und HTTP/3 erreichbar, und der Nginx Proxy Manager wird nicht mehr gebraucht.
 

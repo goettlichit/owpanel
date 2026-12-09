@@ -1,6 +1,6 @@
 ---
 title: Backups
-description: Back up websites, the panel and Mailcow with restic to a Hetzner Storage Box.
+description: Back up websites, the panel, Docker apps and Mailcow with restic to a Hetzner Storage Box.
 group: Backup
 icon: database-export
 slug: backups
@@ -60,6 +60,10 @@ Backup, restore and **Update Mailcow** never run at the same time.
 ::: warning
 A backup restores without further ado only on a server of the same architecture (Arm on Arm, x86 on x86).
 :::
+
+## Docker apps
+
+On an application server the panel backs up the directories of the Docker apps with Compose file, variables and data, with the same schedule and retention. Whether a project is included and whether it is stopped briefly for it is set at the project; all backups are listed under **Apps → Backups**. See [Docker apps](docs:apps#backups).
 
 ## Emergency data
 

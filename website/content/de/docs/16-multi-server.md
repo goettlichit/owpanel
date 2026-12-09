@@ -39,6 +39,10 @@ Ein Server mit [Mailcow](https://mailcow.email) im selben privaten Netz lässt s
 - **Mailcow-Updates:** Unter **Server → (Server) → Mailcow** prüft das Panel alle sechs Stunden nur lesend, ob es einen neueren Stand gibt, und meldet ihn. **Mailcow aktualisieren** startet Mailcows `update.sh`, zeigt die Ausgabe live und nimmt die Antworten auf seine Rückfragen entgegen. Lege vorher einen Snapshot an; der Knopf dafür steht daneben.
 - **Sicherung:** mit Mailcows eigener Sicherung auf die Storage Box, Wiederherstellen im Panel; siehe [Backups](docs:backups#ein-mailserver-mit-mailcow).
 
+## Ein Anwendungs-Server für Docker-Apps
+
+Eigene Dienste wie Pocket ID laufen als Docker-Apps auf einem **Anwendungs-Server**, eingebunden unter **Server → Server hinzufügen → Anwendungs-Server** (Debian 13 auf amd64, im selben privaten Netz). Er bekommt Docker, aber keine Webseiten und Datenbanken; Besucher erreichen die Apps über das Gateway wie Webseiten. Alles Weitere steht unter [Docker-Apps](docs:apps).
+
 ## Wenn ein Server ausfällt
 
 - **Ein Webseiten-Server ist verloren:** Neue Maschine im selben Netz aufsetzen, unter **Server → (Server) → Verbindung → Server neu einbinden** mit einem neuen Code einbinden und danach unter **Server → Backups** die Webseiten aus den Sicherungen neu aufbauen. Der Server behält Name, Webseiten und Subaccount; nur sein Host-Schlüssel ist neu.
