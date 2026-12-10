@@ -297,6 +297,7 @@ return [
         'docker_start_failed' => 'Docker ist nicht gestartet.',
         'compose_invalid' => 'Docker Compose konnte die Datei nicht lesen. Die Meldung steht im Protokoll.',
         'compose_forbidden' => 'Die Compose-Datei nutzt etwas, das eine App nicht darf. Was genau, steht im Protokoll.',
+        'container_name_taken' => 'Ein container_name ist auf diesem Server schon vergeben, an einen Container eines anderen Projekts oder außerhalb des Panels. Welcher, steht im Protokoll; wähle einen anderen Namen, etwa mit dem Projektnamen davor.',
         'invalid_env' => 'Jede Variable ist eine Zeile NAME=Wert.',
         'invalid_input' => 'Compose-Datei oder Variablen kamen nicht vollständig beim Server an.',
         'app_busy' => 'Für diese App läuft auf dem Server noch eine Aufgabe.',

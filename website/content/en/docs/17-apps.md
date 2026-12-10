@@ -17,7 +17,7 @@ Visitor ─HTTPS/HTTP3─▶ Gateway (panel server) ─TLS, private network─�
 - **Apps run on application servers only.** The panel server gets no Docker, not even in an installation with a single server. An application server holds no websites and no databases.
 - **Each app has its own directory** `/srv/owpanel/apps/<name>/` with the Compose file, the variables and the folder `data/` for all its data. The Compose project is called `owpanel-<name>`.
 - **The panel assigns the ports.** Containers publish nothing themselves; the panel gives each domain a port from 20000 to 29999, on `127.0.0.1` of the server only. From outside, the application server is reachable over SSH only.
-- **Every Compose file is checked** before it starts. Not allowed are extended privileges (`privileged`, `cap_add`, devices), the network or other namespaces of the host, `build`, named volumes, external networks, the Docker socket, own `container_name`, `ports` and bind mounts outside `./data/`. If the server refuses, the reason is in the log of the task.
+- **Every Compose file is checked** before it starts. Not allowed are extended privileges (`privileged`, `cap_add`, devices), the network or other namespaces of the host, `build`, named volumes, external networks, the Docker socket, `ports` and bind mounts outside `./data/`. Own names with `container_name` are allowed as long as no other container on the server has the same name; simplest with the project name in front, such as `mailarchiv-db`. If the server refuses, the reason is in the log of the task.
 
 ## Joining an application server
 
@@ -151,7 +151,7 @@ If a service runs with Docker behind Nginx Proxy Manager today, this is how you 
 | SSL certificate, “Force SSL”, HTTP/2 | always, plus HTTP/3 |
 | “Websockets Support” | always on |
 | `ports:` in the Compose file | dropped, the panel assigns the port |
-| `container_name:` | dropped |
+| `container_name:` | stays if the name is free on the server |
 | named volumes, `/opt/…` paths | bind mount under `./data/` |
 | `env_file: .env` | variables in the panel, with `${NAME}` in `environment:` |
 | shared network with the proxy (`external: true`) | dropped, each project has its own network |
@@ -162,12 +162,17 @@ If a service runs with Docker behind Nginx Proxy Manager today, this is how you 
    ```bash
    cd /opt/pocket-id && docker compose down
    ```
-3. **Copy the data to the application server**, as root on the application server:
+3. **Copy the data to the application server.** The command runs on the application server and fetches the data from the old one. So that the old server lets you in without a key on either server, take your own SSH key along (`-A`):
    ```bash
+   # on your computer
+   ssh-add
+   ssh -A root@new-server
+
+   # on the application server
    mkdir -p /srv/owpanel/apps/pocket-id/data
-   rsync -a root@old-server:/opt/pocket-id/data/ /srv/owpanel/apps/pocket-id/data/
+   rsync -a --numeric-ids root@old-server:/opt/pocket-id/data/ /srv/owpanel/apps/pocket-id/data/
    ```
-   If the folder was a named volume, copy from `/var/lib/docker/volumes/<volume>/_data/`.
+   `--numeric-ids` keeps the owners as numbers, the way the container knows them; the directory `data/` itself belongs to `root`. If the folder was a named volume, copy from `/var/lib/docker/volumes/<volume>/_data/`. If the application server cannot reach the old one, pack the data there with `tar -czf pocket-id.tar.gz -C /opt/pocket-id data`, copy the file through your computer with `scp` and unpack it as root with `tar -xzf pocket-id.tar.gz -C /srv/owpanel/apps/pocket-id`; `tar` keeps the owners as well.
 4. **Create the project** under **Apps → New project** with the same project name, the adapted Compose file and the values from the old `.env`. The copied data in `data/` is kept. For Pocket ID, `ENCRYPTION_KEY` must be the old key.
 5. **Add the domain** as above, with **Create missing DNS records**. If the domain still points to the old server, change A and AAAA in DNS to the panel server, or set them with **Set DNS** on the **Domains** page if the zone is at Hetzner. The certificate follows once the name servers return the new record.
 6. **Check**, then delete the proxy host in Nginx Proxy Manager. Once all services have moved, Nginx Proxy Manager can go.

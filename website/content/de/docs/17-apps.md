@@ -17,7 +17,7 @@ Besucher ─HTTPS/HTTP3─▶ Gateway (Panel-Server) ─TLS, privates Netz─▶
 - **Apps laufen nur auf Anwendungs-Servern.** Der Panel-Server bekommt kein Docker, auch nicht bei einer Installation mit nur einem Server. Auf einem Anwendungs-Server liegen keine Webseiten und Datenbanken.
 - **Jede App liegt in einem eigenen Verzeichnis** `/srv/owpanel/apps/<name>/` mit der Compose-Datei, den Variablen und dem Ordner `data/` für alle Daten. Das Compose-Projekt heißt `owpanel-<name>`.
 - **Ports vergibt das Panel.** Container veröffentlichen nichts selbst; das Panel gibt jeder Domain einen Port aus 20000 bis 29999, nur auf `127.0.0.1` des Servers. Von außen ist der Anwendungs-Server nur per SSH erreichbar.
-- **Jede Compose-Datei wird geprüft**, bevor sie startet. Nicht erlaubt sind erweiterte Rechte (`privileged`, `cap_add`, Geräte), das Netz oder andere Namensräume des Servers, `build`, benannte Volumes, externe Netze, der Docker-Socket, eigene `container_name`, `ports` und Bind-Mounts außerhalb von `./data/`. Lehnt der Server ab, steht der Grund im Protokoll der Aufgabe.
+- **Jede Compose-Datei wird geprüft**, bevor sie startet. Nicht erlaubt sind erweiterte Rechte (`privileged`, `cap_add`, Geräte), das Netz oder andere Namensräume des Servers, `build`, benannte Volumes, externe Netze, der Docker-Socket, `ports` und Bind-Mounts außerhalb von `./data/`. Eigene Namen mit `container_name` sind erlaubt, solange kein anderer Container auf dem Server denselben Namen trägt; am einfachsten mit dem Projektnamen davor, etwa `mailarchiv-db`. Lehnt der Server ab, steht der Grund im Protokoll der Aufgabe.
 
 ## Einen Anwendungs-Server einbinden
 
@@ -151,7 +151,7 @@ Läuft ein Dienst bisher mit Docker hinter dem Nginx Proxy Manager, ziehst du ih
 | SSL-Zertifikat, „Force SSL“, HTTP/2 | immer, dazu HTTP/3 |
 | „Websockets Support“ | immer an |
 | `ports:` in der Compose-Datei | entfällt, das Panel vergibt den Port |
-| `container_name:` | entfällt |
+| `container_name:` | bleibt, wenn der Name auf dem Server frei ist |
 | benannte Volumes, `/opt/…`-Pfade | Bind-Mount unter `./data/` |
 | `env_file: .env` | Variablen im Panel, mit `${NAME}` in `environment:` |
 | gemeinsames Netz mit dem Proxy (`external: true`) | entfällt, jedes Projekt hat sein eigenes Netz |
@@ -162,12 +162,17 @@ Läuft ein Dienst bisher mit Docker hinter dem Nginx Proxy Manager, ziehst du ih
    ```bash
    cd /opt/pocket-id && docker compose down
    ```
-3. **Daten auf den Anwendungs-Server kopieren**, als root auf dem Anwendungs-Server:
+3. **Daten auf den Anwendungs-Server kopieren.** Der Befehl läuft auf dem Anwendungs-Server und holt die Daten vom alten. Damit der alte Server dich hereinlässt, ohne dass ein Schlüssel auf einen der Server muss, nimmst du deinen eigenen SSH-Schlüssel mit (`-A`):
    ```bash
+   # auf deinem Rechner
+   ssh-add
+   ssh -A root@neuer-server
+
+   # auf dem Anwendungs-Server
    mkdir -p /srv/owpanel/apps/pocket-id/data
-   rsync -a root@alter-server:/opt/pocket-id/data/ /srv/owpanel/apps/pocket-id/data/
+   rsync -a --numeric-ids root@alter-server:/opt/pocket-id/data/ /srv/owpanel/apps/pocket-id/data/
    ```
-   Lag der Ordner in einem benannten Volume, kopierst du aus `/var/lib/docker/volumes/<volume>/_data/`.
+   `--numeric-ids` behält die Besitzer als Nummern, so wie der Container sie kennt; das Verzeichnis `data/` selbst gehört `root`. Lag der Ordner in einem benannten Volume, kopierst du aus `/var/lib/docker/volumes/<volume>/_data/`. Kommt der Anwendungs-Server nicht an den alten Server heran, packst du die Daten dort mit `tar -czf pocket-id.tar.gz -C /opt/pocket-id data` ein, kopierst die Datei über deinen Rechner mit `scp` und entpackst sie als root mit `tar -xzf pocket-id.tar.gz -C /srv/owpanel/apps/pocket-id`; `tar` behält die Besitzer ebenfalls.
 4. **Projekt anlegen** unter **Apps → Neues Projekt** mit demselben Projektnamen, der angepassten Compose-Datei und den Werten aus der alten `.env`. Die kopierten Daten in `data/` bleiben dabei erhalten. Bei Pocket ID muss `ENCRYPTION_KEY` der alte Schlüssel sein.
 5. **Domain hinzufügen** wie oben, mit **Fehlende DNS-Einträge anlegen**. Zeigt die Domain noch auf den alten Server, stelle A und AAAA im DNS auf den Panel-Server um, oder setze sie mit **DNS setzen** auf der Seite **Domains**, wenn die Zone bei Hetzner liegt. Das Zertifikat kommt, sobald die Nameserver den neuen Eintrag liefern.
 6. **Prüfen**, dann den Proxy Host im Nginx Proxy Manager löschen. Sind alle Dienste umgezogen, kann der Nginx Proxy Manager weg.

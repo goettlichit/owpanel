@@ -90,7 +90,7 @@ install_files() {
 }
 
 main() {
-  local name="" dir data stage previous violations escapes
+  local name="" dir data stage previous violations escapes conflicts
   owp_init "app-deploy"
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -130,6 +130,12 @@ main() {
   if [[ -n "$violations" ]]; then
     printf 'not allowed: %s\n' "$violations" >&2
     owp_die "compose_forbidden" "the Compose file uses something an app may not (docs/SICHERHEIT.md)"
+  fi
+
+  conflicts="$(owp_app_name_conflicts "${OWP_TMPDIR}/compose.resolved.json" "$name")"
+  if [[ -n "$conflicts" ]]; then
+    printf 'container name already used on this server: %s\n' "$conflicts" >&2
+    owp_die "container_name_taken" "a container_name is already used by another container on this server"
   fi
 
   install -d -o root -g root -m 0755 "$OWP_APPS_DIR"
