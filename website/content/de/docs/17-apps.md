@@ -42,7 +42,7 @@ Unter **Apps → Neues Projekt**:
 | Compose-Datei | Die Datei so, wie Docker Compose sie liest, aber ohne `ports`. Daten nur als Bind-Mount unter `./data/`, etwa `./data:/app/data`. |
 | Variablen | Eine Variable je Zeile, `NAME=Wert`. Sie kommen mit `${NAME}` in die Compose-Datei. |
 
-**Projekt anlegen und starten** prüft die Datei auf dem Server, lädt die Images und startet die Container. Das kann bei großen Images einige Minuten dauern; der Fortschritt steht in der Aufgabe.
+**Projekt anlegen und starten** prüft die Datei auf dem Server, lädt die Images und startet die Container. Mit dem Häkchen **Nur einrichten, nicht starten** legt es die Container nur an, für Projekte, die nur bei Bedarf laufen. Das kann bei großen Images einige Minuten dauern; der Fortschritt steht in der Aufgabe.
 
 ::: info
 Die Variablen speichert das Panel verschlüsselt. Auf dem Server liegen sie als Datei, die nur root lesen kann. Angezeigt werden sie nur auf Anforderung unter **Variablen**, und das steht im Audit-Log. Nimm sie deshalb mit `${NAME}` in `environment:` auf und nicht über `env_file`: Das Panel liest die Compose-Datei mit einem Benutzer ohne Rechte, der keine anderen Dateien öffnen kann.
@@ -60,7 +60,7 @@ Wird eine Domain oder das ganze Projekt entfernt, gehen Zertifikat und die DNS-E
 
 ## Im Betrieb
 
-- **Zustand:** Die Projektseite zeigt jeden Container mit Image, Zustand, Gesundheit und Auslastung. Die ganze App oder einzelne Container lassen sich starten, anhalten und neu starten. Von Hand angehaltene Container gelten nicht als Störung.
+- **Zustand:** Die Projektseite zeigt jeden Container mit Image, Zustand, Gesundheit und Auslastung. Die ganze App oder einzelne Container lassen sich starten, anhalten und neu starten. Von Hand angehaltene Container gelten nicht als Störung und zählen in „x von y“ nur mit, solange sie laufen; ist alles angehalten, steht dort „angehalten“.
 - **Übersicht:** **Apps → Alle Projekte** zeigt je Projekt, wie viele Container laufen, den DNS-Zustand und die Auslastung. Die Startseite des Panels hat dafür die Kachel **Apps**.
 - **Logs:** Unter **Logs** die Ausgabe jedes Containers.
 - **Compose-Datei und Variablen** ändern startet die App mit der neuen Fassung neu. Startet sie damit nicht, kommt die vorherige zurück.

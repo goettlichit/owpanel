@@ -42,7 +42,7 @@ Under **Apps → New project**:
 | Compose file | The file as Docker Compose reads it, but without `ports`. Data only as a bind mount under `./data/`, such as `./data:/app/data`. |
 | Variables | One variable per line, `NAME=value`. They go into the Compose file with `${NAME}`. |
 
-**Create and start project** checks the file on the server, pulls the images and starts the containers. With large images this can take a few minutes; the task shows the progress.
+**Create and start project** checks the file on the server, pulls the images and starts the containers. With the tick **Only set up, do not start** it only creates the containers, for projects needed now and then. With large images this can take a few minutes; the task shows the progress.
 
 ::: info
 The panel stores the variables encrypted. On the server they are a file only root can read. They are shown only on request under **Variables**, and that goes into the audit log. Put them into `environment:` with `${NAME}` rather than through `env_file`: the panel reads the Compose file as a user without rights, who cannot open other files.
@@ -60,7 +60,7 @@ When a domain or the whole project is removed, the certificate goes with it, and
 
 ## Day to day
 
-- **State:** The project page shows each container with image, state, health and usage. You can start, stop and restart the whole app or single containers. Containers stopped by hand do not count as a fault.
+- **State:** The project page shows each container with image, state, health and usage. You can start, stop and restart the whole app or single containers. Containers stopped by hand do not count as a fault and count in “x of y” only while they run; if everything is stopped, it says “stopped”.
 - **Overview:** **Apps → All projects** shows for each project how many containers run, the DNS state and the usage. The panel's start page has the **Apps** card for it.
 - **Logs:** The output of each container under **Logs**.
 - **Changing the Compose file or the variables** restarts the app with the new version. If it does not start with it, the previous one comes back.

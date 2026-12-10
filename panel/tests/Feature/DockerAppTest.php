@@ -403,4 +403,49 @@ class DockerAppTest extends TestCase
             ->assertSeeInOrder(['mailarchiv-db', 'postgres'])->assertDontSee('owpanel-mailarchiv-web-1');
         $this->assertSame('', DockerApp::parseServices([['service' => 'x', 'container' => 'a b']])[0]['container']);
     }
+
+    public function test_containers_stopped_on_purpose_leave_the_count_until_they_run(): void
+    {
+        $this->runner();
+        $service = fn (string $name, string $state): array => ['service' => $name, 'container' => '', 'state' => $state, 'health' => '', 'image' => 'x', 'exit_code' => 0, 'started_at' => null];
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'tools', 'stopped_services' => ['report', 'export'],
+            'services' => [$service('web', 'running'), $service('report', 'exited'), $service('export', 'running')]]);
+
+        // report is stopped on purpose and left out; export runs although stopped once, so it counts (E-246).
+        $this->assertSame([2, 2], $app->runningCount());
+        $this->assertFalse($app->stoppedOnPurpose());
+        $this->actingAs($this->admin())->get('/apps')->assertOk()->assertSee('text-success', false);
+
+        $app->forceFill(['stopped_services' => ['web', 'report', 'export'], 'services' => [$service('web', 'exited'), $service('report', 'exited'), $service('export', 'exited')]])->save();
+        $this->assertSame([0, 0], $app->runningCount());
+        $this->assertTrue($app->stoppedOnPurpose());
+        $this->actingAs($this->admin())->get('/apps')->assertOk()->assertSee(__('apps.statuses.stopped'));
+
+        // Without the list, a stopped container still counts as missing.
+        $app->forceFill(['stopped_services' => []])->save();
+        $this->assertSame([0, 3], $app->runningCount());
+    }
+
+    public function test_a_project_can_be_set_up_without_starting(): void
+    {
+        $created = [['service' => 'pocket-id', 'container' => '', 'state' => 'created', 'health' => '', 'image' => 'x', 'exit_code' => 0, 'started_at' => null]];
+        $runner = $this->runner(['app-deploy' => ['name' => 'pocket-id', 'started' => false, 'services' => $created]]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/apps/create')->assertSee(__('apps.create.no_start'));
+        $this->actingAs($admin)->post('/apps', ['name' => 'pocket-id', 'server' => $this->server->id, 'compose' => self::COMPOSE, 'no_start' => '1'])
+            ->assertSessionHasNoErrors()->assertSessionHas('status', __('apps.toast.created_stopped', ['name' => 'pocket-id']));
+
+        $this->assertSame(['--name', 'pocket-id', '--no-start'], $runner->calls[0]->arguments);
+        $app = DockerApp::sole();
+        // Stopped on purpose (E-246): no alarm, "stopped" in the list.
+        $this->assertSame(DockerApp::STATUS_STOPPED, $app->status);
+        $this->assertSame(['pocket-id'], $app->stopped_services);
+        $this->assertSame([], $app->servicesDown());
+        $this->assertTrue($app->stoppedOnPurpose());
+
+        // Without the tick it starts as before.
+        $this->actingAs($admin)->post('/apps', ['name' => 'other', 'server' => $this->server->id, 'compose' => self::COMPOSE, 'no_start' => '0']);
+        $this->assertSame(['--name', 'other'], $runner->calls[1]->arguments);
+    }
 }

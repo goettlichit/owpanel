@@ -58,6 +58,13 @@
                             @error('env')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             <div class="form-hint">{{ __('apps.create.env_hint') }}</div>
                         </div>
+                        {{-- Projects needed only now and then (E-246). --}}
+                        <label class="form-check mt-3 mb-0">
+                            <input type="hidden" name="no_start" value="0">
+                            <input type="checkbox" class="form-check-input" name="no_start" value="1" @checked(old('no_start'))>
+                            <span class="form-check-label">{{ __('apps.create.no_start') }}</span>
+                            <span class="form-check-description">{{ __('apps.create.no_start_hint') }}</span>
+                        </label>
                     @endif
                     @if ($servers->isNotEmpty())
                         <x-slot:footer>

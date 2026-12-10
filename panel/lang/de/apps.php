@@ -100,6 +100,8 @@ return [
         'name_hint' => 'Kleinbuchstaben, Ziffern und Bindestriche, 2 bis 32 Zeichen, z. B. pocket-id. Er bleibt; Verzeichnis und Compose-Projekt heißen danach.',
         'compose_hint' => 'Die Datei so, wie sie Docker Compose liest. Ports vergibt das Panel über die Domains, deshalb hier keine „ports“. Daten nur als Bind-Mount unter ./data/, z. B. „./data/app:/app/data“. Variablen mit ${NAME} einsetzen.',
         'env_hint' => 'Eine Variable je Zeile, NAME=Wert. Das Panel speichert sie verschlüsselt und zeigt sie nur auf Anforderung.',
+        'no_start' => 'Nur einrichten, nicht starten',
+        'no_start_hint' => 'Prüft die Datei, lädt die Images und legt die Container an, startet sie aber nicht. Für Projekte, die nur bei Bedarf laufen: Sie gelten als absichtlich angehalten, bis du sie startest.',
     ],
 
     'about' => [
@@ -262,6 +264,7 @@ return [
 
     'toast' => [
         'created' => 'Die App :name wird eingerichtet.',
+        'created_stopped' => 'Die App :name wird eingerichtet, aber nicht gestartet.',
         'deploying' => 'Die App wird neu eingerichtet.',
         'deploy' => 'Die App wird neu eingerichtet.',
         'start' => 'Die App wird gestartet.',
