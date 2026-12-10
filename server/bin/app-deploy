@@ -1,20 +1,15 @@
 #!/usr/bin/env bash
 # Installs or changes a Docker app on an application server and starts it
-# (E-222, E-225). Repeatable: the same input gives the same app.
+# (E-222, E-225); --no-start only creates the containers (E-246).
 #
 #   app-deploy --name <name> [--no-start]   reads {"compose":"…","env":"…","ports":[…]} on stdin
 #
-# --no-start (E-246) pulls the images and creates the containers without
-# starting them, for projects only needed now and then.
-#
-# ports (E-227): [{"service":"web","port":80,"host_port":20001}], the
-# domains of the app; published on 127.0.0.1 only, through compose.owpanel.json.
-#
-# Compose file and variables (owpanel.env) come from the panel on stdin only.
-# Docker Compose reads them first as nobody with a clean environment, so
-# paths in them cannot read files of root; its result is checked
-# (owp_app_violations) and is the only file the app runs from. If the app
-# does not start with the new files, the previous ones come back.
+# ports (E-227): [{"service":"web","port":80,"host_port":20001}], published
+# on 127.0.0.1 only, through compose.owpanel.json. Compose file and
+# variables come on stdin only; Docker Compose reads them first as nobody
+# with a clean environment, and its checked result (owp_app_violations) is
+# the only file the app runs from. If the app does not start with the new
+# files, the previous ones come back. Repeatable.
 set -euo pipefail
 
 # shellcheck source=server/lib/common.sh
