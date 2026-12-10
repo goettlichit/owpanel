@@ -25,7 +25,9 @@ class AuditLogTest extends TestCase
             ->get('/audit-log')
             ->assertOk()
             ->assertSee('bg-green-lt">Angemeldet</span>', false)
-            ->assertDontSee('auth.login')
+            // The key only as the value of the action list, never as text.
+            ->assertDontSee('>auth.login<', false)
+            ->assertSee('<option value="auth.login"', false)
             ->assertSee($admin->name);
     }
 
