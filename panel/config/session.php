@@ -112,9 +112,13 @@ return [
     | rid of old sessions from storage. Here are the chances that it will
     | happen on a given request. By default, the odds are 2 out of 100.
     |
+    | OWPanel sweeps them once a night in the scheduler instead (E-247):
+    | sweeping during a request could deadlock with a parallel request that
+    | writes its session, and that request then ended with an error 500.
+    |
     */
 
-    'lottery' => [2, 100],
+    'lottery' => [0, 100],
 
     /*
     |--------------------------------------------------------------------------

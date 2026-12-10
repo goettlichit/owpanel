@@ -95,6 +95,12 @@ Schedule::command('owpanel:site-stats')
 Schedule::command('model:prune', ['--model' => [ServerMetric::class, AuditLog::class, ServerTask::class, ServerSnapshot::class, SiteVisit::class]])
     ->dailyAt('03:17');
 
+// Expired sessions, once a night instead of during requests (E-247); a
+// deadlock with a request writing its session is tried again.
+Schedule::call(fn () => retry(3, fn () => app('session')->getHandler()->gc((int) config('session.lifetime') * 60), 2000))
+    ->name('owpanel:prune-sessions')
+    ->dailyAt('03:27');
+
 // Export and import files older than one day (E-082).
 Schedule::call(fn () => Transfers::prune())
     ->name('owpanel:prune-transfers')
