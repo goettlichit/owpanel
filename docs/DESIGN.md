@@ -66,6 +66,8 @@ Rot bleibt selten, damit es auffällt. Eine Kachel wird nur rot, wenn jemand etw
 
 Diese Regeln gelten für alle Seiten (E-060). Sie folgen dem Stil des Kundenbereichs von goettlich.it.
 
+Die Grautöne sind warm, mit einem Hauch Sand (E-251): Seitenfläche, Linien und gedämpfter Text im hellen Modus, ein warmes Anthrazit im dunklen. Karten bleiben weiß; Blau bleibt die Hauptfarbe, Grün, Orange und Rot behalten ihre Bedeutung. Die Werte stehen als `--tblr-gray-*` in `panel/resources/css/app.css`.
+
 **Karten nach Zweck**
 
 Jede Karte hat oben eine farbige Linie, nur das linke Menü nicht (E-077). Den Kopf färben nur Karten, bei denen man aufpassen muss: sicherheitsrelevante Änderungen orange, nicht umkehrbare Aktionen rot. So fällt auf, was wichtig ist.

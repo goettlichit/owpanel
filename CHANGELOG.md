@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Changed
+- Warm grays with a touch of sand instead of neutral ones, for the page, lines and muted text and for the dark mode; cards stay white and status colors keep their meaning.
+
 ### Fixed
 - After a task on the panel's own server, such as adding a domain, Safari no longer shows "the server unexpectedly dropped the connection": the page reloads only once the panel answers on a fresh HTTP/3 connection.
 
