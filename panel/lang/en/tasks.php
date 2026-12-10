@@ -297,6 +297,7 @@ return [
         'docker_start_failed' => 'Docker did not start.',
         'compose_invalid' => 'Docker Compose could not read the file. The message is in the log.',
         'compose_forbidden' => 'The Compose file uses something an app may not. The log says what.',
+        'container_name_taken' => 'A container_name is already taken on this server, by a container of another project or outside the panel. The log says which; choose another name, for example with the project name in front.',
         'invalid_env' => 'Every variable is one line NAME=value.',
         'invalid_input' => 'Compose file or variables did not reach the server completely.',
         'app_busy' => 'Another task of this app is still running on the server.',

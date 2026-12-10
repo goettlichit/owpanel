@@ -37,10 +37,39 @@ setup() {
     "a: ipc container:other" "a: userns_mode host" "a: security_opt" "a: sysctls" "a: port 0.0.0.0:8080->80" \
     "a: bind mount /var/run/docker.sock" "a: bind mount /srv/owpanel/apps/bad/compose.yaml" \
     "a: bind mount /srv/owpanel/apps/bad/data-other" "a: volume volume" \
-    "b: build" "b: no image" "b: container_name" "b: volumes_from" \
+    "b: build" "b: no image" "b: volumes_from" \
     "volume db" "network outside: external" "network lan: driver macvlan" "ssh: file /root/.ssh/id_ed25519"; do
     [[ "$output" == *"$expected"* ]] || { echo "missing: $expected"; echo "$output"; return 1; }
   done
+}
+
+@test "fixed container names are allowed once each and with plain characters (E-244)" {
+  printf '{"services":{"a":{"image":"x","container_name":"mailarchive-app"},"b":{"image":"x","container_name":"postgres"}}}' >"${BATS_TEST_TMPDIR}/ok.json"
+  run owp_app_violations "${BATS_TEST_TMPDIR}/ok.json" /srv/owpanel/apps/m/data /srv/owpanel/apps/m
+  [ "$output" = "" ]
+  printf '{"services":{"a":{"image":"x","container_name":"db"},"b":{"image":"x","container_name":"db"},"c":{"image":"x","container_name":"a b/../x"}}}' >"${BATS_TEST_TMPDIR}/bad.json"
+  run owp_app_violations "${BATS_TEST_TMPDIR}/bad.json" /srv/owpanel/apps/m/data /srv/owpanel/apps/m
+  [[ "$output" == *"container_name db twice"* ]]
+  [[ "$output" == *"c: container_name a b/../x"* ]]
+}
+
+@test "a container name used by another project or outside Compose is a conflict" {
+  local bin="${BATS_TEST_TMPDIR}/bin"
+  mkdir -p "$bin"
+  cat >"${bin}/docker" <<'STUB'
+#!/bin/bash
+case "$*" in
+  *"name=^/postgres\$"*) echo "abc owpanel-other" ;;
+  *"name=^/mine\$"*) echo "def owpanel-m" ;;
+  *"name=^/loose\$"*) echo "ghi " ;;
+  *"name=^/a\\.b\$"*) echo "jkl owpanel-other" ;;
+esac
+STUB
+  chmod +x "${bin}/docker"
+  printf '{"services":{"a":{"container_name":"postgres"},"b":{"container_name":"mine"},"c":{"container_name":"loose"},"d":{"container_name":"free"},"e":{"container_name":"a.b"}}}' >"${BATS_TEST_TMPDIR}/r.json"
+  OWP_DOCKER="${bin}/docker" run owp_app_name_conflicts "${BATS_TEST_TMPDIR}/r.json" m
+  [ "$status" -eq 0 ]
+  [ "$output" = "$(printf 'postgres\nloose\na.b')" ]
 }
 
 @test "a bind mount whose real path leaves the data directory is found" {

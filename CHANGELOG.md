@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Changed
+- Docker apps may give their containers fixed names with `container_name`, as long as no other container on the server has the name.
+- Guide "Docker apps": moving data with `rsync --numeric-ids` and your own SSH key (`ssh -A`), or with `tar`.
+
 ## [0.10.1] - 2026-12-09
 
 Update from 0.10.0 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.

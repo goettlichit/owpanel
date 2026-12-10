@@ -124,7 +124,8 @@ owp_app_violations() {
       (if (.pull_policy // "") == "build" then "\($s): pull_policy build" else empty end),
       (if .provider != null then "\($s): provider" else empty end),
       (if (.image // "") == "" then "\($s): no image" else empty end),
-      (if (.container_name // "") != "" then "\($s): container_name" else empty end),
+      (if (.container_name // "") != "" and ((.container_name | tostring | test("^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$")) | not)
+        then "\($s): container_name \(.container_name)" else empty end),
       (if (.volumes_from // []) | length > 0 then "\($s): volumes_from" else empty end),
       (if (.external_links // []) | length > 0 then "\($s): external_links" else empty end),
       (if ((.post_start // []) + (.pre_stop // [])) | map(.privileged == true) | any then "\($s): privileged hook" else empty end),
@@ -139,6 +140,7 @@ owp_app_violations() {
         elif .type == "tmpfs" then empty
         else "\($s): \(.type) volume" end)
     ),
+    ([.services // {} | .[] | .container_name // empty] | group_by(.)[] | select(length > 1) | "container_name \(.[0]) twice"),
     (.volumes // {} | keys[] | "volume \(.)"),
     (.networks // {} | to_entries[] |
       (if .value.external == true then "network \(.key): external" else empty end),
@@ -147,6 +149,23 @@ owp_app_violations() {
       (if .value.external == true then "\(.key): external" else empty end),
       (if (.value.file // null) != null and ((.value.file | under($dir)) | not) then "\(.key): file \(.value.file)" else empty end))
   ' "$1"
+}
+
+# Fixed container names (container_name, E-244) a container of another
+# Compose project or outside Compose already uses on this server; names are
+# unique on the whole server. One per line.
+# Usage: owp_app_name_conflicts <resolved json> <app name>
+owp_app_name_conflicts() {
+  local container filter owner
+  while IFS= read -r container; do
+    [[ "$container" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$ ]] || continue
+    # The filter is a regular expression: the whole name, dots literal.
+    filter="name=^/${container//./\\.}$"
+    owner="$("$OWP_DOCKER" ps --all --filter "$filter" --format '{{.ID}} {{.Label "com.docker.compose.project"}}' 2>/dev/null | head -n 1)"
+    if [[ -n "$owner" && "${owner#* }" != "owpanel-$2" ]]; then
+      printf '%s\n' "$container"
+    fi
+  done < <("$OWP_JQ" -r '.services // {} | .[] | .container_name // empty' "$1")
 }
 
 # Bind mounts whose real path leaves <data>, e.g. through a symbolic link
