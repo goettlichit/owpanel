@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-10
+
+Update from 0.10.3 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
+
 ### Changed
 - Security: `laravel/framework` updated to 13.46.0, `guzzlehttp/guzzle` to 8.6.5 (with `guzzlehttp/psr7` 3.6.1) and `phpseclib/phpseclib` to 3.0.59; `composer audit` reported advisories for the versions before (published 2026-11-20 to 2026-12-09).
 - While a Docker app does not run, its domains show the neutral page "temporarily unavailable" with status 503 instead of the bare error of NGINX; it disappears by itself once the app answers. The update writes the backends of existing app domains again for this.
