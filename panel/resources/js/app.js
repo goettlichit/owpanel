@@ -336,3 +336,21 @@ if (window.Livewire) {
 } else {
     document.addEventListener('livewire:init', quietGatewayErrors, { once: true });
 }
+
+// After a task on the panel's own server nginx may have been reloaded, which
+// ends HTTP/3 connections. Safari then shows an error page for the next
+// navigation instead of opening a new connection. So the task watcher asks
+// the browser to load the page only once a request reaches the panel; a
+// failed request makes the browser drop the dead connection (E-250).
+window.addEventListener('ow-reload', async (event) => {
+    const url = event.detail?.url ?? window.location.href;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+        try {
+            await fetch(url, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin', redirect: 'manual' });
+            break;
+        } catch {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+    }
+    window.location.assign(url);
+});
