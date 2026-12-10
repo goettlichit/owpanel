@@ -419,7 +419,7 @@ class DockerApp extends Model
     /**
      * The services as a script reports them, checked; null if unusable.
      *
-     * @return list<array{service: string, state: string, health: string, image: string, exit_code: int, started_at: string|null}>|null
+     * @return list<array{service: string, container: string, state: string, health: string, image: string, exit_code: int, started_at: string|null}>|null
      */
     public static function parseServices(mixed $value): ?array
     {
@@ -438,6 +438,8 @@ class DockerApp extends Model
             }
             $services[] = [
                 'service' => $name,
+                // The name of the container, own with container_name (E-245).
+                'container' => preg_match(self::SERVICE_PATTERN, $text('container', 64)) ? $text('container', 64) : '',
                 'state' => $text('state', 32),
                 'health' => $text('health', 32),
                 'image' => $text('image', 255),
@@ -499,5 +501,35 @@ class DockerApp extends Model
         }
 
         return null;
+    }
+
+    /**
+     * How a container is named on the page (E-245): its own name from
+     * container_name, otherwise the service. The name Docker Compose gives
+     * by itself (owpanel-<app>-<service>-<n>) says nothing more.
+     *
+     * @param  array{service: string, container?: string}  $service
+     */
+    public function serviceLabel(array $service): string
+    {
+        $container = (string) ($service['container'] ?? '');
+        $generated = '/^'.preg_quote('owpanel-'.$this->name.'-'.$service['service'], '/').'-\d+$/';
+
+        return $container === '' || preg_match($generated, $container) ? $service['service'] : $container;
+    }
+
+    /**
+     * The label of a service by its name, for lists that only know the
+     * service, such as the logs.
+     */
+    public function serviceLabelOf(string $service): string
+    {
+        foreach (is_array($this->services) ? $this->services : [] as $entry) {
+            if (($entry['service'] ?? null) === $service) {
+                return $this->serviceLabel($entry);
+            }
+        }
+
+        return $service;
     }
 }

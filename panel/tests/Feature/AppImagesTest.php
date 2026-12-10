@@ -112,6 +112,30 @@ class AppImagesTest extends TestCase
         $this->assertContains('app-status', $runner->scripts());
     }
 
+    public function test_the_state_of_the_apps_is_read_every_few_minutes_and_soon_while_starting(): void
+    {
+        $this->runner();
+        $this->project->forceFill(['checked_at' => now()])->save();
+        $this->assertFalse(MaintenanceCheck::appStatusDue($this->server));
+
+        // Still starting: again after half a minute (E-245).
+        $starting = self::SERVICES;
+        $starting[0]['health'] = 'starting';
+        $this->project->forceFill(['services' => $starting, 'checked_at' => now()->subSeconds(40)])->save();
+        $this->assertTrue(MaintenanceCheck::appStatusDue($this->server));
+
+        $this->project->forceFill(['services' => self::SERVICES, 'checked_at' => now()->subMinutes(2)])->save();
+        $this->assertFalse(MaintenanceCheck::appStatusDue($this->server));
+        $this->project->forceFill(['checked_at' => now()->subMinutes(6)])->save();
+        $this->assertTrue(MaintenanceCheck::appStatusDue($this->server));
+
+        $runner = $this->runner();
+        app(MaintenanceCheck::class)->readAppStatus($this->server);
+        $this->assertSame(['app-status'], $runner->scripts());
+        $this->assertTrue($this->project->fresh()->checked_at->greaterThan(now()->subMinute()));
+        $this->assertFalse(MaintenanceCheck::appStatusDue($this->server));
+    }
+
     public function test_an_application_server_without_apps_is_still_compared(): void
     {
         $this->project->delete();

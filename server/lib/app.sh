@@ -81,6 +81,7 @@ owp_app_services_json() {
   "$OWP_DOCKER" inspect "${ids[@]}" 2>/dev/null \
     | "$OWP_JQ" -c '[.[] | {
         service: (.Config.Labels["com.docker.compose.service"] // "" | tostring),
+        container: (.Name // "" | tostring | ltrimstr("/")),
         state: (.State.Status // "" | tostring),
         health: (.State.Health.Status // "" | tostring),
         image: (.Config.Image // "" | tostring),
