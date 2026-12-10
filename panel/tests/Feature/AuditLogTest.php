@@ -25,7 +25,9 @@ class AuditLogTest extends TestCase
             ->get('/audit-log')
             ->assertOk()
             ->assertSee('bg-green-lt">Angemeldet</span>', false)
-            ->assertDontSee('auth.login')
+            // The key only as the value of the action list, never as text.
+            ->assertDontSee('>auth.login<', false)
+            ->assertSee('<option value="auth.login"', false)
             ->assertSee($admin->name);
     }
 
@@ -92,5 +94,43 @@ class AuditLogTest extends TestCase
 
         $customer = User::factory()->create(['customer_id' => Customer::factory()->create()->id]);
         $this->actingAs($customer)->get(route('audit-log.show', $entry))->assertForbidden();
+    }
+
+    public function test_the_log_can_be_searched_by_text_action_and_day(): void
+    {
+        $admin = User::factory()->admin()->withTwoFactor()->create();
+        $dns = Audit::record('site.dns_record_deleted', null, ['host' => 'search.example.de', 'type' => 'A', 'value' => '203.0.113.10'], $admin);
+        $other = Audit::record('site.dns_record_set', null, ['host' => 'other.example.de', 'type' => 'A', 'old' => '', 'new' => '203.0.113.11', 'ttl' => 300], $admin);
+        $login = Audit::record('auth.login', user: $admin);
+        DB::table('audit_logs')->where('id', $login->id)->update(['created_at' => '2026-01-15 10:00:00']);
+        $show = fn (AuditLog $entry) => route('audit-log.show', $entry);
+
+        // Folded away without a search, open with one.
+        $this->actingAs($admin)->get('/audit-log')->assertOk()
+            ->assertSee('class="collapse" id="audit-search"', false);
+        // A text in the details.
+        $this->actingAs($admin)->get('/audit-log?q=search.example')->assertOk()
+            ->assertSee('class="collapse show" id="audit-search"', false)
+            ->assertSee($show($dns))->assertDontSee($show($other))->assertDontSee($show($login))
+            ->assertSee('1 Treffer');
+        // The user's first or last name (users has no column "name").
+        $searchable = User::factory()->admin()->create(['first_name' => 'Wilhelmina', 'last_name' => 'Searchable']);
+        $byOther = Audit::record('auth.login', user: $searchable);
+        $this->actingAs($admin)->get('/audit-log?q=Searchabl')->assertOk()
+            ->assertSee($show($byOther))->assertDontSee($show($dns));
+        $this->actingAs($admin)->get('/audit-log?q=Wilhelm')->assertOk()->assertSee($show($byOther));
+        // A part of the label, case does not matter.
+        $this->actingAs($admin)->get('/audit-log?q=dns-eintrag')->assertOk()
+            ->assertSee($show($dns))->assertSee($show($other))->assertDontSee($show($login));
+        // The action list.
+        $this->actingAs($admin)->get('/audit-log?action=site.dns_record_set')->assertOk()
+            ->assertSee($show($other))->assertDontSee($show($dns))
+            ->assertSee('value="site.dns_record_deleted"', false);
+        // A day in the display time zone.
+        $this->actingAs($admin)->get('/audit-log?day=2026-01-15')->assertOk()
+            ->assertSee($show($login))->assertDontSee($show($dns));
+        // Nothing found, and wrong input.
+        $this->actingAs($admin)->get('/audit-log?q=nothing-like-this')->assertOk()->assertSee('Keine Einträge zu dieser Suche.');
+        $this->actingAs($admin)->get('/audit-log?day=15.01.2026')->assertSessionHasErrors('day');
     }
 }

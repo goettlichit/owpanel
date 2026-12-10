@@ -15,7 +15,7 @@ In OWPanel security comes before convenience. These rules apply from the first i
 - After 60 minutes without activity the session ends.
 - Sign-in attempts and all forms that change something are limited per minute. If the panel locks a sign-in after too many failed attempts, a [notification](docs:notifications) follows.
 - If an administrator signs in from a new device, a notification with browser and address follows as well.
-- The audit log records sign-ins and all important actions. The eye at the end of a row shows all details of an entry, such as old and new value, browser and the affected object.
+- The audit log records sign-ins and all important actions. The eye at the end of a row shows all details of an entry, such as old and new value, browser and the affected object. “Search” in the head of the list unfolds the search: there you look for a term, such as a domain, an IP address or part of the action like “DNS”, and narrow it down by action and day.
 
 ## In the browser
 

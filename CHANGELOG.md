@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- Search in the audit log: a term found in the action, the details, the object ID, the IP address or the user, plus a list of actions and a day.
+
 ## [0.10.5] - 2026-12-10
 
 Update from 0.10.4 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
