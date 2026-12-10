@@ -59,7 +59,8 @@ class AuditLogController extends Controller
                     ->orWhere('context', 'like', $like)
                     ->orWhere('ip_address', 'like', $like)
                     ->orWhere('subject_id', $q)
-                    ->orWhereHas('user', fn (Builder $user) => $user->where('name', 'like', $like)->orWhere('email', 'like', $like));
+                    ->orWhereHas('user', fn (Builder $user) => $user->where('first_name', 'like', $like)
+                        ->orWhere('last_name', 'like', $like)->orWhere('email', 'like', $like));
                 if ($matching !== []) {
                     $where->orWhereIn('action', $matching);
                 }

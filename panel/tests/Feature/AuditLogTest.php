@@ -113,6 +113,12 @@ class AuditLogTest extends TestCase
             ->assertSee('class="collapse show" id="audit-search"', false)
             ->assertSee($show($dns))->assertDontSee($show($other))->assertDontSee($show($login))
             ->assertSee('1 Treffer');
+        // The user's first or last name (users has no column "name").
+        $searchable = User::factory()->admin()->create(['first_name' => 'Wilhelmina', 'last_name' => 'Searchable']);
+        $byOther = Audit::record('auth.login', user: $searchable);
+        $this->actingAs($admin)->get('/audit-log?q=Searchabl')->assertOk()
+            ->assertSee($show($byOther))->assertDontSee($show($dns));
+        $this->actingAs($admin)->get('/audit-log?q=Wilhelm')->assertOk()->assertSee($show($byOther));
         // A part of the label, case does not matter.
         $this->actingAs($admin)->get('/audit-log?q=dns-eintrag')->assertOk()
             ->assertSee($show($dns))->assertSee($show($other))->assertDontSee($show($login));
