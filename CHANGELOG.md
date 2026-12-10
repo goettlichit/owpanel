@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Fixed
+- Expired sessions are removed once a night instead of during requests, where the cleanup could deadlock with a parallel request and end it with an error 500.
+
 ## [0.10.3] - 2026-12-10
 
 Update from 0.10.2 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
