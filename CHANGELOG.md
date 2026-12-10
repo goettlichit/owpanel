@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-10
+
+Update from 0.10.2 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
+
 ### Changed
 - Containers stopped in the panel on purpose leave "x of y" in the app list and on the start page while they do not run; a project stopped entirely shows "stopped" in grey.
 - "New project" can only set a project up without starting it, for projects needed now and then.
