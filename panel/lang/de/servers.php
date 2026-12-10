@@ -187,6 +187,8 @@ return [
         'docker' => 'Docker',
         'docker_version' => 'Version :version',
         'docker_running' => ':count Container',
+        'docker_stopped' => 'alle Container angehalten',
+        'docker_none' => 'keine Container',
         'release_key' => 'Release-Schlüssel',
         'release_key_none' => 'Kein Schlüssel hinterlegt',
         'release_key_ok' => 'Stimmt mit dem Schlüssel des Panels überein.',

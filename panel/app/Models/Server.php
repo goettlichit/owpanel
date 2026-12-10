@@ -680,4 +680,30 @@ class Server extends Model
     {
         return $this->booted_at !== null && $this->booted_at->greaterThan(now()->subMinutes(self::BOOT_GRACE_MINUTES));
     }
+
+    /**
+     * Running and counted containers on an application server: containers
+     * of apps stopped on purpose leave the count while they do not run, as
+     * in the app list (E-246, E-248). Null without Docker.
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    public function dockerCount(): ?array
+    {
+        if (! is_array($this->docker)) {
+            return null;
+        }
+        $stopped = 0;
+        foreach (DockerApp::where('server_id', $this->getKey())->get(['services', 'stopped_services']) as $app) {
+            $purpose = is_array($app->stopped_services) ? $app->stopped_services : [];
+            foreach (is_array($app->services) ? $app->services : [] as $service) {
+                if (in_array($service['service'] ?? null, $purpose, true) && ($service['state'] ?? '') !== 'running') {
+                    $stopped++;
+                }
+            }
+        }
+        $running = (int) ($this->docker['running'] ?? 0);
+
+        return [$running, max($running, (int) ($this->docker['containers'] ?? 0) - $stopped)];
+    }
 }

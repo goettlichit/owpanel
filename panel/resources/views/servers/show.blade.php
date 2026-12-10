@@ -73,7 +73,12 @@
                             @if (is_array($server->docker))
                                 {{-- Only "x of y" coloured: green, orange or red (E-229). --}}
                                 {{ __('servers.system.docker_version', ['version' => $server->docker['version']]) }},
-                                {!! __('servers.system.docker_running', ['count' => \App\Models\DockerApp::runningText($server->docker['running'], $server->docker['containers'])]) !!}
+                                @php([$dockerRunning, $dockerTotal] = $server->dockerCount())
+                                @if ($dockerTotal > 0)
+                                    {!! __('servers.system.docker_running', ['count' => \App\Models\DockerApp::runningText($dockerRunning, $dockerTotal)]) !!}
+                                @else
+                                    <span class="text-secondary">{{ __((int) ($server->docker['containers'] ?? 0) > 0 ? 'servers.system.docker_stopped' : 'servers.system.docker_none') }}</span>
+                                @endif
                             @else
                                 –
                             @endif
