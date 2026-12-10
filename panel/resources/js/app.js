@@ -354,3 +354,9 @@ window.addEventListener('ow-reload', async (event) => {
     }
     window.location.assign(url);
 });
+
+// The folded search of the audit log puts the cursor into its field when it
+// opens (E-252).
+document.getElementById('audit-search')?.addEventListener('shown.bs.collapse', () => {
+    document.getElementById('audit-q')?.focus();
+});

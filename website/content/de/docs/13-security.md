@@ -15,7 +15,7 @@ Sicherheit hat in OWPanel Vorrang vor Komfort. Diese Regeln gelten von der erste
 - Nach 60 Minuten ohne Aktivität endet die Sitzung.
 - Anmeldeversuche und alle Formulare, die etwas ändern, sind in ihrer Zahl pro Minute begrenzt. Sperrt das Panel eine Anmeldung nach zu vielen Fehlversuchen, kommt eine [Benachrichtigung](docs:notifications).
 - Meldet sich ein Administrator von einem neuen Gerät an, kommt ebenfalls eine Benachrichtigung mit Browser und Adresse.
-- Das Audit-Log hält Anmeldungen und alle wichtigen Aktionen fest. Das Auge am Ende einer Zeile zeigt alle Angaben eines Eintrags, etwa alten und neuen Wert, Browser und das betroffene Objekt. Oben auf der Seite suchst du nach einem Begriff, etwa einer Domain, einer IP-Adresse oder einem Teil der Aktion wie „DNS“, und grenzt nach Aktion und Tag ein.
+- Das Audit-Log hält Anmeldungen und alle wichtigen Aktionen fest. Das Auge am Ende einer Zeile zeigt alle Angaben eines Eintrags, etwa alten und neuen Wert, Browser und das betroffene Objekt. Mit „Suchen“ im Kopf der Liste klappst du die Suche auf: Dort suchst du nach einem Begriff, etwa einer Domain, einer IP-Adresse oder einem Teil der Aktion wie „DNS“, und grenzt nach Aktion und Tag ein.
 
 ## Im Browser
 

@@ -105,8 +105,12 @@ class AuditLogTest extends TestCase
         DB::table('audit_logs')->where('id', $login->id)->update(['created_at' => '2026-01-15 10:00:00']);
         $show = fn (AuditLog $entry) => route('audit-log.show', $entry);
 
+        // Folded away without a search, open with one.
+        $this->actingAs($admin)->get('/audit-log')->assertOk()
+            ->assertSee('class="collapse" id="audit-search"', false);
         // A text in the details.
         $this->actingAs($admin)->get('/audit-log?q=search.example')->assertOk()
+            ->assertSee('class="collapse show" id="audit-search"', false)
             ->assertSee($show($dns))->assertDontSee($show($other))->assertDontSee($show($login))
             ->assertSee('1 Treffer');
         // A part of the label, case does not matter.

@@ -17,7 +17,8 @@ return [
         'no_details' => 'Zu diesem Eintrag gibt es keine weiteren Angaben.',
     ],
     'search' => [
-        'title' => 'Suchen',
+        'entries' => 'Einträge',
+        'toggle' => 'Suchen',
         'text' => 'Suchbegriff',
         'placeholder' => 'z. B. test.example.de, DNS, 192.0.2.10',
         'action' => 'Aktion',

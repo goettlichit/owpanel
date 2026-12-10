@@ -17,7 +17,8 @@ return [
         'no_details' => 'There are no further details for this entry.',
     ],
     'search' => [
-        'title' => 'Search',
+        'entries' => 'Entries',
+        'toggle' => 'Search',
         'text' => 'Search term',
         'placeholder' => 'e.g. test.example.com, DNS, 192.0.2.10',
         'action' => 'Action',
