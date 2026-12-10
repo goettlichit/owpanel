@@ -52,7 +52,7 @@ If the directory of a project is already on the server, for example after a manu
 
 ## Domains
 
-Under **Apps → (project) → Domains**, the app gets one or more domains. For each domain you choose the **Container (service)** and the **Port in the container** the app listens on, plus upload size (default 100 MB) and timeout (default 300 seconds). WebSockets always pass through.
+Under **Apps → (project) → Domains**, the app gets one or more domains. For each domain you choose the **Container (service)** and the **Port in the container** the app listens on, plus upload size (default 100 MB) and timeout (default 300 seconds). WebSockets always pass through. While the app does not run, the domain shows a neutral page “temporarily unavailable”; once the app answers again, it is gone by itself.
 
 The panel sets the domain up in four steps: publish the port on `127.0.0.1`, backend on the application server, gateway over HTTP, then the certificate. If the A and AAAA records are missing, it creates them through the Hetzner API on request, see [DNS](docs:dns). It waits up to 30 minutes until the name servers point to the gateway and only then asks Let's Encrypt for the certificate. The page shows the step and refreshes itself.
 

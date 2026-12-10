@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Apps\AppDomains;
 use App\Enums\SiteStatus;
+use App\Models\AppDomain;
 use App\Models\Server;
 use App\Models\Setting;
 use App\Models\Site;
@@ -61,6 +63,19 @@ class RefreshSites extends Command
                 $count++;
             });
         $this->line("{$count} websites queued");
+
+        // The backends of the app domains, with what a new release changed
+        // in their template (E-249); their gateway stays as it is.
+        $apps = 0;
+        if (! $this->option('other-servers')) {
+            AppDomain::query()->where('status', AppDomain::STATUS_ACTIVE)->with('app.server')->get()
+                ->reject(fn (AppDomain $domain) => $domain->app === null || $domain->app->busy())
+                ->each(function (AppDomain $domain) use (&$apps) {
+                    app(AppDomains::class)->backend($domain, null);
+                    $apps++;
+                });
+        }
+        $this->line("{$apps} app domains queued");
 
         return self::SUCCESS;
     }

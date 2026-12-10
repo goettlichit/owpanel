@@ -7,6 +7,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ## [Unreleased]
 
 ### Changed
+- While a Docker app does not run, its domains show the neutral page "temporarily unavailable" with status 503 instead of the bare error of NGINX; it disappears by itself once the app answers. The update writes the backends of existing app domains again for this.
 - The server page of an application server also leaves containers stopped on purpose out of "x of y containers".
 
 ### Fixed
