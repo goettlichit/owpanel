@@ -9,7 +9,23 @@
 :root {
     --tblr-font-sans-serif: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
     /* Cards lift slightly off the page (docs/DESIGN.md, "Stil"). */
-    --tblr-shadow-card: 0 1px 2px rgba(29, 39, 59, .06), 0 4px 12px rgba(29, 39, 59, .07);
+    --tblr-shadow-card: 0 1px 2px rgba(41, 37, 33, .06), 0 4px 12px rgba(41, 37, 33, .07);
+    /*
+     * Warm grays with a touch of sand instead of Tabler's neutral ones
+     * (E-251): the page, lines and muted text in light mode, the surfaces
+     * in dark mode. Cards stay white; status colors keep their meaning.
+     */
+    --tblr-gray-50: oklch(96.8% 0.008 80deg);
+    --tblr-gray-100: oklch(95% 0.009 80deg);
+    --tblr-gray-200: oklch(90.5% 0.01 75deg);
+    --tblr-gray-300: oklch(86% 0.011 70deg);
+    --tblr-gray-400: oklch(71% 0.014 65deg);
+    --tblr-gray-500: oklch(55.5% 0.016 62deg);
+    --tblr-gray-600: oklch(44.5% 0.014 62deg);
+    --tblr-gray-700: oklch(37.5% 0.012 60deg);
+    --tblr-gray-800: oklch(27% 0.009 58deg);
+    --tblr-gray-900: oklch(21.5% 0.008 58deg);
+    --tblr-gray-950: oklch(14.7% 0.006 55deg);
 }
 
 /* In dark mode a shadow needs more strength to be visible at all. */
