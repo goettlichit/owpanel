@@ -4,7 +4,7 @@
 
 **OWPanel** stands for **Open Web Panel**. It is a simple, bilingual server control panel for Debian, as easy to use as CloudPanel. Start with a single server and add more when you need them.
 
-> **Status:** Version 0.10.4. It runs as a single server (standalone) or with more website servers behind the panel as the gateway, between which websites move with their backups, optionally with an own IPv6 address per website, with websites, databases, customers and a customer area, packages, backups and restore, notifications, a firewall with blocklists, Pocket ID and DNS through the Hetzner API, optionally looks after a mail server with Mailcow and backs it up with Mailcow's own backup, runs your own services as Docker apps on application servers, and updates itself with one click or at night. Things may still change until version 1.0; next comes the API for your own homepage (see [docs/ROADMAP.md](docs/ROADMAP.md), German).
+> **Status:** Version 0.10.5. It runs as a single server (standalone) or with more website servers behind the panel as the gateway, between which websites move with their backups, optionally with an own IPv6 address per website, with websites, databases, customers and a customer area, packages, backups and restore, notifications, a firewall with blocklists, Pocket ID and DNS through the Hetzner API, optionally looks after a mail server with Mailcow and backs it up with Mailcow's own backup, runs your own services as Docker apps on application servers, and updates itself with one click or at night. Things may still change until version 1.0; next comes the API for your own homepage (see [docs/ROADMAP.md](docs/ROADMAP.md), German).
 
 ## Core idea
 
@@ -48,7 +48,7 @@ The start script `get-owpanel` downloads the newest release from GitHub, checks 
 ```sh
 curl -fsSL -o get-owpanel https://raw.githubusercontent.com/goettlichit/owpanel/main/get-owpanel
 echo "9abd42ad9d07352c63aa3924fab197c228cfd3e252ec318b4ef4b9a2951bfb5a  get-owpanel" | sha256sum -c
-bash get-owpanel                 # newest release, --version 0.10.4 for a given one
+bash get-owpanel                 # newest release, --version 0.10.5 for a given one
 ```
 
 If you downloaded the archive from the [releases page](https://github.com/goettlichit/owpanel/releases) yourself, check and install it like this:
