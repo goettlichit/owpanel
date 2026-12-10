@@ -126,7 +126,7 @@ STUB
 case "$*" in
   *" ps --all --quiet") printf 'a1b2c3d4e5f6\nf6e5d4c3b2a1\nnot-an-id\n' ;;
   "inspect a1b2c3d4e5f6 f6e5d4c3b2a1") cat <<'JSON'
-[{"Config":{"Labels":{"com.docker.compose.service":"web"},"Image":"nginx:alpine"},
+[{"Name":"/mailarchiv-web","Config":{"Labels":{"com.docker.compose.service":"web"},"Image":"nginx:alpine"},
   "State":{"Status":"running","ExitCode":0,"StartedAt":"2026-12-06T21:16:05.123456789Z","Health":{"Status":"healthy"}}},
  {"Config":{"Labels":{"com.docker.compose.service":"db"},"Image":"postgres:17"},
   "State":{"Status":"exited","ExitCode":137,"StartedAt":"2026-12-06T20:00:00.1Z"}}]
@@ -138,7 +138,7 @@ STUB
   OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps" OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker"
   run owp_app_services_json web
   [ "$status" -eq 0 ]
-  [ "$output" = '[{"service":"db","state":"exited","health":"","image":"postgres:17","exit_code":137,"started_at":""},{"service":"web","state":"running","health":"healthy","image":"nginx:alpine","exit_code":0,"started_at":"2026-12-06T21:16:05Z"}]' ]
+  [ "$output" = '[{"service":"db","container":"","state":"exited","health":"","image":"postgres:17","exit_code":137,"started_at":""},{"service":"web","container":"mailarchiv-web","state":"running","health":"healthy","image":"nginx:alpine","exit_code":0,"started_at":"2026-12-06T21:16:05Z"}]' ]
 }
 
 @test "an app without its file has no services" {

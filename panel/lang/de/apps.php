@@ -114,7 +114,7 @@ return [
         'checked' => 'Zuletzt gelesen',
         'count' => ':running von :total',
         'no_services' => 'Noch keine Container.',
-        'service' => 'Dienst',
+        'service' => 'Container',
         'since' => 'Läuft seit',
         'image' => 'Image',
         'state_col' => 'Zustand',

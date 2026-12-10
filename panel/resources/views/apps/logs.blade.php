@@ -10,7 +10,7 @@
                     @foreach (['', ...$services] as $key)
                         <a href="{{ route('apps.logs', [$dockerApp, 'log' => $key, 'lines' => $lines]) }}"
                             @class(['btn', 'btn-primary' => $service === $key, 'btn-outline-primary' => $service !== $key])
-                            @if ($service === $key) aria-current="page" @endif>{{ $key === '' ? __('apps.logs.all') : $key }}</a>
+                            @if ($service === $key) aria-current="page" @endif>{{ $key === '' ? __('apps.logs.all') : $dockerApp->serviceLabelOf($key) }}</a>
                     @endforeach
                 </div>
             </x-slot:actions>

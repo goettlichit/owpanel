@@ -90,6 +90,9 @@ class CheckServers extends Command
             // again at its next due time.
             if ($server->check_error === null && MaintenanceCheck::isDue($server)) {
                 app(MaintenanceCheck::class)->run($server);
+            } elseif ($server->check_error === null && $server->application() && MaintenanceCheck::appStatusDue($server)) {
+                // The state of the apps more often than the maintenance (E-245).
+                app(MaintenanceCheck::class)->readAppStatus($server);
             }
         } catch (Throwable $e) {
             report($e);

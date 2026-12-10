@@ -24,6 +24,9 @@ class MaintenanceCheck
      */
     public const INTERVAL_MINUTES = 60;
 
+    /** Minutes between two readings of the apps' state (E-245). */
+    public const APP_STATUS_MINUTES = 5;
+
     /**
      * Hours between two checks of Mailcow on an observed server (E-215);
      * each one asks GitHub. "Check now" checks at once.
@@ -357,6 +360,48 @@ class MaintenanceCheck
         if (! $hasApps) {
             return;
         }
+        $this->storeAppStatus($server, $answer);
+
+        // A script of this version; outdated scripts are brought up to date first.
+        if (! $server->scriptsOutdated() && ($forced || DockerApp::where('server_id', $server->getKey())
+            ->where(fn ($query) => $query->whereNull('images_checked_at')->orWhere('images_checked_at', '<', now()->subHours(DockerApp::IMAGE_INTERVAL_HOURS)))
+            ->exists())) {
+            $this->checkImages($server);
+        }
+    }
+
+    /**
+     * Whether the state of the apps should be read between two maintenance
+     * checks (E-245): every five minutes, and every half minute while a
+     * container is still starting, so "starting" does not stay for an hour.
+     */
+    public static function appStatusDue(Server $server): bool
+    {
+        return DockerApp::where('server_id', $server->getKey())
+            ->whereIn('status', [DockerApp::STATUS_RUNNING, DockerApp::STATUS_STOPPED, DockerApp::STATUS_FAILED])
+            ->get(['checked_at', 'services'])
+            ->contains(fn (DockerApp $app): bool => $app->checked_at === null
+                || $app->checked_at->lessThan(now()->subMinutes(self::APP_STATUS_MINUTES))
+                || ($app->checked_at->lessThan(now()->subSeconds(30)) && collect((array) $app->services)
+                    ->contains(fn ($service) => is_array($service) && (($service['health'] ?? '') === 'starting' || ($service['state'] ?? '') === 'restarting'))));
+    }
+
+    /**
+     * Reads only the state of the apps (app-status), see appStatusDue().
+     */
+    public function readAppStatus(Server $server): void
+    {
+        $answer = $this->call($server, ScriptCall::appStatus());
+        if (is_array($answer) && is_array($answer['apps'] ?? null)) {
+            $this->storeAppStatus($server, $answer);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $answer
+     */
+    private function storeAppStatus(Server $server, array $answer): void
+    {
         $reported = [];
         foreach ($answer['apps'] as $entry) {
             if (is_array($entry) && is_string($entry['name'] ?? null)) {
@@ -378,13 +423,6 @@ class MaintenanceCheck
                     'status' => $app->status === DockerApp::STATUS_FAILED && $services === [] ? DockerApp::STATUS_FAILED : DockerApp::statusOf($services),
                 ])->save();
             });
-
-        // A script of this version; outdated scripts are brought up to date first.
-        if (! $server->scriptsOutdated() && ($forced || DockerApp::where('server_id', $server->getKey())
-            ->where(fn ($query) => $query->whereNull('images_checked_at')->orWhere('images_checked_at', '<', now()->subHours(DockerApp::IMAGE_INTERVAL_HOURS)))
-            ->exists())) {
-            $this->checkImages($server);
-        }
     }
 
     /**

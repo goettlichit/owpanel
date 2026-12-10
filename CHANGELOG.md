@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Changed
+- The project page shows a container's own name from `container_name`, with the service below it; without one it shows the service as before.
+- The state of Docker apps is read every five minutes and every 30 seconds while a container is still starting, instead of once an hour; "starting" no longer stays after setting up an app, and "project not fully running" comes sooner.
+
 ## [0.10.2] - 2026-12-10
 
 Update from 0.10.1 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.

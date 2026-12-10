@@ -121,7 +121,13 @@
                             @foreach ($dockerApp->services as $service)
                                 <tbody class="ow-service-block">
                                     <tr>
-                                        <td rowspan="2" class="align-top"><a href="{{ route('apps.logs', [$dockerApp, 'log' => $service['service']]) }}" class="font-monospace">{{ $service['service'] }}</a></td>
+                                        <td rowspan="2" class="align-top">
+                                            {{-- The own container name if set, the service otherwise (E-245). --}}
+                                            <a href="{{ route('apps.logs', [$dockerApp, 'log' => $service['service']]) }}" class="font-monospace">{{ $dockerApp->serviceLabel($service) }}</a>
+                                            @if ($dockerApp->serviceLabel($service) !== $service['service'])
+                                                <div class="small text-secondary font-monospace">{{ $service['service'] }}</div>
+                                            @endif
+                                        </td>
                                         <td>
                                             <x-badge :tone="$service['state'] === 'running' ? 'ok' : ($service['state'] === 'exited' && $service['exit_code'] !== 0 ? 'danger' : 'neutral')">{{ $service['state'] ?: '–' }}</x-badge>
                                             @if ($service['health'] !== '')

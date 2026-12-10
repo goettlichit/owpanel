@@ -32,7 +32,7 @@ class DockerAppTest extends TestCase
 
     private const COMPOSE = "services:\n  pocket-id:\n    image: ghcr.io/pocket-id/pocket-id:v1\n    volumes:\n      - ./data:/app/data\n    environment:\n      APP_URL: \${APP_URL}\n";
 
-    private const SERVICES = [['service' => 'pocket-id', 'state' => 'running', 'health' => 'healthy', 'image' => 'ghcr.io/pocket-id/pocket-id:v1', 'exit_code' => 0, 'started_at' => '2026-12-06T21:16:05Z']];
+    private const SERVICES = [['service' => 'pocket-id', 'container' => 'owpanel-pocket-id-pocket-id-1', 'state' => 'running', 'health' => 'healthy', 'image' => 'ghcr.io/pocket-id/pocket-id:v1', 'exit_code' => 0, 'started_at' => '2026-12-06T21:16:05Z']];
 
     private Server $server;
 
@@ -385,5 +385,22 @@ class DockerAppTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    public function test_own_container_names_are_shown_instead_of_the_service(): void
+    {
+        $this->runner();
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'mailarchiv', 'services' => [
+            ['service' => 'postgres', 'container' => 'mailarchiv-db', 'state' => 'running', 'health' => 'healthy', 'image' => 'postgres:17', 'exit_code' => 0, 'started_at' => null],
+            ['service' => 'web', 'container' => 'owpanel-mailarchiv-web-1', 'state' => 'running', 'health' => '', 'image' => 'nginx', 'exit_code' => 0, 'started_at' => null],
+        ]]);
+
+        $this->assertSame('mailarchiv-db', $app->serviceLabel($app->services[0]));
+        $this->assertSame('web', $app->serviceLabel($app->services[1]));
+        $this->assertSame('mailarchiv-db', $app->serviceLabelOf('postgres'));
+        $this->assertSame('other', $app->serviceLabelOf('other'));
+        $this->actingAs($this->admin())->get("/apps/{$app->id}")->assertOk()
+            ->assertSeeInOrder(['mailarchiv-db', 'postgres'])->assertDontSee('owpanel-mailarchiv-web-1');
+        $this->assertSame('', DockerApp::parseServices([['service' => 'x', 'container' => 'a b']])[0]['container']);
     }
 }
