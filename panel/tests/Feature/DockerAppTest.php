@@ -448,4 +448,24 @@ class DockerAppTest extends TestCase
         $this->actingAs($admin)->post('/apps', ['name' => 'other', 'server' => $this->server->id, 'compose' => self::COMPOSE, 'no_start' => '0']);
         $this->assertSame(['--name', 'other'], $runner->calls[1]->arguments);
     }
+
+    public function test_the_server_page_leaves_containers_stopped_on_purpose_out(): void
+    {
+        $this->runner();
+        $service = fn (string $name, string $state): array => ['service' => $name, 'container' => '', 'state' => $state, 'health' => '', 'image' => 'x', 'exit_code' => 0, 'started_at' => null];
+        $this->server->forceFill(['docker' => ['version' => '29.1.0', 'containers' => 5, 'running' => 2]])->save();
+        DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'mail', 'services' => [$service('app', 'running'), $service('db', 'running')]]);
+        $tools = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'tools', 'stopped_services' => ['app', 'db', 'web'],
+            'services' => [$service('app', 'created'), $service('db', 'created'), $service('web', 'created')]]);
+
+        // Three containers of an app stopped on purpose (E-248).
+        $this->assertSame([2, 2], $this->server->fresh()->dockerCount());
+        $this->actingAs($this->admin())->get("/servers/{$this->server->id}")->assertOk()->assertSee('text-success', false);
+
+        $tools->forceFill(['stopped_services' => []])->save();
+        $this->assertSame([2, 5], $this->server->fresh()->dockerCount());
+
+        $this->server->forceFill(['docker' => ['version' => '29.1.0', 'containers' => 0, 'running' => 0]])->save();
+        $this->actingAs($this->admin())->get("/servers/{$this->server->id}")->assertSee(__('servers.system.docker_none'));
+    }
 }

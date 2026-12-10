@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Changed
+- The server page of an application server also leaves containers stopped on purpose out of "x of y containers".
+
 ### Fixed
 - Expired sessions are removed once a night instead of during requests, where the cleanup could deadlock with a parallel request and end it with an error 500.
 
