@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Fixed
+- After a task on the panel's own server, such as adding a domain, Safari no longer shows "the server unexpectedly dropped the connection": the page reloads only once the panel answers on a fresh HTTP/3 connection.
+
 ## [0.10.4] - 2026-12-10
 
 Update from 0.10.3 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.

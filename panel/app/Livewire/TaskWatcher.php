@@ -127,6 +127,18 @@ class TaskWatcher extends Component
             session()->put('task_feedback', $feedback);
         }
 
+        // After a task on the panel's own server the browser reloads the
+        // page only once the panel answers on a fresh connection (E-250):
+        // Safari shows an error page instead of opening a new connection
+        // when nginx ended its HTTP/3 connection with the reload.
+        $panel = Server::whereIn('id', ServerTask::whereIn('id', $finished)->pluck('server_id')->unique())
+            ->get()->contains(fn (Server $server) => $server->hostsPanel());
+        if ($panel) {
+            $this->dispatch('ow-reload', url: $this->url);
+
+            return;
+        }
+
         $this->redirect($this->url);
     }
 

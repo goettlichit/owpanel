@@ -41,7 +41,9 @@ class TaskWatcherTest extends TestCase
         $task->forceFill(['status' => TaskStatus::Succeeded, 'finished_at' => now()])->save();
         // nginx may just have reloaded: wait for the next poll.
         $watcher->call('check')->assertNoRedirect()->assertSet('waited', true)->assertSeeHtml('wire:poll.2s="check"');
-        $watcher->call('check')->assertRedirect();
+        // The browser loads the page once the panel answers again (E-250).
+        $watcher->call('check')->assertNoRedirect()->assertDispatched('ow-reload');
+        $this->assertSame('„Webseite sperren“ ist erledigt.', session('task_feedback')['status'] ?? null);
     }
 
     public function test_pages_carry_the_watcher_and_forms_their_spinner_text(): void
