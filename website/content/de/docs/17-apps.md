@@ -52,7 +52,7 @@ Liegt das Verzeichnis eines Projekts schon auf dem Server, etwa nach einem Umzug
 
 ## Domains
 
-Unter **Apps → (Projekt) → Domains** bekommt die App eine oder mehrere Domains. Je Domain wählst du den **Container (Dienst)** und den **Port im Container**, auf dem die App lauscht, dazu Uploadgröße (Vorgabe 100 MB) und Timeout (Vorgabe 300 Sekunden). WebSockets gehen immer durch.
+Unter **Apps → (Projekt) → Domains** bekommt die App eine oder mehrere Domains. Je Domain wählst du den **Container (Dienst)** und den **Port im Container**, auf dem die App lauscht, dazu Uploadgröße (Vorgabe 100 MB) und Timeout (Vorgabe 300 Sekunden). WebSockets gehen immer durch. Läuft die App nicht, zeigt die Domain eine neutrale Seite „vorübergehend nicht erreichbar“; sobald die App wieder antwortet, ist sie von selbst weg.
 
 Das Panel richtet die Domain in vier Schritten ein: Port auf `127.0.0.1` veröffentlichen, Backend auf dem Anwendungs-Server, Gateway über HTTP, dann das Zertifikat. Fehlen A- und AAAA-Eintrag, legt es sie auf Wunsch über die Hetzner-API an, siehe [DNS](docs:dns). Es wartet bis zu 30 Minuten, bis die Nameserver auf das Gateway zeigen, und fordert erst dann das Zertifikat bei Let's Encrypt an. Die Seite zeigt den Schritt und aktualisiert sich selbst.
 

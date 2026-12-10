@@ -74,7 +74,21 @@ class AppDomains
         $server = $app->server;
         $domain->forceFill(['status' => AppDomain::STATUS_PENDING, 'error' => null, 'dns_wait_since' => null])->save();
 
-        $backend = ServerTask::start($server, ScriptCall::appBackend(
+        $backend = $this->backend($domain, $user, $after);
+
+        return $this->gateway($domain, $user, false, $backend);
+    }
+
+    /**
+     * Only the backend on the application server again, e.g. after an update
+     * of its template (E-249).
+     */
+    public function backend(AppDomain $domain, ?User $user, ?ServerTask $after = null): ServerTask
+    {
+        $app = $domain->app;
+        $server = $app->server;
+
+        return ServerTask::start($server, ScriptCall::appBackend(
             $domain->key(),
             $domain->domain,
             $domain->host_port,
@@ -84,8 +98,6 @@ class AppDomains
             $domain->body,
             $domain->timeout,
         ), $user, after: $after, app: $app);
-
-        return $this->gateway($domain, $user, false, $backend);
     }
 
     /**

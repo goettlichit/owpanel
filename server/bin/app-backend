@@ -16,6 +16,8 @@ source /opt/owpanel/lib/common.sh
 source /opt/owpanel/lib/site.sh
 # shellcheck source=server/lib/app.sh
 source /opt/owpanel/lib/app.sh
+# shellcheck source=server/lib/suspend.sh
+source /opt/owpanel/lib/suspend.sh
 
 readonly TEMPLATES="${OWP_ROOT}/templates"
 readonly NGINX_BACKEND="/etc/nginx/owpanel-backend"
@@ -83,6 +85,9 @@ main() {
   owp_tmpdir
   ensure_websocket_map
   install -d -o root -g root -m 0755 "$NGINX_BACKEND"
+  # The page while the app does not answer (E-249).
+  install -d -o root -g root -m 0755 "$OWP_SUSPEND_PAGE_DIR"
+  install -o root -g root -m 0644 "${TEMPLATES}/nginx/site-suspended.html" "${OWP_SUSPEND_PAGE_DIR}/owpanel-suspended.html"
   owp_render "${TEMPLATES}/nginx/backend-default.conf" "${OWP_TMPDIR}/default.conf" "LISTEN=${listen}" \
     || owp_die "nginx_config_invalid" "the backend default could not be written"
   if ! cmp -s "${OWP_TMPDIR}/default.conf" "${NGINX_BACKEND}/000-default.conf"; then

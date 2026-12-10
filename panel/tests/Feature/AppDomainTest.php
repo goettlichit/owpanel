@@ -345,4 +345,22 @@ class AppDomainTest extends TestCase
             }
         }
     }
+
+    public function test_the_installer_writes_the_backends_of_active_app_domains_again(): void
+    {
+        // A new release may change their template, e.g. the page while the
+        // app does not run (E-249); the gateway stays as it is.
+        $runner = $this->runner();
+        $active = new AppDomain;
+        $active->forceFill(['app_id' => $this->project->id, 'domain' => 'id.example.de', 'service' => 'pocket-id', 'port' => 1411,
+            'host_port' => 20001, 'body' => 100, 'timeout' => 300, 'status' => AppDomain::STATUS_ACTIVE])->save();
+        $pending = new AppDomain;
+        $pending->forceFill(['app_id' => $this->project->id, 'domain' => 'other.example.de', 'service' => 'pocket-id', 'port' => 1411,
+            'host_port' => 20002, 'body' => 100, 'timeout' => 300, 'status' => AppDomain::STATUS_PENDING])->save();
+
+        $this->artisan('owpanel:refresh-sites')->expectsOutput('1 app domains queued')->assertSuccessful();
+
+        $this->assertSame(['app-backend'], $runner->scripts());
+        $this->assertContains('id.example.de', $runner->calls[0]->arguments);
+    }
 }
