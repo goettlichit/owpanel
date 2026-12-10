@@ -54,7 +54,15 @@
                                     @endif
                                 </td>
                                 <td class="text-nowrap">@include('apps._since', ['since' => $dockerApp->runningSince()])</td>
-                                <td>{!! $total > 0 ? \App\Models\DockerApp::runningText($running, $total) : '–' !!}</td>
+                                <td>
+                                    @if ($total > 0)
+                                        {{ \App\Models\DockerApp::runningText($running, $total) }}
+                                    @elseif ($dockerApp->stoppedOnPurpose())
+                                        <span class="text-secondary">{{ __('apps.statuses.stopped') }}</span>
+                                    @else
+                                        –
+                                    @endif
+                                </td>
                             </tr>
                             <tr class="ow-server-labels">
                                 <th scope="col">{{ __('apps.fields.usage_total') }}</th>

@@ -403,4 +403,26 @@ class DockerAppTest extends TestCase
             ->assertSeeInOrder(['mailarchiv-db', 'postgres'])->assertDontSee('owpanel-mailarchiv-web-1');
         $this->assertSame('', DockerApp::parseServices([['service' => 'x', 'container' => 'a b']])[0]['container']);
     }
+
+    public function test_containers_stopped_on_purpose_leave_the_count_until_they_run(): void
+    {
+        $this->runner();
+        $service = fn (string $name, string $state): array => ['service' => $name, 'container' => '', 'state' => $state, 'health' => '', 'image' => 'x', 'exit_code' => 0, 'started_at' => null];
+        $app = DockerApp::factory()->create(['server_id' => $this->server->id, 'name' => 'tools', 'stopped_services' => ['report', 'export'],
+            'services' => [$service('web', 'running'), $service('report', 'exited'), $service('export', 'running')]]);
+
+        // report is stopped on purpose and left out; export runs although stopped once, so it counts (E-246).
+        $this->assertSame([2, 2], $app->runningCount());
+        $this->assertFalse($app->stoppedOnPurpose());
+        $this->actingAs($this->admin())->get('/apps')->assertOk()->assertSee('text-success', false);
+
+        $app->forceFill(['stopped_services' => ['web', 'report', 'export'], 'services' => [$service('web', 'exited'), $service('report', 'exited'), $service('export', 'exited')]])->save();
+        $this->assertSame([0, 0], $app->runningCount());
+        $this->assertTrue($app->stoppedOnPurpose());
+        $this->actingAs($this->admin())->get('/apps')->assertOk()->assertSee(__('apps.statuses.stopped'));
+
+        // Without the list, a stopped container still counts as missing.
+        $app->forceFill(['stopped_services' => []])->save();
+        $this->assertSame([0, 3], $app->runningCount());
+    }
 }

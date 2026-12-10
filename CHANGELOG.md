@@ -7,6 +7,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ## [Unreleased]
 
 ### Changed
+- Containers stopped in the panel on purpose leave "x of y" in the app list and on the start page while they do not run; a project stopped entirely shows "stopped" in grey.
 - The project page shows a container's own name from `container_name`, with the service below it; without one it shows the service as before.
 - The state of Docker apps is read every five minutes and every 30 seconds while a container is still starting, instead of once an hour; "starting" no longer stays after setting up an app, and "project not fully running" comes sooner.
 

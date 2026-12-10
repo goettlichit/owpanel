@@ -208,8 +208,23 @@ class DockerApp extends Model
     public function runningCount(): array
     {
         $services = is_array($this->services) ? $this->services : [];
+        // Containers stopped on purpose leave the count while they do not
+        // run, such as services started only when needed (E-246).
+        $stopped = is_array($this->stopped_services) ? $this->stopped_services : [];
+        $counted = array_filter($services, fn (array $service): bool => $service['state'] === 'running' || ! in_array($service['service'], $stopped, true));
 
-        return [count(array_filter($services, fn (array $service): bool => $service['state'] === 'running')), count($services)];
+        return [count(array_filter($counted, fn (array $service): bool => $service['state'] === 'running')), count($counted)];
+    }
+
+    /**
+     * Whether every container is stopped on purpose: the list then says
+     * "stopped" instead of "0 of 0" (E-246).
+     */
+    public function stoppedOnPurpose(): bool
+    {
+        $services = is_array($this->services) ? $this->services : [];
+
+        return $services !== [] && $this->runningCount()[1] === 0;
     }
 
     /**

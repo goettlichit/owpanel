@@ -149,6 +149,8 @@
                                     <span class="me-auto text-break">{{ $dockerApp->name }} <span class="text-secondary small">{{ $dockerApp->server?->display_name }}</span></span>
                                     @if ($total > 0)
                                         <span class="small">{{ $dockerApp->runningText($running, $total) }}</span>
+                                    @elseif ($dockerApp->stoppedOnPurpose())
+                                        <span class="small text-secondary">{{ __('apps.statuses.stopped') }}</span>
                                     @endif
                                     @include('apps._status')
                                     @if ($dockerApp->imageUpdates() !== [])
