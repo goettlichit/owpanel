@@ -71,7 +71,9 @@ class DockerAppController extends Controller
             'name' => ['required', 'string', 'max:32', 'regex:'.DockerApp::NAME_PATTERN, Rule::unique('apps', 'name')],
             'server' => ['required', 'string', Rule::exists('servers', 'id')->where('mode', Server::MODE_APPLICATION)],
             ...$this->fileRules(),
+            'no_start' => ['nullable', 'boolean'],
         ]);
+        $start = ! ($data['no_start'] ?? false);
 
         $app = new DockerApp;
         $app->forceFill([
@@ -82,10 +84,10 @@ class DockerAppController extends Controller
             'status' => DockerApp::STATUS_DEPLOYING,
         ])->save();
 
-        Audit::record('app.created', $app, ['name' => $app->name, 'server' => $app->server_id], $request->user());
-        ServerTask::start($app->server, ScriptCall::appDeploy($app->name), $request->user(), app: $app);
+        Audit::record('app.created', $app, ['name' => $app->name, 'server' => $app->server_id, 'start' => $start], $request->user());
+        ServerTask::start($app->server, ScriptCall::appDeploy($app->name, $start), $request->user(), app: $app);
 
-        return redirect()->route('apps.show', $app)->with('status', __('apps.toast.created', ['name' => $app->name]));
+        return redirect()->route('apps.show', $app)->with('status', __($start ? 'apps.toast.created' : 'apps.toast.created_stopped', ['name' => $app->name]));
     }
 
     /**

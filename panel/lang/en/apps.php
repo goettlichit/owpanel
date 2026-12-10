@@ -100,6 +100,8 @@ return [
         'name_hint' => 'Lowercase letters, digits and hyphens, 2 to 32 characters, e.g. pocket-id. It stays; directory and Compose project are named after it.',
         'compose_hint' => 'The file as Docker Compose reads it. The panel assigns ports through the domains, so no "ports" here. Data only as bind mounts below ./data/, e.g. "./data/app:/app/data". Put in variables with ${NAME}.',
         'env_hint' => 'One variable per line, NAME=value. The panel keeps them encrypted and shows them only on request.',
+        'no_start' => 'Only set up, do not start',
+        'no_start_hint' => 'Checks the file, pulls the images and creates the containers without starting them. For projects needed only now and then: they count as stopped on purpose until you start them.',
     ],
 
     'about' => [
@@ -262,6 +264,7 @@ return [
 
     'toast' => [
         'created' => 'App :name is being set up.',
+        'created_stopped' => 'App :name is being set up, without starting it.',
         'deploying' => 'The app is being set up again.',
         'deploy' => 'The app is being set up again.',
         'start' => 'The app is starting.',

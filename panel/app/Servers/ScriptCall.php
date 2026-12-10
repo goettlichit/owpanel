@@ -896,11 +896,12 @@ final readonly class ScriptCall
      * E-222). The Compose file and the variables follow on stdin when the
      * task runs (ServerTask::call), never as arguments.
      */
-    public static function appDeploy(string $name): self
+    public static function appDeploy(string $name, bool $start = true): self
     {
         self::assertAppName($name);
 
-        return new self(ServerScript::AppDeploy, ['--name', $name]);
+        // Only set up, without starting (E-246).
+        return new self(ServerScript::AppDeploy, ['--name', $name, ...($start ? [] : ['--no-start'])]);
     }
 
     /**

@@ -336,8 +336,9 @@ class DockerApp extends Model
         if (! $succeeded || ! in_array($task->script, [ServerScript::AppControl, ServerScript::AppDeploy], true)) {
             return $stopped;
         }
+        // Set up without starting: all stopped on purpose (E-246).
         if ($task->script === ServerScript::AppDeploy) {
-            return [];
+            return in_array('--no-start', (array) $task->arguments, true) ? array_column($services ?? (array) $this->services, 'service') : [];
         }
         $arguments = array_values((array) $task->arguments);
         $value = fn (string $flag): ?string => ($index = array_search($flag, $arguments, true)) === false ? null : ($arguments[$index + 1] ?? null);

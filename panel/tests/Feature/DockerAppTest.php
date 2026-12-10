@@ -425,4 +425,27 @@ class DockerAppTest extends TestCase
         $app->forceFill(['stopped_services' => []])->save();
         $this->assertSame([0, 3], $app->runningCount());
     }
+
+    public function test_a_project_can_be_set_up_without_starting(): void
+    {
+        $created = [['service' => 'pocket-id', 'container' => '', 'state' => 'created', 'health' => '', 'image' => 'x', 'exit_code' => 0, 'started_at' => null]];
+        $runner = $this->runner(['app-deploy' => ['name' => 'pocket-id', 'started' => false, 'services' => $created]]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/apps/create')->assertSee(__('apps.create.no_start'));
+        $this->actingAs($admin)->post('/apps', ['name' => 'pocket-id', 'server' => $this->server->id, 'compose' => self::COMPOSE, 'no_start' => '1'])
+            ->assertSessionHasNoErrors()->assertSessionHas('status', __('apps.toast.created_stopped', ['name' => 'pocket-id']));
+
+        $this->assertSame(['--name', 'pocket-id', '--no-start'], $runner->calls[0]->arguments);
+        $app = DockerApp::sole();
+        // Stopped on purpose (E-246): no alarm, "stopped" in the list.
+        $this->assertSame(DockerApp::STATUS_STOPPED, $app->status);
+        $this->assertSame(['pocket-id'], $app->stopped_services);
+        $this->assertSame([], $app->servicesDown());
+        $this->assertTrue($app->stoppedOnPurpose());
+
+        // Without the tick it starts as before.
+        $this->actingAs($admin)->post('/apps', ['name' => 'other', 'server' => $this->server->id, 'compose' => self::COMPOSE, 'no_start' => '0']);
+        $this->assertSame(['--name', 'other'], $runner->calls[1]->arguments);
+    }
 }
