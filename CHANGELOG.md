@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.10.6] - 2026-12-11
+
+Update from 0.10.5 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
+
 ### Added
 - Messages in the panel: every message by e-mail or push is kept for 90 days with its whole text; a bell in the header shows the unread ones, and a push message opens its message instead of the start page.
 - Search in the audit log: a term found in the action, the details, the object ID, the IP address or the user, plus a list of actions and a day.
