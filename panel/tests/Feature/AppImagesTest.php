@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
+use App\Apps\ImageUpdate;
 use App\Models\DockerApp;
 use App\Models\Server;
+use App\Models\Setting;
 use App\Models\ServerTask;
 use App\Models\User;
 use App\Servers\MaintenanceCheck;
@@ -88,7 +90,19 @@ class AppImagesTest extends TestCase
         app(MaintenanceCheck::class)->run($this->server->fresh());
         $this->assertSame(['server-updates', 'app-status'], $runner->scripts());
 
+        // Every 24 hours by default (E-255).
         $this->travel(6)->hours();
+        $runner->calls = [];
+        app(MaintenanceCheck::class)->run($this->server->fresh());
+        $this->assertSame(['server-updates', 'app-status'], $runner->scripts());
+        $this->travel(18)->hours();
+        $runner->calls = [];
+        app(MaintenanceCheck::class)->run($this->server->fresh());
+        $this->assertSame(['server-updates', 'app-status', 'app-images'], $runner->scripts());
+
+        // Or as set under Apps → Updates.
+        Setting::put(Setting::APP_IMAGE_INTERVAL, '12');
+        $this->travel(13)->hours();
         $runner->calls = [];
         app(MaintenanceCheck::class)->run($this->server->fresh());
         $this->assertSame(['server-updates', 'app-status', 'app-images'], $runner->scripts());
@@ -243,5 +257,100 @@ class AppImagesTest extends TestCase
         $this->actingAs($customer)->post("/apps/{$this->project->id}/action", ['action' => 'update'])->assertForbidden();
         $this->actingAs($customer)->post("/apps/{$this->project->id}/action", ['action' => 'images'])->assertForbidden();
         $this->assertSame([], $runner->scripts());
+    }
+
+    public function test_the_kind_of_change_comes_from_the_version_labels(): void
+    {
+        $this->assertSame('rebuild', DockerApp::changeOf('2.3.1', '2.3.1'));
+        $this->assertSame('patch', DockerApp::changeOf('v2.3.1', 'v2.3.2'));
+        $this->assertSame('minor', DockerApp::changeOf('2.3.1', '2.4.0'));
+        $this->assertSame('major', DockerApp::changeOf('2.9', '3.0'));
+        $this->assertSame('patch', DockerApp::changeOf('11.4.2', '11.4.3-noble'));
+        $this->assertSame('unknown', DockerApp::changeOf('', '2.0.0'));
+        $this->assertSame('unknown', DockerApp::changeOf('latest', 'stable'));
+        $this->assertSame('unknown', DockerApp::changeOf('2.4.0', '2.3.9'));
+
+        $images = DockerApp::parseImages([
+            ['service' => 'web', 'image' => 'nginx:1', 'state' => 'update', 'version' => '1.27.0', 'latest' => '1.27.1', 'digest' => 'sha256:'.str_repeat('b', 64)],
+            ['service' => 'db', 'image' => 'mariadb:11', 'state' => 'current', 'version' => '11.4.2', 'latest' => 'x', 'digest' => 'sha256:'.str_repeat('c', 64)],
+            ['service' => 'evil', 'image' => 'x:1', 'state' => 'update', 'version' => '<script>', 'latest' => '', 'digest' => 'nope'],
+        ]);
+        $this->assertSame(['1.27.0', '1.27.1', 'sha256:'.str_repeat('b', 64)], [$images[0]['version'], $images[0]['latest'], $images[0]['digest']]);
+        $this->assertSame(['11.4.2', '', ''], [$images[1]['version'], $images[1]['latest'], $images[1]['digest']]);
+        $this->assertSame(['', ''], [$images[2]['version'], $images[2]['digest']]);
+        $this->project->forceFill(['images' => $images])->save();
+        $this->assertSame('unknown', $this->project->updateChange());
+        $this->assertSame('patch', $this->project->imageChange('web'));
+    }
+
+    public function test_the_updates_page_sets_the_check_the_hour_and_the_mode_of_each_project(): void
+    {
+        $this->runner();
+        $admin = $this->admin();
+        $this->project->forceFill(['images' => [
+            ['service' => 'web', 'image' => 'nginx:latest', 'state' => 'update', 'version' => '1.27.0', 'latest' => '1.27.1', 'digest' => ''],
+        ]])->save();
+
+        $this->actingAs($admin)->get('/apps/updates')->assertOk()
+            ->assertSee(__('apps.updates.interval_option', ['hours' => 24]))
+            ->assertSee('1.27.0 → 1.27.1')->assertSee(__('apps.updates.changes.patch'))
+            ->assertSee('name="modes['.$this->project->id.']"', false);
+
+        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 12, 'hour' => 3])->assertRedirect('/apps/updates');
+        $this->assertSame([12, 3], [DockerApp::imageIntervalHours(), DockerApp::updateHour()]);
+        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 7, 'hour' => 24])->assertSessionHasErrors(['interval', 'hour']);
+
+        $this->project->forceFill(['auto_update_tried' => 'x'])->save();
+        $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe']])->assertRedirect('/apps/updates');
+        $this->assertSame(['safe', null], [$this->project->fresh()->update_mode, $this->project->fresh()->auto_update_tried]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.update_mode']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.update_settings']);
+        // :latest with an automatic mode gets a warning.
+        $this->actingAs($admin)->get('/apps/updates')->assertSee(__('apps.updates.latest_warning', ['tag' => ':latest', 'example' => ':2']));
+        $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'nightly']])->assertSessionHasErrors('modes.'.$this->project->id);
+
+        $customer = User::factory()->create();
+        $this->actingAs($customer)->get('/apps/updates')->assertForbidden();
+        $this->actingAs($customer)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'all']])->assertForbidden();
+        $this->assertSame('safe', $this->project->fresh()->update_mode);
+    }
+
+    public function test_automatic_updates_run_in_their_hour_as_the_mode_allows_and_once_per_image(): void
+    {
+        $runner = $this->runner([
+            'app-backup' => ['name' => 'demo', 'snapshot' => '1a2b3c4d', 'kind' => 'update', 'bytes' => 10, 'bytes_added' => 1, 'services' => self::SERVICES],
+            'app-update' => ['name' => 'demo', 'updated' => ['web'], 'services' => self::SERVICES],
+        ]);
+        $patch = [['service' => 'web', 'image' => 'nginx:1', 'state' => 'update', 'version' => '1.27.0', 'latest' => '1.27.1', 'digest' => 'sha256:'.str_repeat('b', 64)]];
+        $major = [['service' => 'web', 'image' => 'nginx:1', 'state' => 'update', 'version' => '1.27.0', 'latest' => '2.0.0', 'digest' => 'sha256:'.str_repeat('d', 64)]];
+        $four = now()->setTimezone((string) config('owpanel.timezone'))->setTime(4, 10);
+
+        // By hand: never.
+        $this->project->forceFill(['images' => $patch])->save();
+        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four));
+
+        // Safe: a bug fix, only in its hour.
+        $this->project->forceFill(['update_mode' => DockerApp::UPDATE_SAFE])->save();
+        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four->copy()->setTime(5, 10)));
+        // A new major version waits for the hand.
+        $this->project->forceFill(['images' => $major])->save();
+        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four));
+        $this->project->forceFill(['images' => $patch])->save();
+        $this->assertSame(1, ImageUpdate::runDue($this->server->id, $four));
+        $this->assertSame(['app-backup', 'app-update'], $runner->scripts());
+        $update = ServerTask::where('script', ServerScript::AppUpdate->value)->sole();
+        $this->assertNull($update->user_id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.auto_update']);
+        $this->assertSame('1.27.1', $this->project->fresh()->images[0]['version']);
+
+        // The same images are tried once: a failed try waits for newer ones.
+        $runner->calls = [];
+        $this->project->forceFill(['images' => $patch])->save();
+        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four));
+        $this->assertSame([], $runner->scripts());
+
+        // All: also a new major version.
+        $this->project->forceFill(['images' => $major, 'update_mode' => DockerApp::UPDATE_ALL])->save();
+        $this->assertSame(1, ImageUpdate::runDue($this->server->id, $four));
     }
 }

@@ -437,6 +437,13 @@ fake_registry() {
 echo "curl \$*" >>"${BATS_TEST_TMPDIR}/curl-calls"
 case "\$*" in
   *"https://auth.docker.io/token"*) printf '{"token":"tok123"}' ;;
+  # Reading the version of the newer nginx (E-255): index, manifest, config.
+  *"--fail --proto"*"Authorization: Bearer tok123"*"nginx/manifests/alpine")
+    printf '{"manifests":[{"digest":"sha256:%s","platform":{"os":"linux","architecture":"arm64"}},{"digest":"sha256:%s","platform":{"os":"linux","architecture":"amd64"}}]}' "\$(printf 'f%.0s' {1..64})" "\$(printf 'd%.0s' {1..64})" ;;
+  *"--fail --proto"*"Authorization: Bearer tok123"*"nginx/manifests/sha256:dddd"*)
+    printf '{"config":{"digest":"sha256:%s"}}' "\$(printf 'e%.0s' {1..64})" ;;
+  *"--fail --proto"*"Authorization: Bearer tok123"*"--location"*"nginx/blobs/sha256:eeee"*)
+    printf '{"config":{"Labels":{"org.opencontainers.image.version":"1.27.1"}}}' ;;
   *"Authorization: Bearer tok123"*"registry-1.docker.io/v2/library/nginx/manifests/alpine"*)
     printf 'HTTP/1.1 200 OK\r\nDocker-Content-Digest: sha256:%s\r\n\r\n' "\$(printf 'b%.0s' {1..64})" ;;
   *"registry-1.docker.io/v2/"*)
@@ -462,7 +469,7 @@ case "\$*" in
   *" ps --all --format "*) printf 'web\taaaaaaaaaaaa\nid\tcccccccccccc\n' ;;
   "inspect --format {{.Image}} aaaaaaaaaaaa") echo "sha256:${a}" ;;
   "inspect --format {{.Image}} cccccccccccc") echo "sha256:1111" ;;
-  "image inspect sha256:${a}") printf '[{"Id":"sha256:${a}","RepoDigests":["nginx@sha256:${a}"]}]' ;;
+  "image inspect sha256:${a}") printf '[{"Id":"sha256:${a}","RepoDigests":["nginx@sha256:${a}"],"Config":{"Labels":{"org.opencontainers.image.version":"1.27.0"}}}]' ;;
   "image inspect sha256:1111") printf '[{"Id":"sha256:1111","RepoDigests":["ghcr.io/pocket-id/pocket-id@sha256:${c}"]}]' ;;
   "image inspect private.example.org/x:1") printf '[{"Id":"sha256:2222","RepoDigests":[]}]' ;;
   *) exit 1 ;;
@@ -474,9 +481,11 @@ STUB
   app_script app-images
   OWP_DOCKER="${bin}/docker" OWP_CURL="${bin}/curl" run bash "${BATS_TEST_TMPDIR}/app-images"
   [ "$status" -eq 0 ]
-  [ "$(jq -c '.apps' <<<"${lines[-1]}")" = '[{"name":"demo","images":[{"service":"web","image":"nginx:alpine","state":"update"},{"service":"id","image":"ghcr.io/pocket-id/pocket-id:v1","state":"current"},{"service":"priv","image":"private.example.org/x:1","state":"unknown"},{"service":"pin","image":"redis@sha256:'"$a"'","state":"pinned"}]}]' ]
-  # Only HEAD requests and the token, nothing pulled.
-  ! grep -v -- '--head\|auth.docker.io/token' "${BATS_TEST_TMPDIR}/curl-calls"
+  [ "$(jq -c '.apps' <<<"${lines[-1]}")" = '[{"name":"demo","images":[{"service":"web","image":"nginx:alpine","state":"update","version":"1.27.0","latest":"1.27.1","digest":"sha256:'"$(printf 'b%.0s' {1..64})"'"},{"service":"id","image":"ghcr.io/pocket-id/pocket-id:v1","state":"current","version":"","latest":"","digest":""},{"service":"priv","image":"private.example.org/x:1","state":"unknown","version":"","latest":"","digest":""},{"service":"pin","image":"redis@sha256:'"$a"'","state":"pinned","version":"","latest":"","digest":""}]}]' ]
+  # HEAD requests, the token and for the newer image only manifests and
+  # its config (E-255); no layer pulled.
+  ! grep -v -- '--head\|auth.docker.io/token\|/manifests/\|/blobs/sha256:eeee' "${BATS_TEST_TMPDIR}/curl-calls"
+  [ "$(grep -c '/blobs/' "${BATS_TEST_TMPDIR}/curl-calls")" -eq 1 ]
   grep -q 'scope=repository:library/nginx:pull' "${BATS_TEST_TMPDIR}/curl-calls"
 
   OWP_DOCKER="${bin}/docker" OWP_CURL="${bin}/curl" run bash "${BATS_TEST_TMPDIR}/app-images" --name gone

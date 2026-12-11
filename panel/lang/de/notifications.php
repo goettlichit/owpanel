@@ -225,11 +225,17 @@ return [
         ],
         'app_image_update' => [
             'label' => 'Update für ein Projekt verfügbar',
-            'hint' => 'Docker-Apps: die Registry hat ein neueres Image; aktualisiert wird nur von Hand',
+            'hint' => 'Docker-Apps: die Registry hat ein neueres Image, das nicht automatisch eingespielt wird',
             'raised' => 'Neue Images für :app auf :server',
             'raised_body' => 'Neuere Images gibt es für: :services. „Aktualisieren“ beim Projekt legt zuerst ein Backup an; lies vorher die Versionshinweise, ein neues Image kann Daten umstellen.',
             'resolved' => ':app auf :server ist aktuell',
             'resolved_body' => 'Alle Images sind auf dem neuesten Stand.',
+        ],
+        'app_auto_updated' => [
+            'label' => 'Projekt automatisch aktualisiert',
+            'hint' => 'Docker-Apps: ein Update in der Nacht ist durchgelaufen; ein fehlgeschlagenes meldet „Aufgabe fehlgeschlagen“',
+            'raised' => ':app auf :server aktualisiert',
+            'raised_body' => 'Jetzt laufen: :services. Vorher wurde ein Backup angelegt, sofern ein Backup-Ziel eingerichtet ist.',
         ],
         'app_domain_dns' => [
             'label' => 'DNS einer App-Domain fehlt',

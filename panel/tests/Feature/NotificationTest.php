@@ -649,6 +649,15 @@ class NotificationTest extends TestCase
         (new AlertChecker)->run();
         $this->assertFalse(Notifier::isOpen($key));
         $this->assertCount(2, $this->pushed('app_image_update'));
+        // Images the project installs at night by itself are not reported,
+        // unless that already failed for them (E-255).
+        $fix = [['service' => 'web', 'image' => 'nginx:1', 'state' => 'update', 'version' => '1.27.0', 'latest' => '1.27.1', 'digest' => '']];
+        $app->forceFill(['images' => $fix, 'update_mode' => 'safe'])->save();
+        (new AlertChecker)->run();
+        $this->assertFalse(Notifier::isOpen($key));
+        $app->forceFill(['auto_update_tried' => $app->updateSignature()])->save();
+        (new AlertChecker)->run();
+        $this->assertTrue(Notifier::isOpen($key));
     }
 
     public function test_containers_stopped_by_hand_are_remembered(): void

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AppBackupController;
 use App\Http\Controllers\AppDomainController;
+use App\Http\Controllers\AppUpdateController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\CustomerAccessController;
 use App\Http\Controllers\CustomerController;
@@ -343,6 +344,10 @@ Route::middleware('auth')->group(function () {
         // Backups of gone apps on all application servers (E-235).
         Route::get('/apps/backups', [AppBackupController::class, 'orphans'])->name('apps.orphans');
         Route::get('/apps/networks', [DockerAppController::class, 'networks'])->name('apps.networks');
+        // How the images of the apps are updated (E-255).
+        Route::get('/apps/updates', [AppUpdateController::class, 'index'])->name('apps.updates');
+        Route::put('/apps/updates/settings', [AppUpdateController::class, 'settings'])->middleware('throttle:30,1')->name('apps.updates.settings');
+        Route::put('/apps/updates/modes', [AppUpdateController::class, 'modes'])->middleware('throttle:30,1')->name('apps.updates.modes');
         Route::get('/apps/{app}', [DockerAppController::class, 'show'])->name('apps.show');
         Route::get('/apps/{app}/delete', [DockerAppController::class, 'confirmDestroy'])->name('apps.delete');
         Route::get('/apps/{app}/logs', [DockerAppController::class, 'logs'])->name('apps.logs');

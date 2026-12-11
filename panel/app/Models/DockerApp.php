@@ -53,8 +53,35 @@ class DockerApp extends Model
     /** What app-images says about an image (E-237). */
     public const IMAGE_STATES = ['current', 'update', 'pinned', 'unknown'];
 
-    /** Hours between two checks of the images of an application server (E-237). */
-    public const IMAGE_INTERVAL_HOURS = 6;
+    /** Hours between two checks of the images, to choose from (E-237, E-255). */
+    public const IMAGE_INTERVALS = [6, 12, 24];
+
+    public const DEFAULT_IMAGE_INTERVAL = 24;
+
+    /** Hour of automatic updates in the panel's time zone (E-255). */
+    public const DEFAULT_UPDATE_HOUR = 4;
+
+    /** By hand; automatically new builds and fixes; automatically all (E-255). */
+    public const UPDATE_MANUAL = 'manual';
+
+    public const UPDATE_SAFE = 'safe';
+
+    public const UPDATE_ALL = 'all';
+
+    public const UPDATE_MODES = [self::UPDATE_MANUAL, self::UPDATE_SAFE, self::UPDATE_ALL];
+
+    /** What a newer image changes, from small to large (E-255). */
+    public const CHANGE_REBUILD = 'rebuild';
+
+    public const CHANGE_PATCH = 'patch';
+
+    public const CHANGE_MINOR = 'minor';
+
+    public const CHANGE_MAJOR = 'major';
+
+    public const CHANGE_UNKNOWN = 'unknown';
+
+    public const CHANGES = [self::CHANGE_REBUILD, self::CHANGE_PATCH, self::CHANGE_MINOR, self::CHANGE_MAJOR, self::CHANGE_UNKNOWN];
 
     /**
      * Lowercase letters, digits and hyphens, 2 to 32 characters, as
@@ -83,6 +110,7 @@ class DockerApp extends Model
             'stopped_services' => 'array',
             'images' => 'array',
             'images_checked_at' => 'datetime',
+            'update_mode' => 'string',
             'checked_at' => 'datetime',
             'backup_stop' => 'boolean',
             'backup_enabled' => 'boolean',
@@ -267,7 +295,10 @@ class DockerApp extends Model
             $services = $succeeded ? self::parseServices($result['services'] ?? null) : null;
             if ($succeeded) {
                 $this->forceFill([
-                    'images' => array_map(fn (array $image): array => [...$image, 'state' => $image['state'] === 'update' ? 'current' : $image['state']], (array) $this->images),
+                    // The newer version runs now (E-255).
+                    'images' => array_map(fn (array $image): array => $image['state'] === 'update'
+                        ? [...$image, 'state' => 'current', 'version' => (string) ($image['latest'] ?? '') !== '' ? $image['latest'] : ($image['version'] ?? ''), 'latest' => '', 'digest' => '']
+                        : $image, (array) $this->images),
                     'images_checked_at' => now(),
                     ...($services !== null && $services !== [] ? ['services' => $services, 'checked_at' => now(), 'status' => self::statusOf($services)] : []),
                 ])->save();
@@ -486,10 +517,142 @@ class DockerApp extends Model
                 || ! in_array($image['state'] ?? null, self::IMAGE_STATES, true)) {
                 return null;
             }
-            $images[] = ['service' => $image['service'], 'image' => $image['image'], 'state' => $image['state']];
+            // Version labels and the newer digest (E-255), if the script reports them.
+            $label = fn (string $key): string => is_string($image[$key] ?? null) && preg_match('/^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$/', $image[$key]) ? $image[$key] : '';
+            $images[] = [
+                'service' => $image['service'],
+                'image' => $image['image'],
+                'state' => $image['state'],
+                'version' => $label('version'),
+                'latest' => $image['state'] === 'update' ? $label('latest') : '',
+                'digest' => $image['state'] === 'update' && is_string($image['digest'] ?? null) && preg_match('/^sha256:[0-9a-f]{64}$/', $image['digest']) ? $image['digest'] : '',
+            ];
         }
 
         return $images;
+    }
+
+    /**
+     * What going from one version label to another changes (E-255): the
+     * same version is a new build, mostly fixes of the base system; then
+     * the first number that differs. Without both labels, or with labels
+     * that do not read as versions, unknown.
+     */
+    public static function changeOf(string $version, string $latest): string
+    {
+        if ($version === '' || $latest === '') {
+            return self::CHANGE_UNKNOWN;
+        }
+        if ($version === $latest) {
+            return self::CHANGE_REBUILD;
+        }
+        $parse = fn (string $label): ?array => preg_match('/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?/i', $label, $match)
+            ? [(int) $match[1], (int) ($match[2] ?? 0), (int) ($match[3] ?? 0)] : null;
+        $from = $parse($version);
+        $to = $parse($latest);
+        if ($from === null || $to === null || $to < $from) {
+            return self::CHANGE_UNKNOWN;
+        }
+
+        return match (true) {
+            $to[0] !== $from[0] => self::CHANGE_MAJOR,
+            $to[1] !== $from[1] => self::CHANGE_MINOR,
+            default => self::CHANGE_PATCH,
+        };
+    }
+
+    /**
+     * The largest change among the newer images, null without one.
+     */
+    public function updateChange(): ?string
+    {
+        $largest = null;
+        foreach (is_array($this->images) ? $this->images : [] as $image) {
+            if (($image['state'] ?? '') !== 'update') {
+                continue;
+            }
+            $change = self::changeOf((string) ($image['version'] ?? ''), (string) ($image['latest'] ?? ''));
+            if ($largest === null || array_search($change, self::CHANGES, true) > array_search($largest, self::CHANGES, true)) {
+                $largest = $change;
+            }
+        }
+
+        return $largest;
+    }
+
+    /**
+     * The change one service's newer image brings, null without one.
+     */
+    public function imageChange(string $service): ?string
+    {
+        foreach (is_array($this->images) ? $this->images : [] as $image) {
+            if ($image['service'] === $service && ($image['state'] ?? '') === 'update') {
+                return self::changeOf((string) ($image['version'] ?? ''), (string) ($image['latest'] ?? ''));
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the update mode takes the waiting images over by itself
+     * (E-255): "safe" new builds and fixes, "all" everything.
+     */
+    public function updatesAutomatically(): bool
+    {
+        $change = $this->updateChange();
+
+        return $change !== null && match ($this->update_mode) {
+            self::UPDATE_ALL => true,
+            self::UPDATE_SAFE => in_array($change, [self::CHANGE_REBUILD, self::CHANGE_PATCH], true),
+            default => false,
+        };
+    }
+
+    /**
+     * The services with their versions, e.g. "server 5.10.2, db 11.4" (E-255).
+     */
+    public function versionSummary(): string
+    {
+        return implode(', ', array_map(
+            fn (array $image): string => trim($image['service'].' '.($image['version'] ?? '')),
+            is_array($this->images) ? $this->images : [],
+        ));
+    }
+
+    /**
+     * Which newer images wait, as one value: an automatic update tries the
+     * same images only once (E-255).
+     */
+    public function updateSignature(): string
+    {
+        $waiting = array_values(array_map(
+            fn (array $image): string => $image['service'].'|'.$image['image'].'|'.($image['digest'] ?? '').'|'.($image['latest'] ?? ''),
+            array_filter(is_array($this->images) ? $this->images : [], fn (array $image): bool => ($image['state'] ?? '') === 'update'),
+        ));
+
+        return hash('sha256', implode("\n", $waiting));
+    }
+
+    /**
+     * Hours between two checks of the images (E-255), for all application
+     * servers.
+     */
+    public static function imageIntervalHours(): int
+    {
+        $hours = (int) Setting::get(Setting::APP_IMAGE_INTERVAL);
+
+        return in_array($hours, self::IMAGE_INTERVALS, true) ? $hours : self::DEFAULT_IMAGE_INTERVAL;
+    }
+
+    /**
+     * Hour of automatic updates in the panel's time zone (E-255).
+     */
+    public static function updateHour(): int
+    {
+        $hour = Setting::get(Setting::APP_UPDATE_HOUR);
+
+        return is_string($hour) && preg_match('/^\d{1,2}$/', $hour) && (int) $hour <= 23 ? (int) $hour : self::DEFAULT_UPDATE_HOUR;
     }
 
     /**

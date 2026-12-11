@@ -141,7 +141,7 @@
                                         <td class="text-secondary small font-monospace text-break">
                                             {{ $service['image'] }}
                                             @if ($dockerApp->imageState($service['service']) === 'update')
-                                                <x-badge tone="warning">{{ __('apps.show.images_states.update') }}</x-badge>
+                                                <x-badge tone="warning">{{ __('apps.show.images_states.update') }} · {{ __('apps.updates.changes.'.$dockerApp->imageChange($service['service'])) }}</x-badge>
                                             @endif
                                         </td>
                                         @can('update', $dockerApp)

@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- Apps → Updates: check the images of all application servers every 6, 12 or 24 hours (24 by default), and per project update by hand, automatically for rebuilds and bug fixes, or automatically for everything, at a set hour (4:00 by default). Each update takes a backup first and goes back to the previous images if a container does not come up. Newer images are shown as rebuild, bug fix, new features or new major version from their version label.
+
 ## [0.10.7] - 2026-12-11
 
 Update from 0.10.6 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
