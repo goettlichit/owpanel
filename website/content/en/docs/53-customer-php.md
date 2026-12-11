@@ -6,9 +6,13 @@ icon: brand-php
 slug: customer-php
 ---
 
+## Type of the website
+
+Under **Type and PHP → Type of the website** you switch between **PHP** and **Static (HTML, no PHP)**. Static only serves finished files such as HTML, CSS and images; PHP files are then neither run nor shown. Your files stay when switching.
+
 ## PHP version
 
-Your website runs with PHP 8.5 or 8.6. Under **PHP → PHP version** you switch the version. The website is unreachable for about a second. Cron jobs that call `php` then use the new version too.
+Your website runs with PHP 8.5 or 8.6. Under **Type and PHP → PHP version** you switch the version. The website is unreachable for about a second. Cron jobs that call `php` then use the new version too.
 
 After switching, check that everything works as usual. If there are errors, simply switch back. Whether your application supports a version is usually stated in its system requirements.
 

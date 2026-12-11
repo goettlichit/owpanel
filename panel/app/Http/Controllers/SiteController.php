@@ -117,15 +117,20 @@ class SiteController extends Controller
             'customer' => self::ownerRule(),
             'dns' => ['sometimes', 'boolean'],
             'php' => ['sometimes', 'nullable', 'string', Rule::in(config('owpanel.php_versions'))],
+            'type' => ['sometimes', 'string', Rule::in(Site::TYPES)],
         ]);
 
         $server = $servers->count() > 1 ? $servers->find($validated['server']) : $servers->first();
+        // PHP or files only (E-254); a static website has no PHP version.
+        $type = $validated['type'] ?? Site::TYPE_PHP;
         // PHP version (E-172): one the chosen server has, else its default.
-        $php = $validated['php'] ?? null;
+        $php = $type === Site::TYPE_PHP ? ($validated['php'] ?? null) : null;
         if ($php !== null && ! in_array($php, $server->phpVersions(), true)) {
             return back()->withInput()->withErrors(['php' => __('sites.php.not_installed', ['version' => $php])]);
         }
-        $php ??= $server->defaultPhpVersion();
+        if ($type === Site::TYPE_PHP) {
+            $php ??= $server->defaultPhpVersion();
+        }
         $tls = (bool) ($validated['tls'] ?? false);
         // www.<domain> too (E-110), if possible and free.
         $www = (bool) ($validated['www'] ?? false);
@@ -142,14 +147,14 @@ class SiteController extends Controller
             return $refused;
         }
 
-        $site = DB::transaction(function () use ($request, $server, $domain, $tls, $www, $php, $customer, $adminOwned) {
+        $site = DB::transaction(function () use ($request, $server, $domain, $tls, $www, $php, $type, $customer, $adminOwned) {
             $site = new Site;
             $site->forceFill([
                 'server_id' => $server->getKey(),
                 'customer_id' => $customer?->getKey(),
                 'admin_owned' => $adminOwned,
                 'domain' => $domain,
-                'type' => Site::TYPE_PHP,
+                'type' => $type,
                 'system_user' => Site::freeSystemUser(),
                 'wants_tls' => $tls,
                 'www' => $www,
@@ -162,6 +167,7 @@ class SiteController extends Controller
                 'domain' => $site->domain,
                 'system_user' => $site->system_user,
                 'server' => $server->getKey(),
+                'type' => $type,
             ], $request->user());
 
             return $site;
@@ -415,6 +421,9 @@ class SiteController extends Controller
     {
         Gate::authorize('changePhp', $site);
         $php = $request->validate(['php' => ['required', 'string', Rule::in(config('owpanel.php_versions'))]])['php'];
+        if ($site->isStatic()) {
+            return back()->with('error', __('sites.type.no_php'));
+        }
 
         if ($site->status !== SiteStatus::Active || $site->hasOpenTasks()) {
             return back()->with('error', __('sites.php.busy'));
@@ -438,6 +447,49 @@ class SiteController extends Controller
     }
 
     /**
+     * Switches the website between PHP and files only (E-254), for
+     * administrators and the customer of the website. To static the backend
+     * stops passing anything to PHP first, then the pool goes; back to PHP
+     * the pool comes first, in the chosen version or the server's default.
+     * The files stay. The type shown changes when the server reports it.
+     */
+    public function updateType(Request $request, Site $site): RedirectResponse
+    {
+        Gate::authorize('changePhp', $site);
+        $validated = $request->validate([
+            'type' => ['required', 'string', Rule::in(Site::TYPES)],
+            'php' => ['sometimes', 'nullable', 'string', Rule::in(config('owpanel.php_versions'))],
+        ]);
+        $type = $validated['type'];
+
+        if ($site->status !== SiteStatus::Active || $site->hasOpenTasks()) {
+            return back()->with('error', __('sites.php.busy'));
+        }
+        if ($type === $site->type) {
+            return back();
+        }
+        $php = null;
+        if ($type === Site::TYPE_PHP) {
+            $php = $validated['php'] ?? $site->server->defaultPhpVersion();
+            if (! in_array($php, $site->server->phpVersions(), true)) {
+                return back()->with('error', __('sites.php.not_installed', ['version' => $php]));
+            }
+        }
+
+        DB::transaction(function () use ($request, $site, $type, $php) {
+            Audit::record('site.type_changed', $site, ['domain' => $site->domain, 'from' => $site->type, 'to' => $type, 'php' => $php], $request->user());
+            $task = SiteDeploy::configure($site, $request->user(), $site->tls || $site->wants_tls, php: $php,
+                settings: $type === Site::TYPE_PHP ? PhpSettings::effective($site) : null, type: $type);
+            // Cron jobs get the php of the website again, or none.
+            if ($site->cronJobs()->exists()) {
+                ServerTask::start($site->server, ScriptCall::siteCron($site->system_user, []), $request->user(), $site, after: $task);
+            }
+        });
+
+        return $this->afterTask($request, $site);
+    }
+
+    /**
      * PHP settings of the website (E-173): memory, upload size, run time and
      * whether errors are shown, within the package of the customer. A
      * customer without a package keeps the defaults (E-125).
@@ -445,6 +497,9 @@ class SiteController extends Controller
     public function updatePhpSettings(Request $request, Site $site): RedirectResponse
     {
         Gate::authorize('changePhp', $site);
+        if ($site->isStatic()) {
+            return back()->with('error', __('sites.type.no_php'));
+        }
         if (! $request->user()->isAdmin() && ! PhpSettings::customerMayChange($site)) {
             return back()->with('error', __('sites.php_settings.no_package'));
         }

@@ -96,10 +96,12 @@
                             </dd>
 
                             <dt class="col-sm-4">{{ __('sites.details.type') }}</dt>
-                            <dd class="col-sm-8">{{ __('sites.form.type_php') }}</dd>
+                            <dd class="col-sm-8">{{ __('sites.form.type_'.$site->type) }}</dd>
 
-                            <dt class="col-sm-4">{{ __('sites.details.php') }}</dt>
-                            <dd class="col-sm-8">{{ $site->php_version ?? __('sites.details.not_yet') }}</dd>
+                            @unless ($site->isStatic())
+                                <dt class="col-sm-4">{{ __('sites.details.php') }}</dt>
+                                <dd class="col-sm-8">{{ $site->php_version ?? __('sites.details.not_yet') }}</dd>
+                            @endunless
 
                             <dt class="col-sm-4">{{ __('sites.details.created') }}</dt>
                             <dd class="col-sm-8"><x-time :value="$site->created_at" /></dd>

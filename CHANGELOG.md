@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- Static websites: choose PHP or static (files only, no PHP-FPM pool) when creating a website and switch at any time under “Type and PHP”, also in the customer area. PHP files on a static website are neither run nor shown.
+
 ## [0.10.6] - 2026-12-11
 
 Update from 0.10.5 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.

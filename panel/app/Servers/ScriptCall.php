@@ -350,8 +350,15 @@ final readonly class ScriptCall
      *
      * @param  array{memory: int, upload: int, time: int, processes: int, errors: bool}|null  $settings
      */
-    public static function siteCreate(string $domain, string $user, bool $https, string $listen = '127.0.0.1', string $gateway = '127.0.0.1', bool $existingOnly = false, ?string $php = null, ?array $settings = null, ?string $alias = null): self
+    public static function siteCreate(string $domain, string $user, bool $https, string $listen = '127.0.0.1', string $gateway = '127.0.0.1', bool $existingOnly = false, ?string $php = null, ?array $settings = null, ?string $alias = null, string $type = Site::TYPE_PHP): self
     {
+        // PHP or files only (E-254); a static website has no PHP version.
+        if (! in_array($type, Site::TYPES, true)) {
+            throw new InvalidArgumentException('Invalid site type.');
+        }
+        if ($type === Site::TYPE_STATIC) {
+            $php = null;
+        }
         if (! Domain::isValid($domain) || ($alias !== null && (! Domain::isValid($alias) || $alias === $domain))) {
             throw new InvalidArgumentException('Invalid domain.');
         }
@@ -378,7 +385,7 @@ final readonly class ScriptCall
 
         return new self(ServerScript::SiteCreate, [
             '--domain', $domain,
-            '--type', Site::TYPE_PHP,
+            '--type', $type,
             '--user', $user,
             ...($https ? ['--https'] : []),
             ...($listen !== '127.0.0.1' ? ['--listen', $listen] : []),

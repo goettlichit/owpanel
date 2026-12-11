@@ -31,6 +31,7 @@ return [
         'unban' => 'Unbanning address …',
         'www' => 'Switching www …',
         'php' => 'Switching PHP …',
+        'type' => 'Switching the type …',
         'webserver' => 'Transferring rules …',
     ],
 

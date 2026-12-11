@@ -15,7 +15,7 @@ Gibt es mehrere Server, wählst du auch den Server. Vorgeschlagen ist der mit de
 Das Panel richtet dann im Hintergrund ein:
 
 - einen eigenen **Linux-Benutzer** mit zufälliger Nummer, etwa `ow38217`
-- einen eigenen **PHP-FPM-Pool** in der gewählten PHP-Version, standardmäßig PHP 8.5
+- einen eigenen **PHP-FPM-Pool** in der gewählten PHP-Version, standardmäßig PHP 8.5; bei einer statischen Webseite keinen
 - die **NGINX-Konfiguration**
 - ein **Zertifikat** von Let's Encrypt mit **HTTP/3** über QUIC, HTTP/2 und HTTP/1.1 als Rückfall
 
@@ -23,17 +23,23 @@ Das Panel richtet dann im Hintergrund ein:
 Damit das Zertifikat klappt, muss der DNS-Eintrag der Domain schon auf den Server zeigen. Liegt die Domain bei Hetzner, legt das Panel die Einträge mit **DNS-Einträge bei Hetzner anlegen** selbst an; mehr dazu unter [DNS](docs:dns). Schlägt die Anfrage fehl, bleibt die Webseite über HTTP erreichbar, und du forderst das Zertifikat später mit **Zertifikat anfordern** erneut an.
 :::
 
+## PHP oder statisch
+
+Beim Anlegen wählst du den **Typ**: **PHP** für WordPress, Shops und andere PHP-Anwendungen, oder **Statisch (HTML, ohne PHP)** für Seiten aus fertigen Dateien, etwa aus einem Generator wie Hugo oder Astro. Eine statische Webseite hat keinen PHP-FPM-Pool und liefert nur Dateien aus; PHP-Dateien werden weder ausgeführt noch angezeigt. SFTP, Zertifikat mit HTTP/3, Backups, eigene Regeln und Statistik gibt es bei beiden.
+
+Umstellen kannst du den Typ jederzeit im Menü der Webseite unter **Typ und PHP**; Kunden finden denselben Menüpunkt. Die Dateien bleiben dabei erhalten, die Webseite ist etwa eine Sekunde nicht erreichbar. Beim Wechsel zu PHP wählst du die PHP-Version.
+
 ## PHP-Version
 
 Jede Webseite läuft mit PHP 8.5 oder PHP 8.6. Ältere Versionen bietet OWPanel bewusst nicht an. Neue Webseiten bekommen PHP 8.5, beim Anlegen kannst du eine andere Version wählen.
 
-Umstellen kannst du die Version im Menü der Webseite unter **PHP** in der Karte **PHP-Version**; Kunden finden denselben Menüpunkt bei ihrer Webseite. Die Webseite ist dabei etwa eine Sekunde nicht erreichbar. Cronjobs nutzen danach ebenfalls die neue Version, wenn sie `php` aufrufen. Prüfe nach dem Umstellen, ob die Webseite wie gewohnt läuft.
+Umstellen kannst du die Version im Menü der Webseite unter **Typ und PHP** in der Karte **PHP-Version**; Kunden finden denselben Menüpunkt bei ihrer Webseite. Die Webseite ist dabei etwa eine Sekunde nicht erreichbar. Cronjobs nutzen danach ebenfalls die neue Version, wenn sie `php` aufrufen. Prüfe nach dem Umstellen, ob die Webseite wie gewohnt läuft.
 
 Das Panel bietet nur Versionen an, die auf dem Server installiert sind; welche das sind, steht unter **Server → Zustand**. Eine neue Version wie PHP 8.6 installiert der Installer erst, wenn sie als endgültige Version und nicht nur als Vorabversion bereitsteht. Ist sie es noch nicht, führe den Installer später einfach erneut aus.
 
 ## PHP-Einstellungen
 
-Ebenfalls unter **PHP** stellst du in der Karte **PHP-Einstellungen** ein, wie viel Arbeitsspeicher ein Aufruf der Webseite bekommt, wie groß eine hochgeladene Datei höchstens sein darf und wie lange ein Aufruf höchstens läuft. Dazu kommt, ob Fehler im Browser erscheinen; schalte das nur zur Fehlersuche ein. Ohne Änderung gelten 256 MB, 64 MB und 60 Sekunden.
+Ebenfalls unter **Typ und PHP** stellst du in der Karte **PHP-Einstellungen** ein, wie viel Arbeitsspeicher ein Aufruf der Webseite bekommt, wie groß eine hochgeladene Datei höchstens sein darf und wie lange ein Aufruf höchstens läuft. Dazu kommt, ob Fehler im Browser erscheinen; schalte das nur zur Fehlersuche ein. Ohne Änderung gelten 256 MB, 64 MB und 60 Sekunden.
 
 Die Höchstwerte kommen aus dem Paket des Kunden, ebenso die Zahl der PHP-Prozesse, die gleichzeitig für die Webseite laufen. Die Karte zeigt, was erlaubt ist. Kunden ändern die Werte unter **PHP** bei ihrer Webseite; ohne Paket bleiben die Standardwerte. Die Werte stehen fest in der PHP-Konfiguration der Webseite: Eine `.user.ini` oder `ini_set()` kann sie nicht erhöhen. Andere Einstellungen, etwa die Zeitzone, lassen sich weiter über eine `.user.ini` im Ordner der Webseite setzen.
 

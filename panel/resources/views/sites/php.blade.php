@@ -15,8 +15,11 @@
                 </x-card>
             </div>
         @else
-            @include('sites._php', ['action' => route($area.'sites.php', $site)])
-            @include('sites._php_settings', ['action' => route($area.'sites.php.settings', $site)])
+            @include('sites._type', ['action' => route($area.'sites.type', $site)])
+            @unless ($site->isStatic())
+                @include('sites._php', ['action' => route($area.'sites.php', $site)])
+                @include('sites._php_settings', ['action' => route($area.'sites.php.settings', $site)])
+            @endunless
         @endif
     </div>
 </x-layouts.app>

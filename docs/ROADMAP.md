@@ -312,6 +312,7 @@ Noch nicht zugesagt:
 - Harte Grenzen für CPU und Arbeitsspeicher je Website über cgroups (eigener PHP-FPM-Dienst je Website; `memory_limit` und PHP-Prozesse gibt es mit E-173)
 - Weitere Rollen und Rechte
 - Python-Websites
+- Node.js-Websites für Kunden (Prozess je Website, Ports, Logs, Neustarts); bis dahin laufen Node-Dienste als Docker-App für Administratoren (E-254)
 - WordPress-Installation
 - Weitere DNS-Anbieter neben Hetzner (etwa Cloudflare, INWX, deSEC) für Anlegen und Korrigieren auf der DNS-Seite; die Prüfung über die Nameserver funktioniert schon mit jedem Anbieter (Idee vom 2026-11-15)
 - Auswertung von Firewall und Fail2ban im Panel: blockierte Verbindungen und Verlauf (gesperrte Adressen und Entsperren gibt es seit E-090)

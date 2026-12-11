@@ -47,7 +47,7 @@ Alles andere ist anbieterunabhängig: NGINX, PHP-FPM, MariaDB, Zertifikate, Fire
 - Alternativ Anmeldung über Pocket ID (OIDC)
 - Audit-Log
 - Serverstatus und Einrichtungslogs
-- Websites: PHP, Node.js, statisch und Reverse Proxy
+- Websites: PHP oder statisch (nur Dateien, ohne PHP), beim Anlegen wählbar und jederzeit umstellbar (E-254). Reverse Proxy und Node-Dienste laufen als Docker-App für Administratoren (E-163), nicht als Kunden-Website
 - PHP 8.5 und 8.6 von packages.sury.org, je Website wählbar, und NGINX von nginx.org (E-042, E-172)
 - Eigener Linux-Benutzer pro Website
 - Let's-Encrypt-Zertifikate

@@ -107,6 +107,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/sites/{site}/www', [SiteController::class, 'updateWww'])->name('sites.www');
             Route::post('/sites/{site}/php', [SiteController::class, 'updatePhp'])->name('sites.php');
             Route::post('/sites/{site}/php/settings', [SiteController::class, 'updatePhpSettings'])->name('sites.php.settings');
+            Route::post('/sites/{site}/type', [SiteController::class, 'updateType'])->name('sites.type');
         });
         // Cron jobs and databases of the own website (E-144), with the same
         // controllers as the administration.
@@ -325,6 +326,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/sites/{site}/www', [SiteController::class, 'updateWww'])->name('sites.www');
             Route::post('/sites/{site}/php', [SiteController::class, 'updatePhp'])->name('sites.php');
             Route::post('/sites/{site}/php/settings', [SiteController::class, 'updatePhpSettings'])->name('sites.php.settings');
+            Route::post('/sites/{site}/type', [SiteController::class, 'updateType'])->name('sites.type');
             Route::post('/sites/{site}/domain', [SiteController::class, 'updateDomain'])->name('sites.domain');
             Route::post('/sites/{site}/databases', [DatabaseController::class, 'store'])->name('databases.store');
             Route::post('/databases/{database}/retry', [DatabaseController::class, 'retry'])->name('databases.retry');
