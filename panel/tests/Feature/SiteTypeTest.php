@@ -50,8 +50,10 @@ class SiteTypeTest extends TestCase
         $this->assertSame(Site::TYPE_STATIC, $site->type);
         $this->assertNull($site->php_version);
 
-        $this->actingAs($admin)->get("/sites/{$site->id}/php")->assertOk()
-            ->assertSee(__('sites.type.title'))->assertDontSee(__('sites.php_settings.title'));
+        // Type on "Website"; no menu entry PHP, its page leads to "Website".
+        $this->actingAs($admin)->get("/sites/{$site->id}/website")->assertOk()
+            ->assertSee(__('sites.type.title'))->assertDontSee(route('sites.php.show', $site), false);
+        $this->actingAs($admin)->get("/sites/{$site->id}/php")->assertRedirect(route('sites.website.show', $site));
         $this->actingAs($admin)->get('/sites')->assertOk()->assertSee(__('sites.type.static'));
         $this->actingAs($admin)->post('/sites', ['domain' => 'other.example.de', 'type' => 'node'])->assertSessionHasErrors('type');
     }
@@ -125,7 +127,9 @@ class SiteTypeTest extends TestCase
         $this->actingAs($user)->post("/sites/{$own->id}/type", ['type' => 'static'])->assertForbidden();
         $this->assertSame(0, ServerTask::count());
 
-        $this->actingAs($user)->get("/my/sites/{$own->id}/php")->assertOk()->assertSee(__('sites.type.title'));
+        $this->actingAs($user)->get("/my/sites/{$own->id}/website")->assertOk()->assertSee(__('sites.type.title'))
+            ->assertDontSee(__('sites.customer.title'))->assertSee(route('my.sites.php.show', $own), false);
+        $this->actingAs($user)->get("/my/sites/{$foreign->id}/website")->assertForbidden();
         $this->actingAs($user)->post("/my/sites/{$own->id}/type", ['type' => 'static'])->assertRedirect();
         $this->assertSame(['--type', 'static'], array_slice(ServerTask::where('script', ServerScript::SiteCreate->value)->sole()->arguments, 2, 2));
     }

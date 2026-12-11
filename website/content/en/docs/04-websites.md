@@ -27,13 +27,13 @@ For the certificate to work, the domain's DNS record must already point to the s
 
 When creating a website you choose the **type**: **PHP** for WordPress, shops and other PHP applications, or **Static (HTML, no PHP)** for sites made of finished files, for example from a generator such as Hugo or Astro. A static website has no PHP-FPM pool and only serves files; PHP files are neither run nor shown. SFTP, certificate with HTTP/3, backups, own rules and statistics work for both.
 
-You can switch the type at any time in the website's menu under **Runtime**; customers find the same menu entry. The files stay, and the website is unreachable for about a second. When switching to PHP you choose the PHP version.
+You can switch the type at any time in the website's menu under **Website**; customers find the same menu entry. There you also assign the website to a customer; domain and www address are under **Domain**. The files stay, and the website is unreachable for about a second. When switching to PHP you choose the PHP version. The menu entry **PHP** only exists for PHP websites.
 
 ## PHP version
 
 Every website runs on PHP 8.5 or PHP 8.6. OWPanel does not offer older versions on purpose. New websites get PHP 8.5; you can choose another version when creating one.
 
-You switch the version in the website's menu under **Runtime** in the card **PHP version**; customers find the same menu entry for their website. The website cannot be reached for about a second while switching. Cron jobs then use the new version too when they call `php`. Check after switching that the website works as usual.
+You switch the version in the website's menu under **PHP** in the card **PHP version**; customers find the same menu entry for their website. The website cannot be reached for about a second while switching. Cron jobs then use the new version too when they call `php`. Check after switching that the website works as usual.
 
 The panel only offers versions installed on the server; you see them under **Server → State**. The installer installs a new version such as PHP 8.6 only once it is available as a final release, not just as a pre-release. If it is not yet, simply run the installer again later.
 

@@ -22,7 +22,7 @@
     </div>
 @elseif ($site->owner() === \App\Models\Site::OWNER_UNASSIGNED)
     <div class="form-hint text-warning">{{ __('packages.note.unassigned') }}
-        <a href="{{ route('sites.domain.show', $site) }}">{{ __('packages.note.assign') }}</a></div>
+        <a href="{{ route('sites.website.show', $site) }}">{{ __('packages.note.assign') }}</a></div>
 @elseif ($site->owner() === \App\Models\Site::OWNER_CUSTOMER && $package === null)
     <div class="form-hint text-warning">{{ __('packages.note.no_package') }}
         <a href="{{ route('customers.package.show', $site->customer) }}">{{ __('packages.note.choose') }}</a></div>

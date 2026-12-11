@@ -4,8 +4,12 @@
     @can('checkDns', $site)
         <x-nav-link route="my.sites.dns" :params="$site" icon="world-www" active="my.sites.dns*">{{ __('sites.menu.dns') }}</x-nav-link>
     @endcan
+    {{-- Website (type), and PHP only for PHP websites (E-254). --}}
     @can('changePhp', $site)
-        <x-nav-link route="my.sites.php.show" :params="$site" icon="brand-php">{{ __('sites.menu.php') }}</x-nav-link>
+        <x-nav-link route="my.sites.website.show" :params="$site" icon="app-window">{{ __('sites.menu.website') }}</x-nav-link>
+        @unless ($site->isStatic())
+            <x-nav-link route="my.sites.php.show" :params="$site" icon="brand-php">{{ __('sites.menu.php') }}</x-nav-link>
+        @endunless
     @endcan
     @can('viewAny', [\App\Models\Database::class, $site])
         <x-nav-link route="my.databases.index" :params="$site" icon="database" active="my.databases.*">{{ __('sites.menu.databases') }}</x-nav-link>

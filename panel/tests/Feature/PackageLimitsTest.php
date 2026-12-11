@@ -186,7 +186,7 @@ class PackageLimitsTest extends TestCase
         $site = Site::factory()->create();
         $customer = Customer::factory()->create();
 
-        $this->actingAs($admin)->get("/sites/{$site->id}/domain")->assertOk()
+        $this->actingAs($admin)->get("/sites/{$site->id}/website")->assertOk()
             ->assertSeeInOrder(['Nicht zugeordnet', 'Administration', 'Kunden']);
 
         $this->actingAs($admin)->patch("/sites/{$site->id}/customer", ['customer' => 'admin'])

@@ -242,7 +242,7 @@ class SiteController extends Controller
             'owner' => $site->owner(),
         ], $request->user());
 
-        return redirect()->route('sites.domain.show', $site)->with('status', match ($site->owner()) {
+        return redirect()->route('sites.website.show', $site)->with('status', match ($site->owner()) {
             Site::OWNER_CUSTOMER => __('sites.customer.toast_assigned', ['name' => $customer->display_name]),
             Site::OWNER_ADMIN => __('sites.customer.toast_admin'),
             default => __('sites.customer.toast_removed'),
@@ -290,27 +290,45 @@ class SiteController extends Controller
     }
 
     /**
-     * "Website and domain": domain, www address and customer of a website
-     * on one page of the website's left menu (E-137).
+     * "Website": the type (PHP or static, E-254) and, for administrators,
+     * whom the website belongs to (E-137), for both areas.
+     */
+    public function websitePage(Site $site): View
+    {
+        Gate::authorize('view', $site);
+        abort_unless(Gate::any(['changePhp', 'assignCustomer'], $site), 403);
+
+        return view('sites.website', [
+            'site' => $site->load('server'),
+            'busy' => $site->isBusy(),
+            'customers' => Gate::allows('assignCustomer', $site) ? Customer::orderBy('number')->get() : collect(),
+        ]);
+    }
+
+    /**
+     * "Domain": domain and www address of a website (E-110, E-112).
      */
     public function domainPage(Site $site): View
     {
         Gate::authorize('view', $site);
-        abort_unless(Gate::any(['changeDomain', 'requestCertificate', 'assignCustomer'], $site), 403);
+        abort_unless(Gate::any(['changeDomain', 'requestCertificate'], $site), 403);
 
         return view('sites.domain', [
             'site' => $site,
             'busy' => $site->isBusy(),
-            'customers' => Customer::orderBy('number')->get(),
         ]);
     }
 
     /**
      * PHP version and settings of the website (E-172, E-173), for both areas.
      */
-    public function phpPage(Site $site): View
+    public function phpPage(Site $site): View|RedirectResponse
     {
         Gate::authorize('changePhp', $site);
+        // A static website has no PHP; its type is on the page "Website".
+        if ($site->isStatic()) {
+            return redirect()->route(Area::prefix().'sites.website.show', $site);
+        }
 
         return view('sites.php', [
             'site' => $site->load(['server', 'customer.package']),
