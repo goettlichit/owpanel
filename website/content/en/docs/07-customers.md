@@ -30,7 +30,7 @@ He sees no servers, Linux paths, task logs or other customers, and the pages of 
 
 ## Assignment and packages
 
-Every website belongs to a **customer**, to the **administration** or is **unassigned**. You set this when creating it or later under **Website and domain → Assignment**. Websites of the administration are your own, such as your homepage. The list of all websites shows them in three groups divided by a line: administration, unassigned and customers.
+Every website belongs to a **customer**, to the **administration** or is **unassigned**. You set this when creating it or later under **Website → Assignment**. Websites of the administration are your own, such as your homepage. The list of all websites shows them in three groups divided by a line: administration, unassigned and customers.
 
 Under **Customers → Packages** you set how much storage and how many websites, databases and cron jobs a customer may have and how often his cron jobs may run at most. The section **PHP** holds the highest memory, upload size and run time of each website and the number of PHP processes per website; a new package starts with 512 MB, 128 MB, 300 seconds and 10 processes. The memory of a website is thus at most processes × memory. When you change these values, they apply at once to all websites of the customers with the package; settings above them are cut. The limits apply only to websites assigned to a customer with a package and count over all his websites. Websites of the administration and unassigned websites have no limits; for unassigned websites and customers without a package the panel shows a note.
 

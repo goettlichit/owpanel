@@ -6,13 +6,12 @@ Die Reihenfolge ist vorläufig. Zeitangaben fehlen bewusst, bis erste Erfahrungs
 
 - [x] Projektbeschreibung und Dokumentation anlegen
 - [x] Lizenz wählen und `LICENSE` ergänzen
-- [ ] Offene Fragen mit Priorität „vor der GitHub-Veröffentlichung“ und „vor Meilenstein 1“ klären
+- [x] Offene Fragen mit Priorität „vor der GitHub-Veröffentlichung“ und „vor Meilenstein 1“ klären
 - [x] Git-Repository anlegen und auf GitHub hochladen (zunächst privat, siehe F-013)
-- [ ] Private Sicherheitsmeldungen auf GitHub aktivieren
+- [x] Private Sicherheitsmeldungen auf GitHub aktivieren
 - [x] Hetzner-Cloud-Server mit Debian 13 als Wegwerf-VM und Snapshot bereitstellen
-- [ ] In einer Hetzner Cloud Firewall, falls genutzt, TCP 22, 80, 443 und UDP 443 freigeben
+- [x] In einer Hetzner Cloud Firewall, falls genutzt, TCP 22, 80, 443 und UDP 443 freigeben
 - [x] Test-Subdomain auf den Server zeigen lassen
-- [ ] CloudPanel, ISPConfig und Coolify kurz selbst testen
 
 **Fertig, wenn:** Das Repository steht mit Lizenz bereit, und eine frische Test-VM lässt sich in wenigen Minuten wiederherstellen.
 
@@ -71,7 +70,7 @@ Die Reihenfolge ist vorläufig. Zeitangaben fehlen bewusst, bis erste Erfahrungs
 - [x] Logs und Aufgaben je Website (E-086), Logs von Panel und Servern unter „Aufgaben & Logs“ (E-087); auf der Test-VM abgenommen am 2026-11-11
 - [x] Cronjobs und SFTP je Website (E-088, E-089)
 - [x] Firewall-Verwaltung: eigene Port-Regeln, fail2ban-Ausnahmen und Sperren (E-090)
-- [ ] Hinweis im Panel, wenn ein Server neu gestartet werden muss, und Übersicht der ausstehenden und eingespielten Updates mit Neustart-Knopf (E-047, E-076); Übersicht auf der Test-VM angesehen am 2026-11-10, Neustart-Knopf abgenommen am 2026-11-11 (E-080: Hinweis verschwindet danach von selbst)
+- [x] Hinweis im Panel, wenn ein Server neu gestartet werden muss, und Übersicht der ausstehenden und eingespielten Updates mit Neustart-Knopf (E-047, E-076); Übersicht auf der Test-VM angesehen am 2026-11-10, Neustart-Knopf abgenommen am 2026-11-11 (E-080: Hinweis verschwindet danach von selbst)
 - [x] Links zu Impressum und Datenschutz des Anbieters in den Einstellungen, angezeigt in der Fußzeile (E-067, E-091)
 - [x] Benutzerverwaltung: weitere Administratoren anlegen und Konten löschen, Start-Passwort mit Pflicht zur Änderung (E-081); auf der Test-VM abgenommen am 2026-11-11
 
@@ -240,8 +239,8 @@ Am 2026-11-14 pausiert, am 2026-11-20 geklärt (E-161 bis E-168). Umgesetzt wird
 - [x] „Server nicht erreichbar“ mit Zahl der betroffenen Webseiten (E-168); beim Panel-Server alle, weil er das Gateway ist
 - [x] Sperrlisten des Gateways auf Wunsch für alle Server (E-209)
 - [x] Server nur beobachten (E-189, E-215), etwa eine Mailcow-VM: einbinden wie oben, aber ohne Provisionierung; Zustand, Debian-Updates anzeigen und installieren, Neustart, Snapshots, Benachrichtigungen; bei Mailcow eine eigene lesende Prüfung wie `update.sh --check`
-- [ ] Wiederherstellung des Panels mit privatem Netz in `docs/WIEDERHERSTELLUNG.md`
-- [ ] Anleitung auf Deutsch und Englisch
+- [x] Anleitung auf Deutsch und Englisch („Mehrere Server“ auf owpanel.org)
+- Wiederherstellung des Panels mit privatem Netz in `docs/WIEDERHERSTELLUNG.md`: zurückgestellt (2026-12-11), steht unter „Ideen für später“
 
 **Fertig, wenn:** Eine bestehende Standalone-Installation bekommt ohne Migration einen zweiten Server. Eine Website darauf ist über das Gateway mit Zertifikat und HTTP/3 erreichbar und per SFTP über den Hostnamen ihres Servers. Fällt der zweite Server aus, laufen Panel, Queue und die Websites der anderen Server weiter.
 
@@ -274,10 +273,10 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 - [x] Backups entfernter Apps anzeigen und löschen; beim Entfernen wahlweise mitlöschen (E-234, PR #71, abgenommen am 2026-12-08)
 - [x] Entfernte App aus dem Backup als Projekt zurückholen; Apps → Backups (E-235, PR #72, abgenommen am 2026-12-08)
 - [x] Webseiten → Backups; Menüs mit Linie vor „anlegen“ (E-236, PR #73, abgenommen am 2026-12-08)
-- [ ] Umzug einer App wie in Meilenstein 5.1 (E-223)
+- Umzug einer App wie in Meilenstein 5.1 (E-223): zurückgestellt bis zu einem zweiten Anwendungs-Server (2026-12-11), steht unter „Ideen für später“
 - [x] Anleitung auf Deutsch und Englisch mit Beispiel für Pocket ID, auch für den Umstieg vom Nginx Proxy Manager: Seite „Docker-Apps“ auf owpanel.org, Verweise unter „Mehrere Server“ und „Backups“ (PR #77)
 - [x] Release 0.10.0 am 2026-12-09 mit allem oben außer dem Umzug, am selben Tag 0.10.1 mit zwei Korrekturen bei „Server entfernen“ (E-242, E-243), am 2026-12-10 0.10.2 mit `container_name` in Apps (E-244) 0.10.3 mit Containernamen in der Anzeige, häufigerem Lesen des Zustands und absichtlich angehaltenen Projekten (E-245, E-246) 0.10.4 mit der Seite „vorübergehend nicht erreichbar“ für nicht laufende Apps, nächtlichem Aufräumen der Sitzungen und Sicherheitsupdates (E-247 bis E-249) 0.10.5 mit warmen Grautönen und ohne Safari-Fehler nach Aufgaben auf dem Panel-Server (E-250, E-251) 0.10.6 mit Suche im Audit-Log und Nachrichten im Panel, die eine Push-Nachricht direkt öffnet (E-252, E-253) 0.10.7 mit statischen Webseiten und dem Menü Webseite, Domain und PHP (E-254) und 0.10.8 mit einstellbarer Prüfung und automatischen Updates der App-Images (E-255); der Umzug einer App folgt, sobald es einen zweiten Anwendungs-Server zum Testen gibt
-- [ ] Pocket ID auf gw01 als App nach der Anleitung (Abnahme des Meilensteins)
+- [x] Pocket ID als App auf dem Anwendungs-Server, erreichbar über das Gateway des Panel-Servers; Apps laufen nie auf dem Panel-Server (E-219). Am 2026-12-11 umgezogen, zusammen mit den übrigen Docker-Projekten
 
 **Fertig, wenn:** Pocket ID läuft als App auf einem Anwendungs-Server, ist über das Gateway mit Zertifikat und HTTP/3 erreichbar, und der Nginx Proxy Manager wird nicht mehr gebraucht.
 
@@ -299,6 +298,8 @@ Später, mit eigener Entscheidung: Websites über die API anlegen und sperren, W
 
 Noch nicht zugesagt:
 
+- Umzug einer App zwischen Anwendungs-Servern wie Meilenstein 5.1 (E-223), sobald ein zweiter Anwendungs-Server zum Testen da ist
+- Wiederherstellung des Panels mit privatem Netz in `docs/WIEDERHERSTELLUNG.md`
 - Server → Dienste: „Neu laden“ und „Neu starten“ für NGINX und PHP-FPM über ein freigegebenes Skript `server-service` (E-133); den Zustand der Dienste zeigt Server → Zustand seit E-160
 - Zweites Gateway mit keepalived und Floating IPs (E-164)
 - Eigene ausgehende IPv6 je Website über SNAT nach Linux-Benutzer (E-162)

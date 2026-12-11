@@ -70,7 +70,7 @@ Eine eigene Platzhalterseite legst du als `/etc/owpanel/site-welcome.html` auf d
 
 ## Auch unter www erreichbar
 
-Mit **Auch unter www erreichbar** beim Anlegen, oder später mit **www-Adresse einschalten** unter **Webseite und Domain**, antwortet die Webseite zusätzlich unter `www.<Domain>`. Wer diese Adresse aufruft, landet dauerhaft (301) auf der Domain, mit Pfad und Parametern. Die Option gibt es nur für Hauptdomains wie `owpanel.org` oder `example.co.uk`; dort ist sie vorausgewählt. Für Subdomains wie `shop.example.de` ist sie ausgegraut.
+Mit **Auch unter www erreichbar** beim Anlegen, oder später mit **www-Adresse einschalten** unter **Domain**, antwortet die Webseite zusätzlich unter `www.<Domain>`. Wer diese Adresse aufruft, landet dauerhaft (301) auf der Domain, mit Pfad und Parametern. Die Option gibt es nur für Hauptdomains wie `owpanel.org` oder `example.co.uk`; dort ist sie vorausgewählt. Für Subdomains wie `shop.example.de` ist sie ausgegraut.
 
 1. Lege im DNS für `www.<Domain>` einen A- bzw. AAAA-Eintrag auf denselben Server an.
 2. Schalte die www-Adresse ein. Hat die Webseite ein Zertifikat, fordert das Panel sofort ein neues an, das beide Namen abdeckt.
@@ -79,7 +79,7 @@ Fehlt der DNS-Eintrag noch, bekommt die Domain allein ihr Zertifikat, und `www` 
 
 ## Domain ändern
 
-Gefällt dir die Domain nicht mehr, ziehst du die Webseite unter **Webseiten → Webseite → Webseite und Domain** auf eine neue um. Dateien, Datenbanken, SFTP, Cronjobs und Backups bleiben, wie sie sind, denn sie gehören zum Benutzer der Webseite und nicht zur Domain.
+Gefällt dir die Domain nicht mehr, ziehst du die Webseite unter **Webseiten → Webseite → Domain** auf eine neue um. Dateien, Datenbanken, SFTP, Cronjobs und Backups bleiben, wie sie sind, denn sie gehören zum Benutzer der Webseite und nicht zur Domain.
 
 1. Lege im DNS einen A- bzw. AAAA-Eintrag für die neue Domain auf den Server an, bei eingeschalteter www-Adresse auch für `www.<neue Domain>`.
 2. Trage die neue Domain ein und klicke auf **Domain ändern**.

@@ -23,6 +23,8 @@ Das Panel meldet sich per E-Mail und als Push-Nachricht auf Handy oder Desktop, 
 - ein Dienst läuft nicht: nginx, MariaDB, fail2ban, Docker (auf einem Mailcow-Server), nftables oder PHP-FPM, sofern er auf dem Server eingeschaltet ist
 - Storage Box der Backups fast voll (ab 90 %, Entwarnung unter 85 %)
 - der Heartbeat an die Überwachung von außen schlägt seit 15 Minuten fehl
+- ein Projekt der [Docker-Apps](docs:apps) läuft nicht vollständig, oder das DNS einer seiner Domains zeigt nach 30 Minuten noch nicht auf das Gateway
+- für ein Projekt gibt es neuere Images, die es nicht selbst einspielt, oder ein automatisches Update ist gescheitert
 
 **Erledigtes:**
 
@@ -33,7 +35,8 @@ Das Panel meldet sich per E-Mail und als Push-Nachricht auf Handy oder Desktop, 
 - OWPanel wurde aktualisiert oder das Update ist fehlgeschlagen
 - ein Mailcow-Server hat einen neueren Stand von Mailcow, einmal je Stand, mit Entwarnung nach dem Update
 - die Serverskripte eines Servers sind länger als eine halbe Stunde veraltet
-- jede fehlgeschlagene Aufgabe, etwa ein Zertifikat oder eine Firewall-Änderung
+- ein Projekt wurde nachts automatisch aktualisiert
+- jede fehlgeschlagene Aufgabe, etwa ein Zertifikat, eine Firewall-Änderung oder das Backup vor einem Update
 
 **Sicherheit:**
 
