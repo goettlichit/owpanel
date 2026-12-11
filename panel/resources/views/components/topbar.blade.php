@@ -16,6 +16,17 @@
                 <p class="ow-greeting">{{ \App\Support\Greeting::for(auth()->user()) }}</p>
             @endauth
             <div class="d-flex gap-2">
+                @if (auth()->user()?->isAdmin())
+                    {{-- Nachrichten with the number of unread ones (E-253). --}}
+                    @php($unread = \App\Models\InboxMessage::unreadCount(auth()->user()))
+                    <a href="{{ route('messages.index') }}" class="btn ow-icon-button position-relative"
+                        aria-label="{{ __('inbox.title') }}{{ $unread > 0 ? ': '.__('inbox.unread', ['count' => $unread]) : '' }}" title="{{ __('inbox.title') }}">
+                        <x-icon name="bell" />
+                        @if ($unread > 0)
+                            <span class="badge bg-red text-red-fg badge-notification badge-pill">{{ $unread > 99 ? '99+' : $unread }}</span>
+                        @endif
+                    </a>
+                @endif
                 <x-language-switch />
                 <x-theme-switch />
             </div>

@@ -60,6 +60,10 @@ Below each device, **Last deliveries** shows the last 20 push messages with time
 
 Messages travel end-to-end encrypted through the browser's push service (Apple, Google, Mozilla or Microsoft). It only sees that a message arrives, not its contents.
 
+## Messages in the panel
+
+Every message you get by e-mail or push is also kept under **Messages**: the bell at the top right, with the number of unread ones, or in the user menu. It shows the whole text, the time and, for a problem, whether it is still there. “Open” leads to the affected server or website. Tapping a push message opens exactly that message, after quiet hours the list. So you find swiped-away push messages again. Messages stay for 90 days.
+
 ## Outside monitoring
 
 If the panel server fails, it can no longer report that itself. For this there is **Outside monitoring** under **System → External services**: every five minutes the panel calls an address of your monitoring service, such as Healthchecks, Uptime Kuma (monitor type "Push") or ipv64. It only calls while the scheduler and both background services of the panel run. If the calls stop, the monitoring service tells you.

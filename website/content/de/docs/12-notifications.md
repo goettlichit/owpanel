@@ -60,6 +60,10 @@ Unter jedem Gerät zeigt **Letzte Zustellungen** die letzten 20 Push-Nachrichten
 
 Die Nachrichten laufen Ende zu Ende verschlüsselt über den Push-Dienst des Browsers (Apple, Google, Mozilla oder Microsoft). Er sieht nur, dass eine Nachricht kommt, nicht ihren Inhalt.
 
+## Nachrichten im Panel
+
+Jede Nachricht, die du per E-Mail oder Push bekommst, steht zusätzlich unter **Nachrichten**: die Glocke oben rechts, mit der Zahl der ungelesenen, oder im Benutzermenü. Dort steht der ganze Text, der Zeitpunkt und bei einem Problem, ob es noch besteht. „Öffnen“ führt zum betroffenen Server oder zur Webseite. Ein Tipp auf eine Push-Nachricht öffnet genau diese Nachricht, nach einer Ruhezeit die Liste. Auch weggewischte Push-Nachrichten findest du so wieder. Nachrichten bleiben 90 Tage.
+
 ## Überwachung von außen
 
 Fällt der Panel-Server aus, kann er das selbst nicht mehr melden. Dafür gibt es unter **System → Externe Dienste** die **Überwachung von außen**: Das Panel ruft alle fünf Minuten eine Adresse deines Überwachungsdienstes auf, etwa von Healthchecks, Uptime Kuma (Monitor-Typ „Push“) oder ipv64. Es ruft nur, solange Zeitplan und beide Hintergrunddienste des Panels laufen. Bleiben die Aufrufe aus, meldet sich der Überwachungsdienst bei dir.

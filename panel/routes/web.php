@@ -18,6 +18,7 @@ use App\Http\Controllers\LogController;
 use App\Http\Controllers\My\SiteLogController as MySiteLogController;
 use App\Http\Controllers\My\SiteSftpController as MySiteSftpController;
 use App\Http\Controllers\MySitesController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OidcController;
 use App\Http\Controllers\PackageController;
@@ -157,6 +158,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/account/notifications/test', [NotificationController::class, 'test'])->middleware('throttle:5,1')->name('account.notifications.test');
     // Administration (E-143): only administrators, in addition to the policies.
     Route::middleware('role:admin')->group(function () {
+        // Messages an administrator got by mail or push, to read them
+        // again; push opens the message here (E-253).
+        Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+        Route::post('/messages/read', [MessageController::class, 'readAll'])->middleware('throttle:30,1')->name('messages.read-all');
+        Route::get('/messages/{message}', [MessageController::class, 'show'])->name('messages.show');
         // Visitors of the websites from their access logs (E-148).
         Route::get('/system/statistics', [StatisticsController::class, 'index'])->name('statistics.index');
         Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');

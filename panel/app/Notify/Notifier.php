@@ -5,6 +5,7 @@ namespace App\Notify;
 use App\Enums\Role;
 use App\Jobs\DeliverNotification;
 use App\Models\Alert;
+use App\Models\InboxMessage;
 use App\Models\PendingNotification;
 use App\Models\User;
 use App\Support\MailSettings;
@@ -112,10 +113,25 @@ final class Notifier
 
         User::where('role', Role::Admin->value)->withCount('pushSubscriptions')->each(
             function (User $user) use ($event, $message, $mailReady) {
-                foreach (Channel::cases() as $channel) {
+                $wanted = array_filter(Channel::cases(), fn (Channel $channel) => $user->wantsNotification($event, $channel));
+                if ($wanted === []) {
+                    return;
+                }
+                // Kept under Nachrichten, whether a channel can deliver it
+                // or not; push opens it there (E-253).
+                $inbox = InboxMessage::create([
+                    'user_id' => $user->getKey(),
+                    'event' => (string) $message['event'],
+                    'state' => (string) $message['state'],
+                    'key' => mb_substr((string) $message['key'], 0, 150),
+                    'params' => $message['params'],
+                    'url' => is_string($message['url']) ? mb_substr($message['url'], 0, 500) : null,
+                ]);
+                $own = [...$message, 'inbox' => $inbox->getKey()];
+                foreach ($wanted as $channel) {
                     $ready = $channel === Channel::Mail ? $mailReady : $user->push_subscriptions_count > 0;
-                    if ($ready && $user->wantsNotification($event, $channel)) {
-                        self::deliver($user, $channel, [$message]);
+                    if ($ready) {
+                        self::deliver($user, $channel, [$own]);
                     }
                 }
             },

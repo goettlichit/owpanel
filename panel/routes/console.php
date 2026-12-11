@@ -3,6 +3,7 @@
 use App\Databases\Transfers;
 use App\Jobs\SendHeartbeat;
 use App\Models\AuditLog;
+use App\Models\InboxMessage;
 use App\Models\ServerMetric;
 use App\Models\ServerSnapshot;
 use App\Models\ServerTask;
@@ -91,8 +92,8 @@ Schedule::command('owpanel:site-stats')
 
 // Measurements older than seven days, audit entries after 90 days or one
 // year, finished tasks and snapshot runs after 90 days (E-092), visitor
-// numbers after 14 months (E-148).
-Schedule::command('model:prune', ['--model' => [ServerMetric::class, AuditLog::class, ServerTask::class, ServerSnapshot::class, SiteVisit::class]])
+// numbers after 14 months (E-148), messages after 90 days (E-253).
+Schedule::command('model:prune', ['--model' => [ServerMetric::class, AuditLog::class, ServerTask::class, ServerSnapshot::class, SiteVisit::class, InboxMessage::class]])
     ->dailyAt('03:17');
 
 // Expired sessions, once a night instead of during requests (E-247); a
