@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Apps\ImageUpdate;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
-use App\Apps\ImageUpdate;
 use App\Models\DockerApp;
 use App\Models\Server;
-use App\Models\Setting;
 use App\Models\ServerTask;
+use App\Models\Setting;
 use App\Models\User;
 use App\Servers\MaintenanceCheck;
 use App\Servers\ScriptRunner;
