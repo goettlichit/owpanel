@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Apps\AppDomains;
+use App\Apps\ImageUpdate;
 use App\Jobs\ReadAppDirectory;
 use App\Jobs\ReadLog;
 use App\Models\DockerApp;
@@ -243,14 +244,9 @@ class DockerAppController extends Controller
      */
     private function updateImages(Request $request, DockerApp $app): RedirectResponse
     {
-        $backup = null;
-        if ($app->server->backupActive()) {
-            $backup = ServerTask::start($app->server, ScriptCall::appBackupBeforeUpdate($app->name, ! $app->backup_stop), $request->user(), app: $app);
-        }
-        Audit::record('app.update', $app, ['name' => $app->name, 'services' => $app->imageUpdates(), 'backup' => $backup !== null], $request->user());
-        ServerTask::start($app->server, ScriptCall::appUpdate($app->name), $request->user(), after: $backup, app: $app);
+        $backup = ImageUpdate::start($app, $request->user());
 
-        return redirect()->route('apps.show', $app)->with('status', __($backup !== null ? 'apps.toast.update' : 'apps.toast.update_without_backup'));
+        return redirect()->route('apps.show', $app)->with('status', __($backup ? 'apps.toast.update' : 'apps.toast.update_without_backup'));
     }
 
     /**

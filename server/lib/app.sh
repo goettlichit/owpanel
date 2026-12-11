@@ -237,6 +237,71 @@ owp_app_remote_digest() {
   grep -i '^docker-content-digest:' <<<"$headers" | head -n 1 | sed -n 's/^[^:]*: *\(sha256:[0-9a-f]\{64\}\) *$/\1/p' | grep .
 }
 
+# A pull token of the registry for <repo>, empty if the registry wants
+# none (E-255). Asks the manifest with HEAD and follows a Bearer challenge.
+# Usage: owp_app_registry_token <registry> <repo> <tag>
+owp_app_registry_token() {
+  local registry="$1" repo="$2" tag="$3" headers challenge realm service scope token
+  local -a curl=("${OWP_CURL:-curl}" --silent --proto '=https' --tlsv1.2 --max-time 20)
+  headers="$("${curl[@]}" --head --dump-header - --output /dev/null "https://${registry}/v2/${repo}/manifests/${tag}" 2>/dev/null | tr -d '\r')" || return 1
+  grep -qi '^www-authenticate: *bearer ' <<<"$headers" || return 0
+  challenge="$(grep -i '^www-authenticate: *bearer ' <<<"$headers" | head -n 1)"
+  realm="$(sed -n 's/.*realm="\([^"]*\)".*/\1/p' <<<"$challenge")"
+  service="$(sed -n 's/.*service="\([^"]*\)".*/\1/p' <<<"$challenge")"
+  scope="$(sed -n 's/.*scope="\([^"]*\)".*/\1/p' <<<"$challenge")"
+  [[ "$realm" =~ ^https://[A-Za-z0-9.:/_-]+$ ]] || return 1
+  [[ -n "$scope" ]] || scope="repository:${repo}:pull"
+  token="$("${curl[@]}" --fail --get --data-urlencode "service=${service}" --data-urlencode "scope=${scope}" "$realm" 2>/dev/null \
+    | "$OWP_JQ" -r '.token // .access_token // empty' 2>/dev/null)" || return 1
+  [[ "$token" =~ ^[A-Za-z0-9._~+/=-]+$ ]] || return 1
+  printf '%s' "$token"
+}
+
+# The version an image under <tag> in the registry says it has, from the
+# label org.opencontainers.image.version of its linux/amd64 config (E-255);
+# nothing if it has none. Reads two small JSON documents, pulls no layer.
+# Usage: owp_app_remote_version <registry> <repo> <tag>
+owp_app_remote_version() {
+  local registry="$1" repo="$2" tag="$3" token json digest config version
+  local -a curl=("${OWP_CURL:-curl}" --silent --fail --proto '=https' --tlsv1.2 --max-time 20 --max-filesize 1048576)
+  local accept="application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json"
+  token="$(owp_app_registry_token "$registry" "$repo" "$tag")" || return 1
+  [[ -z "$token" ]] || curl+=(--header "Authorization: Bearer ${token}")
+  json="$("${curl[@]}" --header "Accept: ${accept}" "https://${registry}/v2/${repo}/manifests/${tag}" 2>/dev/null)" || return 1
+  # A list of platforms: the manifest for linux/amd64 (E-219).
+  if "$OWP_JQ" -e '.manifests' >/dev/null 2>&1 <<<"$json"; then
+    digest="$("$OWP_JQ" -r '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64")][0].digest // empty' <<<"$json" 2>/dev/null)"
+    [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+    json="$("${curl[@]}" --header "Accept: ${accept}" "https://${registry}/v2/${repo}/manifests/${digest}" 2>/dev/null)" || return 1
+  fi
+  config="$("$OWP_JQ" -r '.config.digest // empty' <<<"$json" 2>/dev/null)"
+  [[ "$config" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+  # Blobs often lie behind a redirect to a CDN; curl sends no token there.
+  version="$("${curl[@]}" --location "https://${registry}/v2/${repo}/blobs/${config}" 2>/dev/null \
+    | "$OWP_JQ" -r '.config.Labels["org.opencontainers.image.version"] // empty' 2>/dev/null)" || return 1
+  owp_app_version_valid "$version" && printf '%s' "$version"
+  return 0
+}
+
+# Whether a version label is plain enough to show and compare (E-255).
+owp_app_version_valid() {
+  [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$ ]]
+}
+
+# The version label of the image a service runs (E-255), empty without.
+# Usage: owp_app_local_version <container id or ""> <reference>
+owp_app_local_version() {
+  local container="$1" ref="$2" image version
+  if [[ -n "$container" ]]; then
+    image="$("$OWP_DOCKER" inspect --format '{{.Image}}' "$container" 2>/dev/null)" || image=""
+  fi
+  [[ -n "${image:-}" ]] || image="$ref"
+  version="$("$OWP_DOCKER" image inspect "$image" 2>/dev/null \
+    | "$OWP_JQ" -r '.[0].Config.Labels["org.opencontainers.image.version"] // empty' 2>/dev/null)" || version=""
+  owp_app_version_valid "$version" && printf '%s' "$version"
+  return 0
+}
+
 # The digests of the image a service runs: its ID and RepoDigests, one per
 # line. Without a container the image of the reference.
 # Usage: owp_app_local_digests <container id or ""> <reference>
@@ -252,13 +317,17 @@ owp_app_local_digests() {
 
 # Whether a newer image waits in the registry for each service of an app
 # (E-237), as JSON, e.g.
-# [{"service":"web","image":"nginx:alpine","state":"update"}]
+# [{"service":"web","image":"nginx:alpine","state":"update","version":"1.27.0","latest":"1.27.1"}]
 # state: current, update, pinned (a digest in the reference) or unknown
 # (the registry did not answer, e.g. a private one, or no local image).
+# version is the label of the running image, latest that of the newer one,
+# read only when there is one; empty if an image has no label. digest is
+# the newer image's digest, so the panel knows a newer one from the one it
+# already tried (E-255).
 # Usage: owp_app_images_json <name>
 owp_app_images_json() {
-  local name="$1" dir service ref parts container remote state locals out=""
-  local -A remotes=() containers=()
+  local name="$1" dir service ref parts container remote state locals version latest newer out=""
+  local -A remotes=() containers=() latests=()
   dir="$(owp_app_dir "$name")"
   [[ -f "${dir}/compose.resolved.json" ]] || { printf '[]'; return 0; }
   while IFS=$'\t' read -r service container; do
@@ -268,6 +337,7 @@ owp_app_images_json() {
   done < <(owp_app_compose "$name" ps --all --format '{{.Service}}	{{.ID}}' 2>/dev/null || true)
   while IFS=$'\t' read -r service ref; do
     [[ "$service" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$ && -n "$ref" ]] || continue
+    version="" latest="" newer=""
     if ! parts="$(owp_app_image_parts "$ref")"; then
       [[ "$ref" == *@* ]] && state="pinned" || state="unknown"
     else
@@ -286,12 +356,19 @@ owp_app_images_json() {
         elif grep -qxF "$remote" <<<"$locals"; then
           state="current"
         else
-          state="update"
+          state="update" newer="$remote"
+          if [[ -z "${latests[$ref]+x}" ]]; then
+            # shellcheck disable=SC2086 # three words
+            latests["$ref"]="$(owp_app_remote_version $parts || true)"
+          fi
+          latest="${latests[$ref]}"
         fi
       fi
+      version="$(owp_app_local_version "${containers[$service]:-}" "$ref")"
     fi
     # shellcheck disable=SC2016 # jq program
-    out+="${out:+,}$("$OWP_JQ" -cn --arg s "$service" --arg i "$ref" --arg st "$state" '{service: $s, image: $i, state: $st}')"
+    out+="${out:+,}$("$OWP_JQ" -cn --arg s "$service" --arg i "$ref" --arg st "$state" --arg v "$version" --arg l "$latest" --arg d "$newer" \
+      '{service: $s, image: $i, state: $st, version: $v, latest: $l, digest: $d}')"
   done < <("$OWP_JQ" -r '.services // {} | to_entries[] | [.key, (.value.image // "")] | @tsv' "${dir}/compose.resolved.json")
   printf '[%s]' "$out"
 }

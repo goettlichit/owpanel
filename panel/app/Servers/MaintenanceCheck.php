@@ -2,6 +2,7 @@
 
 namespace App\Servers;
 
+use App\Apps\ImageUpdate;
 use App\Models\AppDomain;
 use App\Models\DockerApp;
 use App\Models\Server;
@@ -364,9 +365,13 @@ class MaintenanceCheck
 
         // A script of this version; outdated scripts are brought up to date first.
         if (! $server->scriptsOutdated() && ($forced || DockerApp::where('server_id', $server->getKey())
-            ->where(fn ($query) => $query->whereNull('images_checked_at')->orWhere('images_checked_at', '<', now()->subHours(DockerApp::IMAGE_INTERVAL_HOURS)))
+            ->where(fn ($query) => $query->whereNull('images_checked_at')->orWhere('images_checked_at', '<', now()->subHours(DockerApp::imageIntervalHours())))
             ->exists())) {
             $this->checkImages($server);
+        }
+        // Automatic updates in their hour, after a fresh look (E-255).
+        if (! $server->scriptsOutdated()) {
+            ImageUpdate::runDue($server->getKey());
         }
     }
 

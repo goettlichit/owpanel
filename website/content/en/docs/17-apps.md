@@ -70,9 +70,11 @@ When a domain or the whole project is removed, the certificate goes with it, and
 
 ## Image updates
 
-Every six hours the application server asks the registry whether there is a newer image for the containers. It downloads nothing. **Check now** under **State → Images** asks at once. The panel shows a new image as **update available** at the container, in the overview and as a notification. Images from private registries and images pinned to a digest (`@sha256:…`) are not checked.
+Every 24 hours (adjustable under **Apps → Updates**: 6, 12 or 24) the application server asks the registry whether there is a newer image for the containers. It downloads nothing. **Check now** under **State → Images** asks at once. The panel shows a new image as **update available** at the container, in the overview and as a notification, with its kind: **rebuild** (same version, mostly security updates of the base system), **bug fix** (2.3.1 → 2.3.2), **new features** (2.3 → 2.4) or **new major version** (2 → 3). The panel reads the kind from the version in the image (`org.opencontainers.image.version`); without it the kind is unknown. Images from private registries and images pinned to a digest (`@sha256:…`) are not checked.
 
-Updates are by hand only, because a new image may convert data. Read the app's release notes first. **Update**
+Under **Apps → Updates** you choose per project whether its images are updated **by hand**, **automatic: rebuilds and fixes** or **automatic: everything**, and at which hour automatic updates run (4:00 by default). An automatic update runs just like one by hand and reports “Project updated automatically” or “Task failed”. It tries the same images only once. For automatic updates use a tag with the major version such as `:2` instead of `:latest`, or a new major version may arrive at night.
+
+By hand, read the app's release notes first, because a new image may convert data. **Update**
 
 1. first takes a backup of the project (kind “before update”, the last five are kept). If it fails, nothing is updated.
 2. pulls all images and recreates the containers that were running. Containers stopped by hand stay stopped and take the new image at their next start.

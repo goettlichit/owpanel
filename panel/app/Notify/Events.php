@@ -29,6 +29,9 @@ final class Events
     {
         self::safely(function () use ($task) {
             $manual = in_array('--manual', (array) $task->arguments, true);
+            // The backup before an update reports a failure like one by
+            // hand: the update then does not run (E-255).
+            $beforeUpdate = in_array('--before-update', (array) $task->arguments, true);
             $backup = in_array($task->script, [ServerScript::SiteBackup, ServerScript::PanelBackup, ServerScript::AppBackup], true);
             $server = $task->server;
 
@@ -38,7 +41,7 @@ final class Events
                 // own alert (E-187).
                 $scriptsUpdate = $task->script === ServerScript::ServerScriptsUpdate
                     || ($task->script === ServerScript::PanelUpdate && in_array('--fetch-archive', (array) $task->arguments, true));
-                if (($backup && ! $manual) || $scriptsUpdate || in_array($task->script, self::QUIET_SCRIPTS, true)) {
+                if (($backup && ! $manual && ! $beforeUpdate) || $scriptsUpdate || in_array($task->script, self::QUIET_SCRIPTS, true)) {
                     return;
                 }
                 Notifier::notify(NotificationEvent::TaskFailed, "task:{$task->getKey()}", [
@@ -62,6 +65,17 @@ final class Events
                     'site' => (string) ($task->site?->domain ?? $task->app?->name ?? ''),
                     'duration' => self::duration($task->started_at, $task->finished_at),
                 ], route('tasks.show', $task));
+
+                return;
+            }
+
+            // An automatic update of an app's images went through (E-255).
+            if ($task->script === ServerScript::AppUpdate && $task->user_id === null && $task->app !== null) {
+                Notifier::notify(NotificationEvent::AppAutoUpdated, "app_auto_updated:{$task->getKey()}", [
+                    'server' => $server->name,
+                    'app' => $task->app->name,
+                    'services' => $task->app->fresh()?->versionSummary() ?? '',
+                ], route('apps.show', $task->app));
 
                 return;
             }

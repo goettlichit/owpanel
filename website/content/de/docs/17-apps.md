@@ -70,9 +70,11 @@ Wird eine Domain oder das ganze Projekt entfernt, gehen Zertifikat und die DNS-E
 
 ## Updates der Images
 
-Alle sechs Stunden fragt der Anwendungs-Server die Registry, ob es für die Images der Container einen neueren Stand gibt. Er lädt dabei nichts herunter. **Jetzt prüfen** unter **Zustand → Images** fragt sofort. Ein neues Image zeigt das Panel als **Update verfügbar** beim Container, in der Übersicht und als Benachrichtigung. Images aus privaten Registries und Images mit festem Digest (`@sha256:…`) prüft es nicht.
+Alle 24 Stunden (einstellbar unter **Apps → Updates**: 6, 12 oder 24) fragt der Anwendungs-Server die Registry, ob es für die Images der Container einen neueren Stand gibt. Er lädt dabei nichts herunter. **Jetzt prüfen** unter **Zustand → Images** fragt sofort. Ein neues Image zeigt das Panel als **Update verfügbar** beim Container, in der Übersicht und als Benachrichtigung, dazu die Art: **Neubau** (gleiche Version, meist Sicherheitsupdates des Basis-Systems), **Fehlerbehebung** (2.3.1 → 2.3.2), **neue Funktionen** (2.3 → 2.4) oder **neue Hauptversion** (2 → 3). Die Art liest das Panel aus der Versionsangabe im Image (`org.opencontainers.image.version`); fehlt sie, ist die Art unbekannt. Images aus privaten Registries und Images mit festem Digest (`@sha256:…`) prüft es nicht.
 
-Aktualisiert wird nur von Hand, weil ein neues Image Daten umstellen kann. Lies vorher die Versionshinweise der App. **Aktualisieren**
+Unter **Apps → Updates** legst du je Projekt fest, ob seine Images **von Hand**, **automatisch: Neubau und Fehlerbehebung** oder **automatisch: alles** aktualisiert werden, und zu welcher Stunde die automatischen Updates laufen (Vorgabe 4 Uhr). Ein automatisches Update läuft genauso ab wie eines von Hand und meldet sich mit „Projekt automatisch aktualisiert“ oder „Aufgabe fehlgeschlagen“. Dieselben Images versucht es nur einmal. Für automatische Updates nimm einen Tag mit Hauptversion wie `:2` statt `:latest`, sonst kann nachts eine neue Hauptversion kommen.
+
+Von Hand lies vorher die Versionshinweise der App, weil ein neues Image Daten umstellen kann. **Aktualisieren**
 
 1. legt zuerst ein Backup des Projekts an (Art „vor Update“, die letzten fünf bleiben). Scheitert es, wird nicht aktualisiert.
 2. lädt alle Images und startet die Container neu, die vorher liefen. Von Hand angehaltene bleiben angehalten und nehmen das neue Image beim nächsten Start.

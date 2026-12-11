@@ -225,11 +225,17 @@ return [
         ],
         'app_image_update' => [
             'label' => 'Update available for a project',
-            'hint' => 'Docker apps: the registry has a newer image; updates are by hand only',
+            'hint' => 'Docker apps: the registry has a newer image that is not installed automatically',
             'raised' => 'New images for :app on :server',
             'raised_body' => 'Newer images exist for: :services. “Update” on the project takes a backup first; read the release notes before, a new image may convert data.',
             'resolved' => ':app on :server is up to date',
             'resolved_body' => 'All images are up to date.',
+        ],
+        'app_auto_updated' => [
+            'label' => 'Project updated automatically',
+            'hint' => 'Docker apps: an update at night went through; a failed one reports “Task failed”',
+            'raised' => ':app on :server updated',
+            'raised_body' => 'Now running: :services. A backup was taken before, if a backup target is set up.',
         ],
         'app_domain_dns' => [
             'label' => 'DNS of an app domain missing',
