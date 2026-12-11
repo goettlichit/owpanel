@@ -35,7 +35,8 @@ Nach der Anmeldung sehen Sie **Meine Webseiten** mit allen Webseiten, die Ihr An
 |---|---|
 | Übersicht | Zertifikat anfordern, www-Adresse ein- und ausschalten |
 | DNS | prüfen, ob die Domain auf den Server zeigt |
-| PHP | PHP-Version und PHP-Einstellungen |
+| Webseite | Typ der Webseite: PHP oder statisch (nur Dateien) |
+| PHP | PHP-Version und PHP-Einstellungen, nur bei PHP-Webseiten |
 | SFTP | Dateizugang ein- und ausschalten, Passwort und Schlüssel |
 | Datenbanken | anlegen, ansehen, exportieren und importieren |
 | Cronjobs | regelmäßige Aufgaben |

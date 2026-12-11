@@ -30,7 +30,7 @@ Server, Linux-Pfade, Aufgaben-Logs und andere Kunden sieht er nicht, und die Sei
 
 ## Zuordnung und Pakete
 
-Jede Webseite gehört entweder einem **Kunden**, der **Administration** oder ist **nicht zugeordnet**. Das legst du beim Anlegen fest oder später unter **Webseite und Domain → Zuordnung**. Webseiten der Administration sind deine eigenen, etwa deine Homepage. Die Liste aller Webseiten zeigt sie in drei Gruppen, durch eine Linie getrennt: Administration, nicht zugeordnet und Kunden.
+Jede Webseite gehört entweder einem **Kunden**, der **Administration** oder ist **nicht zugeordnet**. Das legst du beim Anlegen fest oder später unter **Webseite → Zuordnung**. Webseiten der Administration sind deine eigenen, etwa deine Homepage. Die Liste aller Webseiten zeigt sie in drei Gruppen, durch eine Linie getrennt: Administration, nicht zugeordnet und Kunden.
 
 Unter **Kunden → Pakete** legst du fest, wie viel Speicherplatz und wie viele Webseiten, Datenbanken und Cronjobs ein Kunde haben darf und wie oft seine Cronjobs höchstens laufen. Im Abschnitt **PHP** stehen die Höchstwerte für Arbeitsspeicher, Upload-Größe und Laufzeit jeder Webseite sowie die Zahl der PHP-Prozesse je Webseite; ein neues Paket beginnt mit 512 MB, 128 MB, 300 Sekunden und 10 Prozessen. Der Arbeitsspeicher einer Webseite ist damit höchstens Prozesse × Arbeitsspeicher. Änderst du diese Werte, gelten sie sofort für alle Webseiten der Kunden mit dem Paket; zu hohe Einstellungen werden gekürzt. Die Grenzen gelten nur für Webseiten, die einem Kunden mit Paket zugeordnet sind, und zählen über alle seine Webseiten. Webseiten der Administration und nicht zugeordnete Webseiten haben keine Grenzen; bei nicht zugeordneten und bei Kunden ohne Paket weist das Panel darauf hin.
 

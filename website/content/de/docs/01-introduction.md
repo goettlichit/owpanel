@@ -9,13 +9,13 @@ slug: introduction
 OWPanel (Open Web Panel) ist ein Control-Panel für Debian-Server. Es richtet Webseiten, Datenbanken, Zertifikate, Backups und Benachrichtigungen auf deinem eigenen Server ein, ohne dass du Konfigurationsdateien bearbeiten musst. Die Oberfläche gibt es auf Deutsch und Englisch.
 
 ::: warning
-OWPanel ist in Version 0.8 und auf Servern in der Hetzner Cloud erprobt. Bis Version 1.0 kann sich noch einiges ändern; lies vor einem Update die Hinweise im [CHANGELOG](https://github.com/goettlichit/owpanel/blob/main/CHANGELOG.md) und halte Backups aktuell.
+OWPanel ist in Version 0.10 und auf Servern in der Hetzner Cloud erprobt. Bis Version 1.0 kann sich noch einiges ändern; lies vor einem Update die Hinweise im [CHANGELOG](https://github.com/goettlichit/owpanel/blob/main/CHANGELOG.md) und halte Backups aktuell.
 :::
 
 ## Für wen OWPanel gedacht ist
 
 - Für Agenturen und Freiberufler, die Webseiten ihrer Kunden auf eigenen Servern betreiben.
-- Für alle, die einen oder mehrere Debian-Server mit PHP-Webseiten einfach verwalten wollen.
+- Für alle, die einen oder mehrere Debian-Server mit PHP- oder statischen Webseiten einfach verwalten wollen, dazu eigene Dienste wie Pocket ID oder Vaultwarden als [Docker-Apps](docs:apps).
 - Für alle, die Webseiten nativ betreiben wollen: Webseiten laufen direkt auf dem Server, jede mit eigenem Linux-Benutzer.
 
 ## Grundsätze

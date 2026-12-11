@@ -42,7 +42,7 @@
         "home": "To the start page"
     },
     "home": {
-        "status_badge": "Version 0.9",
+        "status_badge": "Version 0.10",
         "title": "Server panel for Debian: simple, native, bilingual",
         "lead": "OWPanel sets up websites with HTTPS and HTTP/3, databases, backups and notifications natively on your own Debian server. No configuration files, in English and German.",
         "cta_docs": "Read the documentation",
@@ -66,7 +66,7 @@
         "features_title": "What OWPanel does",
         "features_lead": "Only the features you really need to run websites, done thoroughly and secure by default.",
         "features": [
-            { "icon": "world-www", "title": "Websites with HTTP/3", "text": "Each website gets its own Linux user, PHP-FPM with PHP 8.5 or 8.6 and a certificate from Let's Encrypt. HTTP/3 over QUIC is always on, with HTTP/2 and HTTP/1.1 as fallback." },
+            { "icon": "world-www", "title": "Websites with HTTP/3", "text": "Each website gets its own Linux user, PHP-FPM with PHP 8.5 or 8.6 or plain files without PHP, plus a certificate from Let's Encrypt. HTTP/3 over QUIC is always on, with HTTP/2 and HTTP/1.1 as fallback." },
             { "icon": "database", "title": "Databases in the panel", "text": "Create MariaDB databases, browse tables and content, run SQL, export and import, without phpMyAdmin." },
             { "icon": "shield-lock", "title": "Secure by default", "text": "nftables firewall with automatic rollback and blocklists, fail2ban, separate users per website, two-factor sign-in and an audit log." },
             { "icon": "database-export", "title": "Backups and snapshots", "text": "Backups with restic to a Hetzner Storage Box, daily or hourly, and Hetzner snapshots of the whole server with retention rules." },

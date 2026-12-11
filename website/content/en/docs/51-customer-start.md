@@ -35,7 +35,8 @@ After signing in you see **My websites** with all websites your provider assigne
 |---|---|
 | Overview | request a certificate, turn the www address on and off |
 | DNS | check whether the domain points to the server |
-| PHP | PHP version and PHP settings |
+| Website | type of the website: PHP or static (files only) |
+| PHP | PHP version and PHP settings, only for PHP websites |
 | SFTP | turn file access on and off, password and keys |
 | Databases | create, view, export and import |
 | Cron jobs | recurring tasks |

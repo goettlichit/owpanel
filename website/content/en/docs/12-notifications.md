@@ -23,6 +23,8 @@ The panel reaches you by e-mail and as a push message on phone or desktop when s
 - A service is not running: nginx, MariaDB, fail2ban, Docker (on a Mailcow server), nftables or PHP-FPM, if it is enabled on the server
 - Storage Box of the backups almost full (from 90 %, all-clear below 85 %)
 - The heartbeat to the outside monitoring has failed for 15 minutes
+- A project of the [Docker apps](docs:apps) is not fully running, or the DNS of one of its domains still does not point to the gateway after 30 minutes
+- Newer images exist for a project that does not install them itself, or an automatic update failed
 
 **Done:**
 
@@ -33,7 +35,8 @@ The panel reaches you by e-mail and as a push message on phone or desktop when s
 - OWPanel was updated, or its update failed
 - A Mailcow server has a newer state of Mailcow, once per state, cleared after the update
 - the server scripts of a server have been outdated for more than half an hour
-- every failed task, such as a certificate or a firewall change
+- a project was updated automatically at night
+- every failed task, such as a certificate, a firewall change or the backup before an update
 
 **Security:**
 

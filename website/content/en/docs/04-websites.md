@@ -70,7 +70,7 @@ For a placeholder page of your own, put it on the server as `/etc/owpanel/site-w
 
 ## Also reachable under www
 
-With **Also reachable under www** when creating it, or later with **Turn on www address** under **Website and domain**, the website also answers to `www.<domain>`. Anyone opening that address ends up permanently (301) at the domain, with path and parameters. The option only exists for main domains like `owpanel.org` or `example.co.uk`, where it is preselected. For subdomains like `shop.example.com` it is greyed out.
+With **Also reachable under www** when creating it, or later with **Turn on www address** under **Domain**, the website also answers to `www.<domain>`. Anyone opening that address ends up permanently (301) at the domain, with path and parameters. The option only exists for main domains like `owpanel.org` or `example.co.uk`, where it is preselected. For subdomains like `shop.example.com` it is greyed out.
 
 1. Add an A or AAAA record for `www.<domain>` pointing to the same server in your DNS.
 2. Turn on the www address. If the website has a certificate, the panel requests a new one covering both names at once.
@@ -79,7 +79,7 @@ If the DNS record is still missing, the domain gets its certificate alone and `w
 
 ## Change the domain
 
-If you no longer like the domain, move the website to a new one under **Websites → website → Website and domain**. Files, databases, SFTP, cron jobs and backups stay as they are, because they belong to the website's user and not to the domain.
+If you no longer like the domain, move the website to a new one under **Websites → website → Domain**. Files, databases, SFTP, cron jobs and backups stay as they are, because they belong to the website's user and not to the domain.
 
 1. In DNS, add an A or AAAA record for the new domain pointing to the server; with the www address turned on, also for `www.<new domain>`.
 2. Enter the new domain and click **Change domain**.
