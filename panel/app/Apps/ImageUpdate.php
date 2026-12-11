@@ -46,7 +46,7 @@ final class ImageUpdate
      *
      * @return int how many updates started
      */
-    public static function runDue(int $serverId, ?CarbonInterface $now = null): int
+    public static function runDue(string $serverId, ?CarbonInterface $now = null): int
     {
         $now = ($now ?? now())->copy()->setTimezone((string) config('owpanel.timezone'));
         if ((int) $now->format('G') !== DockerApp::updateHour()) {
