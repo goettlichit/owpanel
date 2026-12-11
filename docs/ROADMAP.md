@@ -280,6 +280,8 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 
 **Fertig, wenn:** Pocket ID läuft als App auf einem Anwendungs-Server, ist über das Gateway mit Zertifikat und HTTP/3 erreichbar, und der Nginx Proxy Manager wird nicht mehr gebraucht.
 
+**Abgenommen am 2026-12-11** vom Entwickler, mit Release 0.10.8. Alle Docker-Projekte laufen auf dem Anwendungs-Server; der Umzug einer App folgt mit einem zweiten Anwendungs-Server.
+
 ## Meilenstein 7.1: API für die Homepage
 
 Auf Wunsch des Entwicklers hinter Meilenstein 8 gesetzt (E-155) und am 2026-11-20 auf die Anbindung der eigenen Homepage verkleinert (E-165, beantwortet F-025). Die API kennt keine Server und hängt deshalb nicht von Meilenstein 5 ab; sie kann bei Bedarf vorgezogen werden (E-169). Die Nummer bleibt wegen der Verweise.
