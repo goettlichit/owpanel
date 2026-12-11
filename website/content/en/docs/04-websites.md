@@ -15,13 +15,19 @@ With more than one server you also choose the server. Suggested is the one with 
 The panel then sets up in the background:
 
 - its own **Linux user** with a random number, such as `ow38217`
-- its own **PHP-FPM pool** in the chosen PHP version, PHP 8.5 by default
+- its own **PHP-FPM pool** in the chosen PHP version, PHP 8.5 by default; none for a static website
 - the **NGINX configuration**
 - a **certificate** from Let's Encrypt with **HTTP/3** over QUIC, HTTP/2 and HTTP/1.1 as fallback
 
 ::: info
 For the certificate to work, the domain's DNS record must already point to the server. If the domain is at Hetzner, the panel creates the records itself with **Create DNS records at Hetzner**; see [DNS](docs:dns). If the request fails, the website stays reachable over HTTP, and you request the certificate again later with **Request certificate**.
 :::
+
+## PHP or static
+
+When creating a website you choose the **type**: **PHP** for WordPress, shops and other PHP applications, or **Static (HTML, no PHP)** for sites made of finished files, for example from a generator such as Hugo or Astro. A static website has no PHP-FPM pool and only serves files; PHP files are neither run nor shown. SFTP, certificate with HTTP/3, backups, own rules and statistics work for both.
+
+You can switch the type at any time in the website's menu under **Website**; customers find the same menu entry. There you also assign the website to a customer; domain and www address are under **Domain**. The files stay, and the website is unreachable for about a second. When switching to PHP you choose the PHP version. The menu entry **PHP** only exists for PHP websites.
 
 ## PHP version
 

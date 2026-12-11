@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Creates a PHP website or brings an existing one back to the expected state.
-# A second run with the same parameters changes nothing.
+# Creates a website, PHP or static (E-254), or brings an existing one back
+# to the expected state, also from one type to the other. A second run with
+# the same parameters changes nothing.
 #
-#   site-create --domain example.de --type php --user ow10042 [--php 8.5]
+#   site-create --domain example.de --type php|static --user ow10042 [--php 8.5]
 #               [--https] [--listen <IPv4>] [--gateway <IPv4>] [--alias <domain>]
 #               [--existing]
 #               [--php-memory|--php-upload|--php-time|--php-processes <n>]
@@ -43,7 +44,7 @@ readonly WELCOME_OVERRIDE="/etc/owpanel/site-welcome.html"
 
 usage() {
   owp_die "invalid_arguments" \
-    "usage: site-create --domain <domain> --type php --user <owNNNN> [--php <version>] [--https] [--listen <IPv4>] [--gateway <IPv4>] [--alias <domain>] [--existing] [--php-memory <MB>] [--php-upload <MB>] [--php-time <s>] [--php-errors on|off] [--php-processes <n>]"
+    "usage: site-create --domain <domain> --type php|static --user <owNNNN> [--php <version>] [--https] [--listen <IPv4>] [--gateway <IPv4>] [--alias <domain>] [--existing] [--php-memory <MB>] [--php-upload <MB>] [--php-time <s>] [--php-errors on|off] [--php-processes <n>]"
 }
 
 # An existing account is only used if name, UID, comment and home directory
@@ -208,11 +209,26 @@ apply_cli() {
   ln -sfn "/usr/bin/php${php}" "${dir}/php"
 }
 
+# A static website has no pool and no php command (E-254). Called after its
+# backend no longer passes anything to PHP, so no request meets a missing
+# socket. Its PHP settings stay for a switch back.
+remove_php() {
+  local user="$1" old
+  old="$(current_php "$user")"
+  if [[ -n "$old" ]]; then
+    owp_remove_config "/etc/php/${old}/fpm/pool.d/owpanel-${user}.conf" "php${old}-fpm" reload \
+      -- "php-fpm${old}" -t || owp_die "php_pool_invalid" "PHP-FPM ${old} did not let go of the pool"
+    owp_log "PHP ${old} removed, the website is static now"
+  fi
+  install -d -o root -g root -m 0755 "$PHP_CLI_DIR" "${PHP_CLI_DIR}/${user}"
+  rm -f -- "${PHP_CLI_DIR}/${user}/php"
+}
+
 # Writes the backend of the site and, once, the default server of the
 # backend listener (E-195).
-# Usage: apply_backend <names> <user> <root>
+# Usage: apply_backend <names> <user> <root> <type>
 apply_backend() {
-  local names="$1" user="$2" root="$3"
+  local names="$1" user="$2" root="$3" type="$4"
   [[ -f "$BACKEND_CERT" ]] || owp_die "server_not_provisioned" "the backend certificate is missing; run server-provision"
   install -d -o root -g root -m 0755 "$NGINX_BACKEND"
   owp_render "${TEMPLATES}/nginx/backend-default.conf" "${OWP_TMPDIR}/default.conf" "LISTEN=${LISTEN}" \
@@ -223,7 +239,7 @@ apply_backend() {
       || owp_die "nginx_config_invalid" "nginx rejected the backend default"
   fi
   owp_site_backend "${TEMPLATES}/nginx" "${OWP_TMPDIR}/site.conf" "$names" "$user" "$root" \
-    "$((SETTINGS[upload] + 8))" "$((SETTINGS[time] + 30))" "$LISTEN" "$GATEWAY" \
+    "$((SETTINGS[upload] + 8))" "$((SETTINGS[time] + 30))" "$LISTEN" "$GATEWAY" "$type" \
     || owp_die "nginx_config_invalid" "the site configuration could not be written"
   owp_apply_config "${OWP_TMPDIR}/site.conf" "${NGINX_BACKEND}/${user}.conf" \
     0644 nginx reload -- nginx -t \
@@ -278,7 +294,8 @@ main() {
   fi
   owp_valid_site_user "$user" || owp_die "invalid_user" "user must be ow10000 to ow59999"
   ! owp_reserved_site_user "$user" || owp_die "reserved_user" "${user} is reserved for the panel"
-  [[ "$type" == "php" ]] || owp_die "unsupported_site_type" "only --type php is supported"
+  [[ "$type" == "php" || "$type" == "static" ]] || owp_die "unsupported_site_type" "--type must be php or static"
+  [[ "$type" == "php" || -z "$php" ]] || owp_die "invalid_arguments" "--php only with --type php"
   if ! owp_valid_ipv4 "$LISTEN" || ! owp_valid_ipv4 "$GATEWAY"; then
     owp_die "invalid_arguments" "invalid --listen or --gateway"
   fi
@@ -293,12 +310,14 @@ main() {
   owp_tmpdir
   uid="$(owp_site_uid "$user")"
   root="${SITES_ROOT}/${user}"
-  # Without --php a website keeps its version; a new one gets the default.
-  [[ -n "$php" ]] || php="$(current_php "$user")"
-  [[ -n "$php" ]] || php="$OWP_PHP_VERSION"
-  owp_php_allowed "$php" || owp_die "unsupported_php_version" "PHP ${php} is not offered for websites"
-  owp_php_installed "$php" || owp_die "php_not_installed" "PHP ${php} is not installed on this server"
-  systemctl is-active --quiet "php${php}-fpm" || owp_die "php_not_installed" "PHP-FPM ${php} is not running on this server"
+  if [[ "$type" == "php" ]]; then
+    # Without --php a website keeps its version; a new one gets the default.
+    [[ -n "$php" ]] || php="$(current_php "$user")"
+    [[ -n "$php" ]] || php="$OWP_PHP_VERSION"
+    owp_php_allowed "$php" || owp_die "unsupported_php_version" "PHP ${php} is not offered for websites"
+    owp_php_installed "$php" || owp_die "php_not_installed" "PHP ${php} is not installed on this server"
+    systemctl is-active --quiet "php${php}-fpm" || owp_die "php_not_installed" "PHP-FPM ${php} is not running on this server"
+  fi
   # Only writes the configuration of a website that is there (installer,
   # E-171); a missing one is a case for the rebuild from its backup (E-106).
   if [[ "$existing" -eq 1 && ! -d "${root}/htdocs" ]]; then
@@ -314,12 +333,21 @@ main() {
   for key in "${!wanted[@]}"; do
     SETTINGS[$key]="${wanted[$key]}"
   done
-  apply_pool "$user" "$root" "$php"
-  apply_cli "$user" "$php"
-  write_settings "$user"
-  apply_backend "${domain}${alias:+ ${alias}}" "$user" "$root"
+  if [[ "$type" == "php" ]]; then
+    # The pool first, then the backend that passes requests to it.
+    apply_pool "$user" "$root" "$php"
+    apply_cli "$user" "$php"
+    write_settings "$user"
+    apply_backend "${domain}${alias:+ ${alias}}" "$user" "$root" php
+  else
+    # The backend first, so nothing is passed to the pool while it goes.
+    install -d -o root -g root -m 0755 "$PHP_CLI_DIR" "${PHP_CLI_DIR}/${user}"
+    write_settings "$user"
+    apply_backend "${domain}${alias:+ ${alias}}" "$user" "$root" static
+    remove_php "$user"
+  fi
 
-  owp_result_ok "\"domain\":\"${domain}\",\"user\":\"${user}\",\"uid\":${uid},\"php\":\"${php}\",\"https\":$([[ "$HTTPS" -eq 1 ]] && echo true || echo false)"
+  owp_result_ok "\"domain\":\"${domain}\",\"user\":\"${user}\",\"uid\":${uid},\"type\":\"${type}\",\"php\":$([[ "$type" == "php" ]] && echo "\"${php}\"" || echo null),\"https\":$([[ "$HTTPS" -eq 1 ]] && echo true || echo false)"
 }
 
 main "$@"

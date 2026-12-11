@@ -49,7 +49,7 @@
                                 </td>
                                 <td><x-status-badge :status="$site->badgeStatus()" /></td>
                                 <td class="text-nowrap">@include('sites._tls', ['site' => $site])</td>
-                                <td>{{ $site->php_version ?? '–' }}</td>
+                                <td>{{ $site->isStatic() ? __('sites.type.static') : ($site->php_version ?? '–') }}</td>
                                 <td class="text-nowrap text-end">{{ $site->usageBytes() === null ? '–' : App\Support\Units::bytes($site->usageBytes()) }}</td>
                                 <td class="text-nowrap"><x-time :value="$site->created_at" :stacked="true" /></td>
                                 <td>

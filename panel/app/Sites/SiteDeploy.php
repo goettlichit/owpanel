@@ -36,11 +36,12 @@ final class SiteDeploy
         ?array $settings = null,
         ?ServerTask $after = null,
         ?string $batch = null,
+        ?string $type = null,
     ): ServerTask {
         $domain ??= $site->domain;
         $backend = ServerTask::start(
             $site->server,
-            self::backendCall($site, $domain, (bool) $site->tls, $existingOnly, $php, $settings, $previousDomain),
+            self::backendCall($site, $domain, (bool) $site->tls, $existingOnly, $php, $settings, $previousDomain, type: $type),
             $user, $site, after: $after, batch: $batch,
         );
 
@@ -153,7 +154,7 @@ final class SiteDeploy
     /**
      * @param  array{memory: int, upload: int, time: int, processes: int, errors: bool}|null  $settings
      */
-    private static function backendCall(Site $site, string $domain, bool $https, bool $existingOnly, ?string $php, ?array $settings, ?string $alias = null, ?Server $server = null): ScriptCall
+    private static function backendCall(Site $site, string $domain, bool $https, bool $existingOnly, ?string $php, ?array $settings, ?string $alias = null, ?Server $server = null, ?string $type = null): ScriptCall
     {
         $server ??= $site->server;
         $local = self::local($site, $server);
@@ -170,6 +171,8 @@ final class SiteDeploy
             php: $php,
             settings: $settings,
             alias: $alias,
+            // The type the website has, or the one it is switched to (E-254).
+            type: $type ?? $site->type,
         );
     }
 

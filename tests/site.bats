@@ -151,6 +151,29 @@ render_https() {
   [ "$includes" -eq "$blocks" ]
 }
 
+@test "a static backend serves files only and never PHP (E-254)" {
+  owp_site_backend "${ROOT}/server/templates/nginx" "${BATS_TEST_TMPDIR}/static.conf" example.de ow38217 /var/www/ow38217 72 90 127.0.0.1 127.0.0.1 static
+  ! grep -q 'fastcgi\|index.php\|\.sock' "${BATS_TEST_TMPDIR}/static.conf"
+  grep -q 'location ~\* \\.(?:php\[0-9\]?|phtml|phar)\$' "${BATS_TEST_TMPDIR}/static.conf"
+  awk '/phtml\|phar/,/\}/' "${BATS_TEST_TMPDIR}/static.conf" | grep -q 'return 404;'
+  grep -q 'try_files $uri $uri/ =404;' "${BATS_TEST_TMPDIR}/static.conf"
+  local blocks includes
+  blocks="$(awk '/listen 127.0.0.1:8443 ssl;/{s=1} s && /^    location /{n++} END{print n+1}' "${BATS_TEST_TMPDIR}/static.conf")"
+  includes="$(grep -c 'include /etc/nginx/owpanel/backend-headers.conf;' "${BATS_TEST_TMPDIR}/static.conf")"
+  [ "$includes" -eq "$blocks" ]
+  # Without a type it stays PHP.
+  owp_site_backend "${ROOT}/server/templates/nginx" "${BATS_TEST_TMPDIR}/php.conf" example.de ow38217 /var/www/ow38217 72 90 127.0.0.1 127.0.0.1
+  grep -q 'fastcgi_pass unix:/run/php/owpanel-ow38217.sock;' "${BATS_TEST_TMPDIR}/php.conf"
+}
+
+@test "site-create takes php or static and --php only with php (E-254)" {
+  sed "s#/opt/owpanel/lib/#${ROOT}/server/lib/#" "${ROOT}/server/bin/site-create" >"${BATS_TEST_TMPDIR}/site-create"
+  run bash "${BATS_TEST_TMPDIR}/site-create" --domain example.de --type node --user ow38217
+  [ "${lines[-1]}" = '{"ok":false,"script":"site-create","error":"unsupported_site_type"}' ]
+  run bash "${BATS_TEST_TMPDIR}/site-create" --domain example.de --type static --user ow38217 --php 8.5
+  [ "${lines[-1]}" = '{"ok":false,"script":"site-create","error":"invalid_arguments"}' ]
+}
+
 @test "the header snippet advertises HTTP/3 and leaves out HSTS" {
   grep -qF "add_header Alt-Svc 'h3=\":443\"; ma=86400' always;" "${ROOT}/server/templates/nginx/headers.conf"
   ! grep -qi 'strict-transport-security' "${ROOT}/server/templates/nginx/headers.conf"

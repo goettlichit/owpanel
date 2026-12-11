@@ -15,13 +15,19 @@ Gibt es mehrere Server, wählst du auch den Server. Vorgeschlagen ist der mit de
 Das Panel richtet dann im Hintergrund ein:
 
 - einen eigenen **Linux-Benutzer** mit zufälliger Nummer, etwa `ow38217`
-- einen eigenen **PHP-FPM-Pool** in der gewählten PHP-Version, standardmäßig PHP 8.5
+- einen eigenen **PHP-FPM-Pool** in der gewählten PHP-Version, standardmäßig PHP 8.5; bei einer statischen Webseite keinen
 - die **NGINX-Konfiguration**
 - ein **Zertifikat** von Let's Encrypt mit **HTTP/3** über QUIC, HTTP/2 und HTTP/1.1 als Rückfall
 
 ::: info
 Damit das Zertifikat klappt, muss der DNS-Eintrag der Domain schon auf den Server zeigen. Liegt die Domain bei Hetzner, legt das Panel die Einträge mit **DNS-Einträge bei Hetzner anlegen** selbst an; mehr dazu unter [DNS](docs:dns). Schlägt die Anfrage fehl, bleibt die Webseite über HTTP erreichbar, und du forderst das Zertifikat später mit **Zertifikat anfordern** erneut an.
 :::
+
+## PHP oder statisch
+
+Beim Anlegen wählst du den **Typ**: **PHP** für WordPress, Shops und andere PHP-Anwendungen, oder **Statisch (HTML, ohne PHP)** für Seiten aus fertigen Dateien, etwa aus einem Generator wie Hugo oder Astro. Eine statische Webseite hat keinen PHP-FPM-Pool und liefert nur Dateien aus; PHP-Dateien werden weder ausgeführt noch angezeigt. SFTP, Zertifikat mit HTTP/3, Backups, eigene Regeln und Statistik gibt es bei beiden.
+
+Umstellen kannst du den Typ jederzeit im Menü der Webseite unter **Webseite**; Kunden finden denselben Menüpunkt. Dort ordnest du die Webseite auch einem Kunden zu; Domain und www-Adresse stehen unter **Domain**. Die Dateien bleiben dabei erhalten, die Webseite ist etwa eine Sekunde nicht erreichbar. Beim Wechsel zu PHP wählst du die PHP-Version. Den Menüpunkt **PHP** gibt es nur bei PHP-Webseiten.
 
 ## PHP-Version
 

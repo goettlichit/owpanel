@@ -87,7 +87,7 @@ class CustomerTest extends TestCase
         $other = Site::factory()->create(['domain' => 'zweite.example.de']);
 
         $this->actingAs($admin)->patch("/sites/{$site->id}/customer", ['customer' => $customer->id])
-            ->assertRedirect("/sites/{$site->id}/domain")
+            ->assertRedirect("/sites/{$site->id}/website")
             ->assertSessionHas('status', 'Die Webseite gehört jetzt zu Bäckerei Müller.');
         $this->actingAs($admin)->patch("/sites/{$other->id}/customer", ['customer' => $customer->id]);
 

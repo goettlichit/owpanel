@@ -59,7 +59,7 @@
                     <div class="col-lg-6">
                         <dl class="row mb-0">
                             <dt class="col-sm-4">{{ __('sites.details.php') }}</dt>
-                            <dd class="col-sm-8">{{ $site->php_version ?? __('sites.details.not_yet') }}</dd>
+                            <dd class="col-sm-8">{{ $site->isStatic() ? __('sites.type.static') : ($site->php_version ?? __('sites.details.not_yet')) }}</dd>
                             {{-- Paths as SFTP shows them, not the paths on the server. --}}
                             <dt class="col-sm-4">{{ __('sites.details.directory') }}</dt>
                             <dd class="col-sm-8"><code>/htdocs</code></dd>

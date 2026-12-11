@@ -40,6 +40,11 @@ class Site extends Model
 
     public const TYPE_PHP = 'php';
 
+    /** Files only, no PHP (E-254). */
+    public const TYPE_STATIC = 'static';
+
+    public const TYPES = [self::TYPE_PHP, self::TYPE_STATIC];
+
     /**
      * Who a website belongs to (E-139). Only websites of a customer are
      * bound to the limits of his package.
@@ -418,14 +423,31 @@ class Site extends Model
     }
 
     /**
-     * The backend reports the PHP version it runs (E-172).
+     * The backend reports the PHP version it runs (E-172) and its type:
+     * a static website has no PHP version (E-254).
      */
     private function backendWritten(ServerTask $task): void
     {
+        $type = $task->result['type'] ?? null;
+        if (is_string($type) && in_array($type, self::TYPES, true) && $type !== $this->type) {
+            $this->forceFill(['type' => $type])->save();
+        }
+        if ($this->isStatic()) {
+            if ($this->php_version !== null) {
+                $this->forceFill(['php_version' => null])->save();
+            }
+
+            return;
+        }
         $php = $this->reportedPhpVersion($task);
         if ($php !== null && $php !== $this->php_version) {
             $this->forceFill(['php_version' => $php])->save();
         }
+    }
+
+    public function isStatic(): bool
+    {
+        return $this->type === self::TYPE_STATIC;
     }
 
     /**

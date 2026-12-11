@@ -66,14 +66,23 @@
                             </div>
                         @endif
 
+                        {{-- PHP or files only (E-254); the PHP version only for PHP. --}}
+                        <div x-data="{ type: @js(old('type', \App\Models\Site::TYPE_PHP)) }">
                         <div class="mb-3">
                             <label class="form-label" for="type">{{ __('sites.form.type') }}</label>
-                            <input type="text" id="type" value="{{ __('sites.form.type_php') }}" class="form-control" readonly aria-describedby="type-hint">
+                            <select id="type" name="type" x-model="type" aria-describedby="type-hint" @class(['form-select', 'is-invalid' => $errors->has('type')])>
+                                @foreach (\App\Models\Site::TYPES as $siteType)
+                                    <option value="{{ $siteType }}" @selected(old('type', \App\Models\Site::TYPE_PHP) === $siteType)>{{ __('sites.form.type_'.$siteType) }}</option>
+                                @endforeach
+                            </select>
+                            @error('type')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
                             <div class="form-hint" id="type-hint">{{ __('sites.form.type_hint') }}</div>
                         </div>
 
                         {{-- PHP version (E-172); the server checks that it has it. --}}
-                        <div class="mb-3">
+                        <div class="mb-3" x-show="type === 'php'">
                             <label class="form-label" for="php">{{ __('sites.php.label') }}</label>
                             <select id="php" name="php" aria-describedby="php-create-hint" @class(['form-select', 'is-invalid' => $errors->has('php')])>
                                 @foreach (config('owpanel.php_versions') as $version)
@@ -86,6 +95,7 @@
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                             <div class="form-hint" id="php-create-hint">{{ __('sites.php.create_hint') }}</div>
+                        </div>
                         </div>
 
                         {{-- www.<domain> too (E-110), only for main domains like example.de, not for subdomains like shop.example.de (E-120). --}}

@@ -6,7 +6,7 @@
     <x-page-header :title="__('sites.menu.domain')" :pretitle="$site->display_domain" />
 
     <div class="row row-cards">
-        {{-- Website and domain: domain, www address and customer (E-110, E-112, E-137). --}}
+        {{-- Domain: domain and www address (E-110, E-112); type and owner are on "Website" (E-254). --}}
         @if ($site->status !== \App\Enums\SiteStatus::Active)
             <div class="col-12">
                 <x-card>
@@ -88,30 +88,5 @@
                 </x-feature-card>
             </div>
         @endif
-        {{-- Owner of the website (E-084, E-139); changes nothing on the server. --}}
-        @can('assignCustomer', $site)
-            <div class="col-12">
-                <form method="POST" action="{{ route('sites.customer', $site) }}" class="h-100" novalidate>
-                    @csrf
-                    @method('PATCH')
-                    <x-card :title="__('sites.customer.title')" class="h-100">
-                        <p class="text-secondary">{{ __('sites.customer.text') }}</p>
-                        @include('sites._owner-select', ['selected' => (string) old('customer', match ($site->owner()) {
-                            \App\Models\Site::OWNER_CUSTOMER => $site->customer_id,
-                            \App\Models\Site::OWNER_ADMIN => \App\Models\Site::OWNER_ADMIN,
-                            default => '',
-                        })])
-                        @if ($customers->isEmpty())
-                            <div class="form-hint"><a href="{{ route('customers.create') }}">{{ __('sites.customer.create_first') }}</a></div>
-                        @endif
-                        <x-slot:footer>
-                            <button type="submit" class="btn btn-primary">
-                                <x-icon name="device-floppy" class="me-1" />{{ __('sites.customer.submit') }}
-                            </button>
-                        </x-slot:footer>
-                    </x-card>
-                </form>
-            </div>
-        @endcan
     </div>
 </x-layouts.app>

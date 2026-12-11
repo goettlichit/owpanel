@@ -31,6 +31,7 @@ return [
         'unban' => 'Adresse wird entsperrt …',
         'www' => 'www wird umgestellt …',
         'php' => 'PHP wird umgestellt …',
+        'type' => 'Typ wird umgestellt …',
         'webserver' => 'Regeln werden übertragen …',
     ],
 

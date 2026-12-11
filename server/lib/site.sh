@@ -115,12 +115,15 @@ owp_listen_ipv6() {
   sed -i -E "s/^([[:space:]]*)listen \[::\]:(80|443 ssl|443 quic);\$/&\n\1listen [${2}]:\2;/" "$1"
 }
 
-# Writes the backend part of a site (E-195): PHP on <listen>:8443 over TLS,
-# reached only by the gateway at <gateway>. <names> is the domain, during a
-# domain change (E-112) followed by the previous one.
-# Usage: owp_site_backend <templates> <output> <names> <user> <root> <body MB> <timeout s> <listen> <gateway>
+# Writes the backend part of a site (E-195) on <listen>:8443 over TLS,
+# reached only by the gateway at <gateway>: PHP, or only files for <type>
+# static (E-254). <names> is the domain, during a domain change (E-112)
+# followed by the previous one.
+# Usage: owp_site_backend <templates> <output> <names> <user> <root> <body MB> <timeout s> <listen> <gateway> [php|static]
 owp_site_backend() {
-  owp_render "${1}/site-backend.conf" "$2" \
+  local template="site-backend.conf"
+  [[ "${10:-php}" != static ]] || template="site-backend-static.conf"
+  owp_render "${1}/${template}" "$2" \
     "NAMES=${3}" "USER=${4}" "ROOT=${5}" "BODY=${6}" "TIMEOUT=${7}" "LISTEN=${8}" "GATEWAY=${9}"
 }
 

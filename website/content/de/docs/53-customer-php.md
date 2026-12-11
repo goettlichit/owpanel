@@ -6,6 +6,10 @@ icon: brand-php
 slug: customer-php
 ---
 
+## Typ der Webseite
+
+Unter **Webseite → Typ der Webseite** stellen Sie um zwischen **PHP** und **Statisch (HTML, ohne PHP)**. Statisch liefert nur fertige Dateien aus, etwa HTML, CSS und Bilder; PHP-Dateien werden dann weder ausgeführt noch angezeigt. Ihre Dateien bleiben beim Umstellen erhalten.
+
 ## PHP-Version
 
 Ihre Webseite läuft mit PHP 8.5 oder 8.6. Unter **PHP → PHP-Version** wechseln Sie die Version. Die Webseite ist dabei etwa eine Sekunde nicht erreichbar. Cronjobs, die `php` aufrufen, nutzen danach ebenfalls die neue Version.

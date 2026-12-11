@@ -491,15 +491,19 @@ class SiteTest extends TestCase
         $site = Site::factory()->create(['domain' => 'owpanel.org']);
 
         $this->actingAs($admin)->get("/sites/{$site->id}")->assertOk()
-            ->assertSeeInOrder(['Übersicht', 'Webseite und Domain', 'DNS', 'Zertifikat', 'Datenbanken', 'Cronjobs', 'SFTP', 'Backups', 'Aufgaben', 'Logs', 'Webseite löschen'])
+            ->assertSeeInOrder(['Übersicht', 'Webseite', 'Domain', 'DNS', 'Zertifikat', 'Datenbanken', 'Cronjobs', 'SFTP', 'Backups', 'Aufgaben', 'Logs', 'Webseite löschen'])
             ->assertDontSee('Domain ändern')->assertDontSee('www-Adresse einschalten')->assertDontSee('Zuordnen');
 
         $this->actingAs($admin)->get("/sites/{$site->id}/domain")->assertOk()
-            ->assertSeeInOrder(['Domain ändern', 'www-Adresse', __('sites.customer.text')]);
+            ->assertSeeInOrder(['Domain ändern', 'www-Adresse'])->assertDontSee(__('sites.customer.text'));
+        // Type and owner are on "Website" (E-254).
+        $this->actingAs($admin)->get("/sites/{$site->id}/website")->assertOk()
+            ->assertSeeInOrder([__('sites.type.title'), __('sites.customer.text')]);
         $this->actingAs($admin)->get("/sites/{$site->id}/certificate")->assertOk()->assertSee('Gültig bis');
 
         $customer = Customer::factory()->create();
         $user = User::factory()->create(['customer_id' => $customer->id]);
         $this->actingAs($user)->get("/sites/{$site->id}/domain")->assertForbidden();
+        $this->actingAs($user)->get("/sites/{$site->id}/website")->assertForbidden();
     }
 }

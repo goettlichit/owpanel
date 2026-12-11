@@ -190,6 +190,7 @@ return [
             'php_settings_changed' => 'PHP-Einstellungen einer Webseite geändert',
             'webserver_changed' => 'Webserver-Regeln einer Webseite geändert',
             'php_changed' => 'PHP-Version einer Webseite umgestellt',
+            'type_changed' => 'Typ einer Webseite umgestellt (PHP oder statisch)',
             'www_disabled' => 'www-Adresse einer Webseite ausgeschaltet',
             'domain_change_started' => 'Domainwechsel einer Webseite gestartet',
             'domain_changed' => 'Domain einer Webseite geändert',

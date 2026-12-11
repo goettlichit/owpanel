@@ -92,6 +92,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/sites/{site}/dns', [MySitesController::class, 'dns'])->middleware('throttle:30,1')->name('sites.dns');
         Route::post('/sites/{site}/dns/check', [MySitesController::class, 'checkDns'])->middleware('throttle:10,1')->name('sites.dns.check');
         Route::get('/sites/{site}/logs', [MySiteLogController::class, 'show'])->middleware('throttle:30,1')->name('sites.logs');
+        Route::get('/sites/{site}/website', [SiteController::class, 'websitePage'])->name('sites.website.show');
         Route::get('/sites/{site}/php', [SiteController::class, 'phpPage'])->name('sites.php.show');
         Route::get('/sites/{site}/sftp', [MySiteSftpController::class, 'index'])->name('sites.sftp');
         Route::get('/sites/{site}/sftp/password', [MySiteSftpController::class, 'reveal'])->name('sites.sftp.reveal');
@@ -107,6 +108,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/sites/{site}/www', [SiteController::class, 'updateWww'])->name('sites.www');
             Route::post('/sites/{site}/php', [SiteController::class, 'updatePhp'])->name('sites.php');
             Route::post('/sites/{site}/php/settings', [SiteController::class, 'updatePhpSettings'])->name('sites.php.settings');
+            Route::post('/sites/{site}/type', [SiteController::class, 'updateType'])->name('sites.type');
         });
         // Cron jobs and databases of the own website (E-144), with the same
         // controllers as the administration.
@@ -211,6 +213,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/sites/{site}', [SiteController::class, 'show'])->name('sites.show');
         Route::patch('/sites/{site}/customer', [SiteController::class, 'assignCustomer'])->middleware('throttle:30,1')->name('sites.customer');
         // Own pages in the website's left menu (E-137).
+        Route::get('/sites/{site}/website', [SiteController::class, 'websitePage'])->name('sites.website.show');
         Route::get('/sites/{site}/domain', [SiteController::class, 'domainPage'])->name('sites.domain.show');
         Route::get('/sites/{site}/certificate', [SiteController::class, 'certificatePage'])->name('sites.certificate.show');
         Route::get('/sites/{site}/php', [SiteController::class, 'phpPage'])->name('sites.php.show');
@@ -325,6 +328,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/sites/{site}/www', [SiteController::class, 'updateWww'])->name('sites.www');
             Route::post('/sites/{site}/php', [SiteController::class, 'updatePhp'])->name('sites.php');
             Route::post('/sites/{site}/php/settings', [SiteController::class, 'updatePhpSettings'])->name('sites.php.settings');
+            Route::post('/sites/{site}/type', [SiteController::class, 'updateType'])->name('sites.type');
             Route::post('/sites/{site}/domain', [SiteController::class, 'updateDomain'])->name('sites.domain');
             Route::post('/sites/{site}/databases', [DatabaseController::class, 'store'])->name('databases.store');
             Route::post('/databases/{database}/retry', [DatabaseController::class, 'retry'])->name('databases.retry');

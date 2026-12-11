@@ -1,7 +1,11 @@
 {{-- Left menu of a website (E-137). Expects $site. --}}
 <x-side-menu :pretitle="__('ui.nav.sites')" :title="$site->display_domain">
     <x-nav-link route="sites.show" :params="$site" icon="layout-dashboard">{{ __('sites.menu.overview') }}</x-nav-link>
-    @if (Gate::any(['changeDomain', 'requestCertificate', 'assignCustomer'], $site))
+    {{-- Website (type and owner), Domain, and PHP only for PHP websites (E-254). --}}
+    @if (Gate::any(['changePhp', 'assignCustomer'], $site))
+        <x-nav-link route="sites.website.show" :params="$site" icon="app-window">{{ __('sites.menu.website') }}</x-nav-link>
+    @endif
+    @if (Gate::any(['changeDomain', 'requestCertificate'], $site))
         <x-nav-link route="sites.domain.show" :params="$site" icon="world">{{ __('sites.menu.domain') }}</x-nav-link>
     @endif
     @can('manageDns', $site)
@@ -9,7 +13,9 @@
     @endcan
     <x-nav-link route="sites.certificate.show" :params="$site" icon="certificate">{{ __('sites.menu.certificate') }}</x-nav-link>
     @can('changePhp', $site)
-        <x-nav-link route="sites.php.show" :params="$site" icon="brand-php">{{ __('sites.menu.php') }}</x-nav-link>
+        @unless ($site->isStatic())
+            <x-nav-link route="sites.php.show" :params="$site" icon="brand-php">{{ __('sites.menu.php') }}</x-nav-link>
+        @endunless
     @endcan
     @can('viewAny', [\App\Models\Database::class, $site])
         <x-nav-link route="databases.index" :params="$site" icon="database" active="databases.*">{{ __('sites.menu.databases') }}</x-nav-link>
