@@ -80,7 +80,9 @@ class DeliverNotification implements ShouldQueue
             return [
                 'title' => MessageText::title($messages[0]),
                 'body' => MessageText::body($messages[0]),
-                'url' => (string) ($messages[0]['url'] ?? url('/')),
+                // The message under Nachrichten, with its whole text and
+                // the link to the object (E-253).
+                'url' => isset($messages[0]['inbox']) ? route('messages.show', (string) $messages[0]['inbox']) : (string) ($messages[0]['url'] ?? url('/')),
                 'tag' => (string) ($messages[0]['key'] ?? 'owpanel'),
             ];
         }
@@ -93,7 +95,7 @@ class DeliverNotification implements ShouldQueue
         return [
             'title' => MessageText::digestTitle($messages),
             'body' => mb_substr(implode("\n", $lines), 0, 1500),
-            'url' => route('dashboard'),
+            'url' => route('messages.index'),
             'tag' => 'owpanel-digest',
         ];
     }

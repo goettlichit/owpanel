@@ -11,6 +11,9 @@
     </button>
     <div class="dropdown-menu dropdown-menu-end">
         <a class="dropdown-item" href="{{ route('account.show') }}"><x-icon name="user-circle" class="me-2" />{{ __('ui.nav.account') }}</a>
+        @if ($user->isAdmin())
+            <a class="dropdown-item" href="{{ route('messages.index') }}"><x-icon name="bell" class="me-2" />{{ __('inbox.title') }}</a>
+        @endif
         <div class="dropdown-divider"></div>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
