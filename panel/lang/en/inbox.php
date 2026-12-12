@@ -10,6 +10,14 @@ return [
     'read_all' => 'Mark all as read',
     'all_read' => 'All messages are marked as read.',
     'settings' => 'Settings',
+    'open' => [
+        'title' => 'Still open (:count)',
+        'intro' => 'Problems without an all-clear yet. Their number is on the app icon; it goes when the problem is solved, not when the message is read.',
+        'none' => 'Nothing open.',
+        'badge' => 'open',
+        'since' => 'since :time',
+        'message' => 'Message',
+    ],
     'columns' => [
         'time' => 'Time',
         'message' => 'Message',

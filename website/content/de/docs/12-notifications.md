@@ -65,7 +65,7 @@ Die Nachrichten laufen Ende zu Ende verschlüsselt über den Push-Dienst des Bro
 
 ## Nachrichten im Panel
 
-Jede Nachricht, die du per E-Mail oder Push bekommst, steht zusätzlich unter **Nachrichten**: die Glocke oben rechts, mit der Zahl der ungelesenen, oder im Benutzermenü. Dort steht der ganze Text, der Zeitpunkt und bei einem Problem, ob es noch besteht. „Öffnen“ führt zum betroffenen Server oder zur Webseite. Ein Tipp auf eine Push-Nachricht öffnet genau diese Nachricht, nach einer Ruhezeit die Liste. Auch weggewischte Push-Nachrichten findest du so wieder. Nachrichten bleiben 90 Tage.
+Jede Nachricht, die du per E-Mail oder Push bekommst, steht zusätzlich unter **Nachrichten**: die Glocke oben rechts, mit der Zahl der ungelesenen, oder im Benutzermenü. Dort steht der ganze Text, der Zeitpunkt und bei einem Problem, ob es noch besteht. „Öffnen“ führt zum betroffenen Server oder zur Webseite. Ein Tipp auf eine Push-Nachricht öffnet genau diese Nachricht, nach einer Ruhezeit die Liste. Auch weggewischte Push-Nachrichten findest du so wieder. Nachrichten bleiben 90 Tage. Oben auf der Seite steht **Noch offen**: die Probleme ohne Entwarnung. Ihre Zahl steht am App-Icon; sie geht erst weg, wenn das Problem behoben ist, nicht beim Lesen.
 
 ## Überwachung von außen
 

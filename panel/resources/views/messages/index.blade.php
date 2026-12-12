@@ -12,6 +12,30 @@
         </x-slot:actions>
     </x-page-header>
 
+    {{-- Still open: these make the number on the app icon (E-119, E-257). --}}
+    <x-card :flush="true" :title="__('inbox.open.title', ['count' => $open->count()])" class="mb-3">
+        <div class="card-body border-bottom text-secondary small">{{ __('inbox.open.intro') }}</div>
+        @if ($open->isEmpty())
+            <div class="card-body text-secondary">{{ __('inbox.open.none') }}</div>
+        @else
+            <div class="list-group list-group-flush">
+                @foreach ($open as $item)
+                    <div class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                        <x-badge tone="warning">{{ __('inbox.open.badge') }}</x-badge>
+                        <span class="flex-fill">{{ $item['title'] }}</span>
+                        <span class="text-secondary small">{{ __('inbox.open.since', ['time' => $item['since']->diffForHumans()]) }}</span>
+                        @if ($item['message'])
+                            <a href="{{ route('messages.show', $item['message']) }}" class="btn btn-sm">{{ __('inbox.open.message') }}</a>
+                        @endif
+                        @if ($item['url'])
+                            <a href="{{ $item['url'] }}" class="btn btn-sm btn-primary">{{ __('inbox.show.open') }}</a>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </x-card>
+
     <x-card :flush="true">
         <div class="card-body border-bottom text-secondary small">{{ __('inbox.intro') }}</div>
         @if ($messages->isEmpty())

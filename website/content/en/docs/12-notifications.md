@@ -65,7 +65,7 @@ Messages travel end-to-end encrypted through the browser's push service (Apple, 
 
 ## Messages in the panel
 
-Every message you get by e-mail or push is also kept under **Messages**: the bell at the top right, with the number of unread ones, or in the user menu. It shows the whole text, the time and, for a problem, whether it is still there. “Open” leads to the affected server or website. Tapping a push message opens exactly that message, after quiet hours the list. So you find swiped-away push messages again. Messages stay for 90 days.
+Every message you get by e-mail or push is also kept under **Messages**: the bell at the top right, with the number of unread ones, or in the user menu. It shows the whole text, the time and, for a problem, whether it is still there. “Open” leads to the affected server or website. Tapping a push message opens exactly that message, after quiet hours the list. So you find swiped-away push messages again. Messages stay for 90 days. At the top of the page, **Still open** lists the problems without an all-clear. Their number is on the app icon; it goes when the problem is solved, not when it is read.
 
 ## Outside monitoring
 

@@ -130,4 +130,23 @@ class InboxTest extends TestCase
         $this->assertNotNull($fresh->fresh());
         $this->assertNull($old->fresh());
     }
+
+    public function test_the_list_shows_what_is_still_open_as_counted_on_the_app_icon(): void
+    {
+        Queue::fake();
+        $admin = $this->admin();
+        $this->actingAs($admin)->get(route('messages.index'))->assertOk()->assertSee(__('inbox.open.title', ['count' => 0]))->assertSee(__('inbox.open.none'));
+
+        Notifier::raise(NotificationEvent::ServerOffline, 'server_offline:1', ['server' => 'web1'], url('/servers/1'));
+        $entry = InboxMessage::firstOrFail();
+        // Read, but still open.
+        $this->actingAs($admin)->get(route('messages.show', $entry))->assertOk();
+        $this->actingAs($admin)->get(route('messages.index'))->assertOk()
+            ->assertSee(__('inbox.open.title', ['count' => 1]))->assertSee('web1')
+            ->assertSee(route('messages.show', $entry), false)->assertSee(url('/servers/1'), false)
+            ->assertDontSee('badge-notification', false);
+
+        Notifier::resolve('server_offline:1');
+        $this->actingAs($admin)->get(route('messages.index'))->assertOk()->assertSee(__('inbox.open.title', ['count' => 0]));
+    }
 }

@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- Messages show “Still open” at the top: the problems without an all-clear that make the number on the app icon, with a link to their message.
+
 ## [0.10.9] - 2026-12-12
 
 Update from 0.10.8 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
