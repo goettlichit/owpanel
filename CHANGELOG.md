@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Security
+- Laravel Pint 1.32.3 (development tool only; advisory GHSA-x3fj-vxgr-g763).
+
 ### Added
 - Messages show “Still open” at the top: the problems without an all-clear that make the number on the app icon, with a link to their message.
 
