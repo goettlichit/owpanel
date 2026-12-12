@@ -10,6 +10,14 @@ return [
     'read_all' => 'Alle als gelesen markieren',
     'all_read' => 'Alle Nachrichten sind als gelesen markiert.',
     'settings' => 'Einstellungen',
+    'open' => [
+        'title' => 'Noch offen (:count)',
+        'intro' => 'Probleme, für die noch keine Entwarnung kam. Ihre Zahl steht am App-Icon; sie verschwindet erst, wenn das Problem behoben ist, nicht beim Lesen der Nachricht.',
+        'none' => 'Nichts offen.',
+        'badge' => 'offen',
+        'since' => 'seit :time',
+        'message' => 'Nachricht',
+    ],
     'columns' => [
         'time' => 'Zeit',
         'message' => 'Nachricht',
