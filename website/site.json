@@ -3,6 +3,6 @@
     "source_url": "https://github.com/goettlichit/owpanel",
     "source_public": true,
     "vendor_url": "https://goettlich.it",
-    "imprint_url": "https://goettlich.it/impressum",
-    "privacy_url": "https://goettlich.it/datenschutz"
+    "imprint_url": "https://goettlich.it/impressum.php",
+    "privacy_url": "https://goettlich.it/datenschutz.php"
 }
