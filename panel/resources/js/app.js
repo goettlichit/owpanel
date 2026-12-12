@@ -324,12 +324,21 @@ if (watcher) {
 // reloads nginx or PHP-FPM on the panel's own server, a single poll can
 // get 502, 503 or 504 from nginx; the next poll works again, so these are
 // not shown.
-const quietGatewayErrors = () => window.Livewire.interceptRequest(({ onError }) => {
+const quietGatewayErrors = () => window.Livewire.interceptRequest(({ onError, onFailure }) => {
     onError(({ response, preventDefault }) => {
         if ([502, 503, 504].includes(response.status)) {
             preventDefault();
         }
+        // An expired session or form token after a long pause: load the
+        // page again instead of Livewire's "page expired" window (E-256).
+        if (response.status === 419) {
+            preventDefault();
+            resume(true);
+        }
     });
+    // No answer at all, e.g. a dead HTTP/3 connection: find a working one,
+    // so the next click goes through (E-256).
+    onFailure?.(() => resume(false));
 });
 if (window.Livewire) {
     quietGatewayErrors();
@@ -360,3 +369,119 @@ window.addEventListener('ow-reload', async (event) => {
 document.getElementById('audit-search')?.addEventListener('shown.bs.collapse', () => {
     document.getElementById('audit-q')?.focus();
 });
+
+// Coming back to the panel (E-256): a Home Screen app on iOS keeps its page
+// while it is in the background, and its HTTP/3 connection may be dead by
+// then; clicks then seem to do nothing. On return the panel is asked once
+// with a short time limit until a request goes through, which makes the
+// browser drop a dead connection. After a longer pause, or when the session
+// has run out, the page loads again, unless something was typed into it.
+const RESUME_PING_MS = 15 * 1000;
+const RESUME_RELOAD_MS = 2 * 60 * 1000;
+let hiddenAt = document.visibilityState === 'hidden' ? Date.now() : null;
+let typed = false;
+let resuming = null;
+
+document.addEventListener('input', (event) => {
+    if (event.target instanceof HTMLElement && event.target.closest('form')) {
+        typed = true;
+    }
+}, true);
+document.addEventListener('submit', () => {
+    typed = false;
+}, true);
+
+async function reachPanel() {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        try {
+            const response = await fetch(window.location.href, {
+                method: 'HEAD', cache: 'no-store', credentials: 'same-origin', redirect: 'manual', signal: controller.signal,
+            });
+            // A redirect means the session ran out (to the sign-in page).
+            return response.type === 'opaqueredirect' || response.status === 401 || response.status === 419 ? 'expired' : 'ok';
+        } catch {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    return 'unreachable';
+}
+
+function resume(reload) {
+    resuming ??= (async () => {
+        const state = await reachPanel();
+        if (!typed && (reload || state !== 'ok')) {
+            window.location.reload();
+        }
+    })().finally(() => {
+        resuming = null;
+    });
+
+    return resuming;
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        return;
+    }
+    const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
+    hiddenAt = null;
+    if (away >= RESUME_PING_MS) {
+        resume(away >= RESUME_RELOAD_MS);
+    }
+});
+// A page shown again from the back-forward cache.
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+        resume(true);
+    }
+});
+
+// The reload button of the Home Screen app (E-256): first a working
+// connection, then the page again.
+document.querySelectorAll('[data-ow-reload]').forEach((button) => button.addEventListener('click', () => {
+    typed = false;
+    resume(true);
+}));
+
+// A link in the Home Screen app that does not start loading within four
+// seconds most likely hangs on a dead connection: find a working one and
+// follow the link again (E-256). Links that open elsewhere, downloads and
+// clicks with a modifier key are left alone.
+if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+    let leaving = false;
+    window.addEventListener('pagehide', () => {
+        leaving = true;
+    });
+    window.addEventListener('beforeunload', () => {
+        leaving = true;
+    });
+    document.addEventListener('click', (event) => {
+        const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+            || link.target || link.hasAttribute('download') || link.hasAttribute('wire:navigate')
+            || link.hasAttribute('data-bs-toggle') || (link.getAttribute('href') ?? '').startsWith('#')) {
+            return;
+        }
+        const url = new URL(link.href, window.location.href);
+        const here = new URL(window.location.href);
+        url.hash = '';
+        here.hash = '';
+        if (url.origin !== window.location.origin || url.href === here.href) {
+            return;
+        }
+        leaving = false;
+        setTimeout(async () => {
+            if (leaving) {
+                return;
+            }
+            await reachPanel();
+            window.location.assign(url.href);
+        }, 4000);
+    });
+}

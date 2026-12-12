@@ -16,6 +16,11 @@
                 <p class="ow-greeting">{{ \App\Support\Greeting::for(auth()->user()) }}</p>
             @endauth
             <div class="d-flex gap-2">
+                {{-- Only in the Home Screen app, which has no reload of its own (E-256). --}}
+                <button type="button" class="btn ow-icon-button ow-standalone-only" data-ow-reload
+                    aria-label="{{ __('ui.reload') }}" title="{{ __('ui.reload') }}">
+                    <x-icon name="refresh" />
+                </button>
                 @if (auth()->user()?->isAdmin())
                     {{-- Nachrichten with the number of unread ones (E-253). --}}
                     @php($unread = \App\Models\InboxMessage::unreadCount(auth()->user()))

@@ -702,3 +702,15 @@
 .ow-service-block > tr:first-child > td:not([rowspan]) {
     border-bottom-width: 0;
 }
+
+/* The reload button only in the Home Screen app, which has no pull to
+   refresh and no reload button of its own (E-256). */
+.ow-standalone-only {
+    display: none;
+}
+
+@media (display-mode: standalone) {
+    .ow-standalone-only {
+        display: inline-flex;
+    }
+}
