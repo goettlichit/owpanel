@@ -7,7 +7,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ## [Unreleased]
 
 ### Fixed
-- The panel as a Home Screen app reacts again after coming back from the background: it re-establishes the connection and, after a longer pause or an expired session, reloads the page unless something was typed into a form.
+- The panel as a Home Screen app reacts again after coming back from the background: it re-establishes the connection and, after a longer pause or an expired session, reloads the page unless something was typed into a form. A link that hangs is followed again, and the Home Screen app gets a reload button in the header.
 
 ## [0.10.8] - 2026-12-11
 

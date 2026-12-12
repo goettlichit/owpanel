@@ -8,6 +8,7 @@ return [
     'close' => 'Schließen',
     'brand' => 'OWPanel',
     'product_name' => 'Open Web Panel',
+    'reload' => 'Neu laden',
     'home' => 'OWPanel, zur Übersicht',
     'user_menu' => 'Benutzermenü',
 
