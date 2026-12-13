@@ -60,6 +60,7 @@
                                         <th scope="col">{{ __('apps.updates.columns.server') }}</th>
                                         <th scope="col">{{ __('apps.updates.columns.state') }}</th>
                                         <th scope="col">{{ __('apps.updates.columns.mode') }}</th>
+                                        <th scope="col">{{ __('apps.updates.columns.rhythm') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -98,6 +99,17 @@
                                                 </select>
                                                 @if ($floating && $app->update_mode !== \App\Models\DockerApp::UPDATE_MANUAL)
                                                     <div class="text-warning small mt-1">{{ __('apps.updates.latest_warning', ['tag' => ':latest', 'example' => ':2']) }}</div>
+                                                @endif
+                                            </td>
+                                            <td style="min-width: 12rem">
+                                                <select name="rhythms[{{ $app->id }}]" class="form-select form-select-sm" aria-label="{{ __('apps.updates.columns.rhythm') }}: {{ $app->name }}">
+                                                    @foreach (\App\Models\DockerApp::UPDATE_RHYTHMS as $rhythm)
+                                                        <option value="{{ $rhythm }}" @selected($app->update_rhythm === $rhythm)>{{ __('apps.updates.rhythms.'.$rhythm) }}</option>
+                                                    @endforeach
+                                                </select>
+                                                @php($next = $app->update_mode !== \App\Models\DockerApp::UPDATE_MANUAL ? $app->nextAutomaticUpdate() : null)
+                                                @if ($next && $next->isFuture())
+                                                    <div class="text-secondary small mt-1">{{ __('apps.updates.next', ['date' => $next->copy()->setTimezone((string) config('owpanel.timezone'))->isoFormat('L')]) }}</div>
                                                 @endif
                                             </td>
                                         </tr>

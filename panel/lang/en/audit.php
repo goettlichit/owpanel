@@ -102,6 +102,7 @@ return [
             'update' => 'Images of an app updated',
             'auto_update' => 'Images of an app updated automatically',
             'update_mode' => 'Update mode of an app changed',
+            'update_rhythm' => 'Update rhythm of an app changed',
             'update_settings' => 'Settings for app updates changed',
             'backup' => 'App backed up by hand',
             'backup_settings' => 'Backup settings of an app changed',
