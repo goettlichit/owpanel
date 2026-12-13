@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Fixed
+- Saving the Compose file of an app no longer resets the owner of its data folder, so images that run as their own user keep access to their data.
+
 ## [0.10.10] - 2026-12-12
 
 Update from 0.10.9 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.

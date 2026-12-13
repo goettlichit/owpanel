@@ -142,7 +142,10 @@ main() {
 
   install -d -o root -g root -m 0755 "$OWP_APPS_DIR"
   install -d -o root -g root -m 0700 "$dir"
-  install -d -o root -g root -m 0755 "$data"
+  # Created once; afterwards data/ keeps the owner and mode the app needs,
+  # such as an image that runs as its own user (E-258).
+  [[ ! -L "$data" ]] || owp_die "compose_forbidden" "data/ of the app is a symbolic link"
+  [[ -d "$data" ]] || install -d -o root -g root -m 0755 "$data"
   escapes="$(owp_app_bind_escapes "${OWP_TMPDIR}/compose.resolved.json" "$data")"
   if [[ -n "$escapes" ]]; then
     printf 'leaves data/: %s\n' "$escapes" >&2
