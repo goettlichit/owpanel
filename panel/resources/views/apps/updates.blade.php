@@ -14,7 +14,7 @@
                 <x-card :title="__('apps.updates.settings')">
                     <p class="text-secondary">{{ __('apps.updates.intro') }}</p>
                     <div class="row g-3">
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label" for="interval">{{ __('apps.updates.interval') }}</label>
                             <select id="interval" name="interval" class="form-select" aria-describedby="interval-hint">
                                 @foreach (\App\Models\DockerApp::IMAGE_INTERVALS as $hours)
@@ -23,7 +23,7 @@
                             </select>
                             <div class="form-hint" id="interval-hint">{{ __('apps.updates.interval_hint') }}</div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label" for="hour">{{ __('apps.updates.hour') }}</label>
                             <select id="hour" name="hour" class="form-select" aria-describedby="hour-hint">
                                 @foreach (range(0, 23) as $option)
@@ -31,6 +31,15 @@
                                 @endforeach
                             </select>
                             <div class="form-hint" id="hour-hint">{{ __('apps.updates.hour_hint') }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="rhythm">{{ __('apps.updates.rhythm') }}</label>
+                            <select id="rhythm" name="rhythm" class="form-select" aria-describedby="rhythm-hint">
+                                @foreach (\App\Models\DockerApp::UPDATE_RHYTHMS as $option)
+                                    <option value="{{ $option }}" @selected($rhythm === $option)>{{ __('apps.updates.rhythms.'.$option) }}</option>
+                                @endforeach
+                            </select>
+                            <div class="form-hint" id="rhythm-hint">{{ __('apps.updates.rhythm_hint') }}</div>
                         </div>
                     </div>
                     <x-slot:footer>
@@ -60,6 +69,7 @@
                                         <th scope="col">{{ __('apps.updates.columns.server') }}</th>
                                         <th scope="col">{{ __('apps.updates.columns.state') }}</th>
                                         <th scope="col">{{ __('apps.updates.columns.mode') }}</th>
+                                        <th scope="col">{{ __('apps.updates.columns.rhythm') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -98,6 +108,18 @@
                                                 </select>
                                                 @if ($floating && $app->update_mode !== \App\Models\DockerApp::UPDATE_MANUAL)
                                                     <div class="text-warning small mt-1">{{ __('apps.updates.latest_warning', ['tag' => ':latest', 'example' => ':2']) }}</div>
+                                                @endif
+                                            </td>
+                                            <td style="min-width: 12rem">
+                                                <select name="rhythms[{{ $app->id }}]" class="form-select form-select-sm" aria-label="{{ __('apps.updates.columns.rhythm') }}: {{ $app->name }}">
+                                                    <option value="" @selected($app->update_rhythm === null)>{{ __('apps.updates.rhythm_general', ['rhythm' => __('apps.updates.rhythms.'.$rhythm)]) }}</option>
+                                                    @foreach (\App\Models\DockerApp::UPDATE_RHYTHMS as $option)
+                                                        <option value="{{ $option }}" @selected($app->update_rhythm === $option)>{{ __('apps.updates.rhythms.'.$option) }}</option>
+                                                    @endforeach
+                                                </select>
+                                                @php($next = $app->update_mode !== \App\Models\DockerApp::UPDATE_MANUAL ? $app->nextAutomaticUpdate() : null)
+                                                @if ($next && $next->isFuture())
+                                                    <div class="text-secondary small mt-1">{{ __('apps.updates.next', ['date' => $next->copy()->setTimezone((string) config('owpanel.timezone'))->isoFormat('L')]) }}</div>
                                                 @endif
                                             </td>
                                         </tr>

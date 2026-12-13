@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Apps\AppDomains;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -70,6 +71,17 @@ class DockerApp extends Model
 
     public const UPDATE_MODES = [self::UPDATE_MANUAL, self::UPDATE_SAFE, self::UPDATE_ALL];
 
+    /** How often automatic updates may run, from the last update (E-259). */
+    public const RHYTHM_DAILY = 'daily';
+
+    public const RHYTHM_WEEKLY = 'weekly';
+
+    public const RHYTHM_MONTHLY = 'monthly';
+
+    public const UPDATE_RHYTHMS = [self::RHYTHM_DAILY, self::RHYTHM_WEEKLY, self::RHYTHM_MONTHLY];
+
+    public const DEFAULT_UPDATE_RHYTHM = self::RHYTHM_DAILY;
+
     /** What a newer image changes, from small to large (E-255). */
     public const CHANGE_REBUILD = 'rebuild';
 
@@ -111,6 +123,8 @@ class DockerApp extends Model
             'images' => 'array',
             'images_checked_at' => 'datetime',
             'update_mode' => 'string',
+            'update_rhythm' => 'string',
+            'images_updated_at' => 'datetime',
             'checked_at' => 'datetime',
             'backup_stop' => 'boolean',
             'backup_enabled' => 'boolean',
@@ -607,6 +621,52 @@ class DockerApp extends Model
             self::UPDATE_SAFE => in_array($change, [self::CHANGE_REBUILD, self::CHANGE_PATCH], true),
             default => false,
         };
+    }
+
+    /**
+     * The earliest time of the next automatic update (E-259): null when
+     * the rhythm allows one every day or the images were never updated.
+     * Half a day of slack, so the nightly hour is not missed by minutes.
+     */
+    public function nextAutomaticUpdate(): ?CarbonInterface
+    {
+        if ($this->images_updated_at === null) {
+            return null;
+        }
+
+        return match ($this->updateRhythm()) {
+            self::RHYTHM_WEEKLY => $this->images_updated_at->copy()->addDays(7)->subHours(12),
+            self::RHYTHM_MONTHLY => $this->images_updated_at->copy()->addMonthNoOverflow()->subHours(12),
+            default => null,
+        };
+    }
+
+    /**
+     * The rhythm of this project: its own, or the one for all (E-259).
+     */
+    public function updateRhythm(): string
+    {
+        return in_array($this->update_rhythm, self::UPDATE_RHYTHMS, true) ? $this->update_rhythm : self::defaultUpdateRhythm();
+    }
+
+    /**
+     * The rhythm for projects without their own (E-259), daily unless set.
+     */
+    public static function defaultUpdateRhythm(): string
+    {
+        $rhythm = Setting::get(Setting::APP_UPDATE_RHYTHM);
+
+        return in_array($rhythm, self::UPDATE_RHYTHMS, true) ? $rhythm : self::DEFAULT_UPDATE_RHYTHM;
+    }
+
+    /**
+     * Whether the rhythm lets an automatic update run now (E-259).
+     */
+    public function rhythmAllows(?CarbonInterface $now = null): bool
+    {
+        $next = $this->nextAutomaticUpdate();
+
+        return $next === null || ($now ?? now())->greaterThanOrEqualTo($next);
     }
 
     /**

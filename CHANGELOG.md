@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- Apps → Updates: a rhythm for automatic updates, daily, at most weekly or at most monthly, counted from the last update; set for all projects, and per project where it should differ.
+
 ### Changed
 - The overview shows update hints first, before “Online” for servers and before the running count for apps.
 
