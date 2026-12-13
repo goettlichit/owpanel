@@ -8,7 +8,8 @@
 #   compose.resolved.json  what Docker made of both and the script checked;
 #                          the only file Docker runs the app from
 #   data/                  the only place for bind mounts (E-222)
-# Everything belongs to root; the directory is 0700.
+# Everything belongs to root; the directory is 0700. data/ keeps the owner
+# the app gives it after it was created (E-258).
 
 # Tests point these elsewhere; sudo drops them.
 OWP_APPS_DIR="${OWP_APPS_DIR:-/srv/owpanel/apps}"
