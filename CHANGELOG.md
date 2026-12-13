@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Changed
+- The overview shows update hints first, before “Online” for servers and before the running count for apps.
+
 ### Fixed
 - Saving the Compose file of an app no longer resets the owner of its data folder, so images that run as their own user keep access to their data.
 
