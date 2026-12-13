@@ -80,6 +80,8 @@ class DockerApp extends Model
 
     public const UPDATE_RHYTHMS = [self::RHYTHM_DAILY, self::RHYTHM_WEEKLY, self::RHYTHM_MONTHLY];
 
+    public const DEFAULT_UPDATE_RHYTHM = self::RHYTHM_DAILY;
+
     /** What a newer image changes, from small to large (E-255). */
     public const CHANGE_REBUILD = 'rebuild';
 
@@ -632,11 +634,29 @@ class DockerApp extends Model
             return null;
         }
 
-        return match ($this->update_rhythm) {
+        return match ($this->updateRhythm()) {
             self::RHYTHM_WEEKLY => $this->images_updated_at->copy()->addDays(7)->subHours(12),
             self::RHYTHM_MONTHLY => $this->images_updated_at->copy()->addMonthNoOverflow()->subHours(12),
             default => null,
         };
+    }
+
+    /**
+     * The rhythm of this project: its own, or the one for all (E-259).
+     */
+    public function updateRhythm(): string
+    {
+        return in_array($this->update_rhythm, self::UPDATE_RHYTHMS, true) ? $this->update_rhythm : self::defaultUpdateRhythm();
+    }
+
+    /**
+     * The rhythm for projects without their own (E-259), daily unless set.
+     */
+    public static function defaultUpdateRhythm(): string
+    {
+        $rhythm = Setting::get(Setting::APP_UPDATE_RHYTHM);
+
+        return in_array($rhythm, self::UPDATE_RHYTHMS, true) ? $rhythm : self::DEFAULT_UPDATE_RHYTHM;
     }
 
     /**

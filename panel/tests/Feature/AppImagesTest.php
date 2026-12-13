@@ -296,9 +296,9 @@ class AppImagesTest extends TestCase
             ->assertSee('1.27.0 → 1.27.1')->assertSee(__('apps.updates.changes.patch'))
             ->assertSee('name="modes['.$this->project->id.']"', false);
 
-        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 12, 'hour' => 3])->assertRedirect('/apps/updates');
-        $this->assertSame([12, 3], [DockerApp::imageIntervalHours(), DockerApp::updateHour()]);
-        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 7, 'hour' => 24])->assertSessionHasErrors(['interval', 'hour']);
+        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 12, 'hour' => 3, 'rhythm' => 'weekly'])->assertRedirect('/apps/updates');
+        $this->assertSame([12, 3, 'weekly'], [DockerApp::imageIntervalHours(), DockerApp::updateHour(), DockerApp::defaultUpdateRhythm()]);
+        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 7, 'hour' => 24, 'rhythm' => 'hourly'])->assertSessionHasErrors(['interval', 'hour', 'rhythm']);
 
         $this->project->forceFill(['auto_update_tried' => 'x'])->save();
         $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe']])->assertRedirect('/apps/updates');
@@ -386,6 +386,13 @@ class AppImagesTest extends TestCase
         $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe'], 'rhythms' => [$this->project->id => 'weekly']])->assertRedirect('/apps/updates');
         $this->assertSame('weekly', $this->project->fresh()->update_rhythm);
         $this->assertDatabaseHas('audit_logs', ['action' => 'app.update_rhythm']);
+        // Empty takes the rhythm for all projects again.
+        $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe'], 'rhythms' => [$this->project->id => '']])->assertRedirect('/apps/updates');
+        $this->assertNull($this->project->fresh()->update_rhythm);
+        $this->assertSame('daily', $this->project->fresh()->updateRhythm());
+        Setting::put(Setting::APP_UPDATE_RHYTHM, 'monthly');
+        $this->assertSame('monthly', $this->project->fresh()->updateRhythm());
+        $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe'], 'rhythms' => [$this->project->id => 'weekly']])->assertRedirect('/apps/updates');
         $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe'], 'rhythms' => [$this->project->id => 'hourly']])->assertSessionHasErrors('rhythms.'.$this->project->id);
         $customer = User::factory()->create();
         $this->actingAs($customer)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe'], 'rhythms' => [$this->project->id => 'daily']])->assertForbidden();
