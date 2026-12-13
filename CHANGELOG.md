@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.10.11] - 2026-12-13
+
+Update from 0.10.10 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
+
 ### Added
 - Apps → Updates: a rhythm for automatic updates, daily, at most weekly or at most monthly, counted from the last update; set for all projects, and per project where it should differ.
 
