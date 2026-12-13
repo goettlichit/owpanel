@@ -366,16 +366,17 @@ class AppImagesTest extends TestCase
         $this->project->forceFill(['images' => $patch('b'), 'update_mode' => DockerApp::UPDATE_SAFE, 'update_rhythm' => DockerApp::RHYTHM_WEEKLY])->save();
         // Never updated: the first one runs.
         $this->assertSame(1, ImageUpdate::runDue($this->server->id, $four));
-        $this->project->forceFill(['images_updated_at' => $four->copy()->setTime(4, 15)])->save();
+        $this->project->refresh()->forceFill(['images_updated_at' => $four->copy()->setTime(4, 15)])->save();
 
         // A new build the next day waits for the week, without a hint.
-        $this->project->forceFill(['images' => $patch('c')])->save();
+        $this->project->refresh()->forceFill(['images' => $patch('c')])->save();
         $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four->copy()->addDay()));
         $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four->copy()->addDays(6)));
         $this->assertSame(1, ImageUpdate::runDue($this->server->id, $four->copy()->addDays(7)));
 
         // Monthly: a month after the last update.
-        $this->project->forceFill(['images' => $patch('d'), 'update_rhythm' => DockerApp::RHYTHM_MONTHLY, 'images_updated_at' => $four->copy()->setTime(4, 15)])->save();
+        // The update above set the time to now; start from 4:15 again.
+        $this->project->refresh()->forceFill(['images' => $patch('d'), 'update_rhythm' => DockerApp::RHYTHM_MONTHLY, 'images_updated_at' => $four->copy()->setTime(4, 15)])->save();
         $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four->copy()->addDays(20)));
         $this->assertSame(1, ImageUpdate::runDue($this->server->id, $four->copy()->addMonthNoOverflow()));
 
