@@ -9,6 +9,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ### Added
 - Apps → Updates: a rhythm per project for automatic updates, daily, at most weekly or at most monthly, counted from the last update.
 
+### Changed
+- The overview shows update hints first, before “Online” for servers and before the running count for apps.
+
 ## [0.10.10] - 2026-12-12
 
 Update from 0.10.9 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.

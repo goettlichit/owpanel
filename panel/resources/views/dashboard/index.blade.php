@@ -91,8 +91,8 @@
                                 @foreach ($members as $server)
                                     <a href="{{ route('servers.updates', $server) }}" class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-2 ps-5">
                                         <span class="me-auto text-break">{{ $server->display_name }}</span>
-                                        <x-server-state :server="$server" :detail="false" />
                                         <x-update-state :server="$server" />
+                                        <x-server-state :server="$server" :detail="false" />
                                     </a>
                                 @endforeach
                             @endforeach
@@ -147,15 +147,15 @@
                                 @php([$running, $total] = $dockerApp->runningCount())
                                 <a href="{{ route('apps.show', $dockerApp) }}" class="list-group-item list-group-item-action d-flex flex-wrap align-items-center gap-2">
                                     <span class="me-auto text-break">{{ $dockerApp->name }} <span class="text-secondary small">{{ $dockerApp->server?->display_name }}</span></span>
+                                    @if ($dockerApp->imageUpdates() !== [])
+                                        <x-badge tone="warning">{{ __('apps.show.images_states.update') }}</x-badge>
+                                    @endif
                                     @if ($total > 0)
                                         <span class="small">{{ $dockerApp->runningText($running, $total) }}</span>
                                     @elseif ($dockerApp->stoppedOnPurpose())
                                         <span class="small text-secondary">{{ __('apps.statuses.stopped') }}</span>
                                     @endif
                                     @include('apps._status')
-                                    @if ($dockerApp->imageUpdates() !== [])
-                                        <x-badge tone="warning">{{ __('apps.show.images_states.update') }}</x-badge>
-                                    @endif
                                 </a>
                             @endforeach
                         </div>
