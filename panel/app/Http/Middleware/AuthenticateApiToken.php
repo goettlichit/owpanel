@@ -6,6 +6,7 @@ use App\Api\ApiError;
 use App\Models\ApiToken;
 use App\Support\Audit;
 use Closure;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,8 +23,13 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * The token is available to the controllers as the request attribute
  * "api_token" (ApiToken::current()).
+ *
+ * The marker interface AuthenticatesRequests puts this middleware where
+ * Laravel puts sign-in in its priority list: before the rate limiters,
+ * which count per token, and before route model binding, so an unknown
+ * caller learns nothing about which IDs exist.
  */
-class AuthenticateApiToken
+class AuthenticateApiToken implements AuthenticatesRequests
 {
     public const FAILED_PER_MINUTE = 10;
 
