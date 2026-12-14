@@ -109,9 +109,6 @@ class Setting extends Model
 
     public const APP_UPDATE_HOUR = 'app_update_hour';
 
-    // Rhythm of automatic app updates for projects without their own (E-259).
-    public const APP_UPDATE_RHYTHM = 'app_update_rhythm';
-
     public const KEYS = [
         self::IMPRINT_URL, self::PRIVACY_URL, self::HELP_URL,
         self::MAIL_HOST, self::MAIL_PORT, self::MAIL_ENCRYPTION, self::MAIL_USERNAME,
@@ -120,7 +117,7 @@ class Setting extends Model
         self::OIDC_ISSUER, self::OIDC_CLIENT_ID, self::OIDC_CLIENT_SECRET, self::OIDC_NAME,
         self::INGRESS_IPV4, self::INGRESS_IPV6,
         self::SITE_IPV6, self::SITE_IPV6_PREFIX, self::SITE_IPV6_ACTIVE,
-        self::APP_IMAGE_INTERVAL, self::APP_UPDATE_HOUR, self::APP_UPDATE_RHYTHM,
+        self::APP_IMAGE_INTERVAL, self::APP_UPDATE_HOUR,
     ];
 
     private const CACHE_KEY = 'owpanel.settings';

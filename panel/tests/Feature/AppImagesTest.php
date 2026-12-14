@@ -300,9 +300,9 @@ class AppImagesTest extends TestCase
             ->assertSee('1.27.0 → 1.27.1')->assertSee(__('apps.updates.changes.patch'))
             ->assertSee('name="modes['.$this->project->id.']"', false);
 
-        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 168, 'hour' => 3, 'rhythm' => 'weekly'])->assertRedirect('/apps/updates');
-        $this->assertSame([168, 3, 'weekly'], [DockerApp::imageIntervalHours(), DockerApp::updateHour(), DockerApp::defaultUpdateRhythm()]);
-        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 12, 'hour' => 24, 'rhythm' => 'hourly'])->assertSessionHasErrors(['interval', 'hour', 'rhythm']);
+        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 168, 'hour' => 3])->assertRedirect('/apps/updates');
+        $this->assertSame([168, 3], [DockerApp::imageIntervalHours(), DockerApp::updateHour()]);
+        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 12, 'hour' => 24])->assertSessionHasErrors(['interval', 'hour']);
         // A shorter interval from before 0.10.12 counts as daily (E-260).
         Setting::put(Setting::APP_IMAGE_INTERVAL, '6');
         $this->assertSame(24, DockerApp::imageIntervalHours());
@@ -315,6 +315,12 @@ class AppImagesTest extends TestCase
         // :latest with an automatic mode gets a warning.
         $this->actingAs($admin)->get('/apps/updates')->assertSee(__('apps.updates.latest_warning', ['tag' => ':latest', 'example' => ':2']));
         $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'nightly']])->assertSessionHasErrors('modes.'.$this->project->id);
+        // The former "all" is gone; without the tick the hidden field sends by hand (E-260).
+        $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'all']])->assertSessionHasErrors('modes.'.$this->project->id);
+        $this->actingAs($admin)->get('/apps/updates')->assertSee('value="manual"', false)->assertSee('value="safe" checked', false);
+        $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'manual']])->assertRedirect('/apps/updates');
+        $this->assertSame('manual', $this->project->fresh()->update_mode);
+        $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe']])->assertRedirect('/apps/updates');
 
         $customer = User::factory()->create();
         $this->actingAs($customer)->get('/apps/updates')->assertForbidden();
@@ -356,53 +362,8 @@ class AppImagesTest extends TestCase
         $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four));
         $this->assertSame([], $runner->scripts());
 
-        // All: also a new major version.
-        $this->project->forceFill(['images' => $major, 'update_mode' => DockerApp::UPDATE_ALL])->save();
-        $this->assertSame(1, ImageUpdate::runDue($this->server->id, $four));
-    }
-
-    public function test_the_rhythm_lets_automatic_updates_wait_a_week_or_a_month(): void
-    {
-        $this->runner([
-            'app-backup' => ['name' => 'demo', 'snapshot' => '1a2b3c4d', 'kind' => 'update', 'bytes' => 10, 'bytes_added' => 1, 'services' => self::SERVICES],
-            'app-update' => ['name' => 'demo', 'updated' => ['web'], 'services' => self::SERVICES],
-        ]);
-        $patch = fn (string $digest): array => [['service' => 'web', 'image' => 'nginx:1', 'state' => 'update', 'version' => '1.27.0', 'latest' => '1.27.1', 'digest' => 'sha256:'.str_repeat($digest, 64)]];
-        $four = now()->setTimezone((string) config('owpanel.timezone'))->setTime(4, 10);
-
-        $this->project->forceFill(['images' => $patch('b'), 'update_mode' => DockerApp::UPDATE_SAFE, 'update_rhythm' => DockerApp::RHYTHM_WEEKLY])->save();
-        // Never updated: the first one runs.
-        $this->assertSame(1, ImageUpdate::runDue($this->server->id, $four));
-        $this->project->refresh()->forceFill(['images_updated_at' => $four->copy()->setTime(4, 15)])->save();
-
-        // A new build the next day waits for the week, without a hint.
-        $this->project->refresh()->forceFill(['images' => $patch('c')])->save();
-        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four->copy()->addDay()));
-        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four->copy()->addDays(6)));
-        $this->assertSame(1, ImageUpdate::runDue($this->server->id, $four->copy()->addDays(7)));
-
-        // Monthly: a month after the last update.
-        // The update above set the time to now; start from 4:15 again.
-        $this->project->refresh()->forceFill(['images' => $patch('d'), 'update_rhythm' => DockerApp::RHYTHM_MONTHLY, 'images_updated_at' => $four->copy()->setTime(4, 15)])->save();
-        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four->copy()->addDays(20)));
-        $this->assertSame(1, ImageUpdate::runDue($this->server->id, $four->copy()->addMonthNoOverflow()));
-
-        // Set on the page; anything else is refused.
-        $admin = $this->admin();
-        $this->actingAs($admin)->get('/apps/updates')->assertOk()->assertSee('name="rhythms['.$this->project->id.']"', false);
-        $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe'], 'rhythms' => [$this->project->id => 'weekly']])->assertRedirect('/apps/updates');
-        $this->assertSame('weekly', $this->project->fresh()->update_rhythm);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'app.update_rhythm']);
-        // Empty takes the rhythm for all projects again.
-        $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe'], 'rhythms' => [$this->project->id => '']])->assertRedirect('/apps/updates');
-        $this->assertNull($this->project->fresh()->update_rhythm);
-        $this->assertSame('daily', $this->project->fresh()->updateRhythm());
-        Setting::put(Setting::APP_UPDATE_RHYTHM, 'monthly');
-        $this->assertSame('monthly', $this->project->fresh()->updateRhythm());
-        $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe'], 'rhythms' => [$this->project->id => 'weekly']])->assertRedirect('/apps/updates');
-        $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe'], 'rhythms' => [$this->project->id => 'hourly']])->assertSessionHasErrors('rhythms.'.$this->project->id);
-        $customer = User::factory()->create();
-        $this->actingAs($customer)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe'], 'rhythms' => [$this->project->id => 'daily']])->assertForbidden();
-        $this->assertSame('weekly', $this->project->fresh()->update_rhythm);
+        // A new major version stays a job by hand (E-260).
+        $this->project->forceFill(['images' => $major])->save();
+        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four));
     }
 }
