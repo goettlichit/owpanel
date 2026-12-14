@@ -296,7 +296,7 @@ class AppImagesTest extends TestCase
         ]])->save();
 
         $this->actingAs($admin)->get('/apps/updates')->assertOk()
-            ->assertSee(__('apps.updates.interval_options.168'))->assertDontSee('value="6"', false)
+            ->assertSee(__('apps.updates.interval_options.168'))->assertSee('value="720"', false)
             ->assertSee('1.27.0 → 1.27.1')->assertSee(__('apps.updates.changes.patch'))
             ->assertSee('name="modes['.$this->project->id.']"', false);
 
