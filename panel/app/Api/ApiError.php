@@ -2,9 +2,11 @@
 
 namespace App\Api;
 
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -51,8 +53,12 @@ final class ApiError
      * Turns any exception under /api into the error form. Details of
      * unexpected errors never leave the panel; they go to its log.
      */
-    public static function fromException(Throwable $e, Request $request): JsonResponse
+    public static function fromException(Throwable $e, Request $request): SymfonyResponse
     {
+        // A finished answer, e.g. 429 from a rate limiter, already has the form.
+        if ($e instanceof HttpResponseException) {
+            return $e->getResponse();
+        }
         if ($e instanceof ValidationException) {
             return self::response(422, 'invalid', $request, $e->errors());
         }

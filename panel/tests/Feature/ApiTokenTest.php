@@ -130,7 +130,8 @@ class ApiTokenTest extends TestCase
     {
         [$token, $plain] = $this->token(['customers:read', 'payment-notices:write'], ['203.0.113.0/24']);
 
-        $response = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->withToken($plain)->getJson('/api/v1/token');
+        $response = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->withToken($plain)
+            ->getJson('/api/v1/token', ['Origin' => 'https://elsewhere.example']);
 
         $response->assertOk()->assertExactJson(['data' => [
             'api_version' => 1,
@@ -141,6 +142,9 @@ class ApiTokenTest extends TestCase
         ]]);
         $this->assertSame([], $response->headers->getCookies());
         $this->assertFalse($response->headers->has('Access-Control-Allow-Origin'));
+        // A browser's preflight gets no permission either.
+        $this->call('OPTIONS', '/api/v1/token', server: ['HTTP_ORIGIN' => 'https://elsewhere.example', 'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET'])
+            ->assertHeaderMissing('Access-Control-Allow-Origin');
 
         $token->refresh();
         $this->assertNotNull($token->last_used_at);
