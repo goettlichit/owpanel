@@ -41,6 +41,7 @@ enum NotificationEvent: string
     case AppDomainDns = 'app_domain_dns';
     case AppImageUpdate = 'app_image_update';
     case AppAutoUpdated = 'app_auto_updated';
+    case ApiTokenExpiring = 'api_token_expiring';
 
     /**
      * Groups on the settings page.
@@ -52,7 +53,7 @@ enum NotificationEvent: string
         return [
             'backup' => [self::BackupFailed, self::SnapshotFailed, self::StorageBoxFull, self::BackupSucceeded, self::SnapshotSucceeded, self::RestoreFinished],
             'availability' => [self::ServerOffline, self::ServiceDown, self::AppDown, self::HeartbeatFailed, self::ServerRestarted],
-            'maintenance' => [self::RebootRequired, self::DiskFull, self::StorageFull, self::CertificateExpiring, self::UpdatesAvailable, self::AutoUpdatesOff, self::UpdatesInstalled, self::PanelUpdateAvailable, self::PanelUpdated, self::PanelUpdateFailed, self::ScriptsOutdated, self::ServerLeftovers, self::MailcowUpdate, self::AppDomainDns, self::AppImageUpdate, self::AppAutoUpdated],
+            'maintenance' => [self::RebootRequired, self::DiskFull, self::StorageFull, self::CertificateExpiring, self::UpdatesAvailable, self::AutoUpdatesOff, self::UpdatesInstalled, self::PanelUpdateAvailable, self::PanelUpdated, self::PanelUpdateFailed, self::ScriptsOutdated, self::ServerLeftovers, self::MailcowUpdate, self::AppDomainDns, self::AppImageUpdate, self::AppAutoUpdated, self::ApiTokenExpiring],
             'security' => [self::NewDeviceLogin, self::LoginLockout, self::BlocklistFailed],
             'tasks' => [self::TaskFailed, self::MoveFinished],
         ];

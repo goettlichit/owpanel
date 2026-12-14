@@ -26,6 +26,11 @@
                         @if ($entry->user)
                             <div>{{ $entry->user->name }}</div>
                             <div class="small text-secondary">{{ $entry->user->email }}</div>
+                        @elseif ($entry->api_token_id)
+                            <div>{{ __('audit.api_token', ['name' => $entry->apiToken?->name ?? ($entry->context['token_name'] ?? '–')]) }}</div>
+                            @unless ($entry->apiToken)
+                                <div class="small text-secondary">{{ __('audit.revoked_token') }}</div>
+                            @endunless
                         @elseif ($entry->user_id)
                             <span class="text-secondary">{{ __('audit.deleted_user') }}</span>
                         @else

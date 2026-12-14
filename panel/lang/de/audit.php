@@ -3,6 +3,8 @@
 return [
     'title' => 'Audit-Log',
     'empty' => 'Noch keine Einträge.',
+    'api_token' => 'API: :name',
+    'revoked_token' => 'Token widerrufen',
     'deleted_user' => 'Gelöschter Benutzer',
 
     'show' => [
@@ -39,6 +41,13 @@ return [
 
     // Grouped like the action names, e.g. auth.login.
     'actions' => [
+        'api' => [
+            'lockout' => 'API-Zugriffe wegen zu vieler Fehlversuche gesperrt',
+        ],
+        'api_token' => [
+            'created' => 'API-Token erstellt',
+            'revoked' => 'API-Token widerrufen',
+        ],
         'auth' => [
             'password_reset' => 'Passwort per E-Mail-Link zurückgesetzt',
             'login' => 'Angemeldet',

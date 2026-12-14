@@ -33,6 +33,27 @@ class RouteHardeningTest extends TestCase
         $this->assertSame([], $missing);
     }
 
+    /**
+     * Every route of the API (E-261) checks the token, has a limit and,
+     * except for /token, needs a right.
+     */
+    public function test_every_api_route_has_token_limit_and_right(): void
+    {
+        $routes = collect(Router::getRoutes()->getRoutes())->filter(fn (Route $route) => str_starts_with($route->uri(), 'api/'));
+        $this->assertNotEmpty($routes);
+
+        $missing = $routes->reject(function (Route $route) {
+            $middleware = collect($route->gatherMiddleware())->filter(fn ($m) => is_string($m));
+
+            return str_starts_with($route->uri(), 'api/v1/')
+                && $middleware->contains('api.token')
+                && $middleware->contains(fn (string $m) => str_starts_with($m, 'throttle:api-'))
+                && ($route->getName() === 'api.token' || $middleware->contains(fn (string $m) => str_starts_with($m, 'api.ability:')));
+        })->map(fn (Route $route) => implode('|', $route->methods()).' '.$route->uri())->values()->all();
+
+        $this->assertSame([], $missing);
+    }
+
     public function test_private_files_are_not_served(): void
     {
         $this->assertFalse(Router::has('storage.local'));

@@ -173,6 +173,14 @@ return [
             'resolved' => 'Storage Box :box has room again',
             'resolved_body' => ':percent % are in use.',
         ],
+        'api_token_expiring' => [
+            'label' => 'API token expiring',
+            'hint' => '14 days before a token under System → API expires',
+            'raised' => 'API token :name expires on :date',
+            'raised_body' => 'After that the API refuses requests with it. Create a new token, enter it in the other system and revoke the old one.',
+            'resolved' => 'API token :name is settled',
+            'resolved_body' => 'The token was revoked.',
+        ],
         'heartbeat_failed' => [
             'label' => 'Monitoring not reached',
             'hint' => 'The panel could not call the heartbeat address',

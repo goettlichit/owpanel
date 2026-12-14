@@ -1,10 +1,13 @@
 <?php
 
+use App\Api\ApiError;
+use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\EnsureAccountNotLocked;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureTwoFactorForAdmins;
 use App\Http\Middleware\GuardSuspendedSites;
+use App\Http\Middleware\RequireApiAbility;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
@@ -15,12 +18,19 @@ use Illuminate\Http\Request;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        // The own API (E-261): stateless, versioned in the path.
+        api: __DIR__.'/../routes/api.php',
+        apiPrefix: 'api/v1',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Administration and customer area (E-143).
-        $middleware->alias(['role' => EnsureRole::class]);
+        $middleware->alias([
+            'role' => EnsureRole::class,
+            'api.token' => AuthenticateApiToken::class,
+            'api.ability' => RequireApiAbility::class,
+        ]);
         // On every answer, also error pages outside the routes (E-157).
         $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [
@@ -33,6 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Errors of the API in its own form (E-261), never an HTML page.
+        $exceptions->render(fn (Throwable $e, Request $request) => $request->is('api/*') ? ApiError::fromException($e, $request) : null);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

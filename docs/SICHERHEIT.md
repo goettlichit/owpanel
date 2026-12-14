@@ -84,6 +84,9 @@ Grundlage ist Entscheidung E-024.
 7. Webhook-Ziele dürfen nicht auf interne Adressen wie `127.0.0.1` oder private Netze zeigen.
 8. Dasselbe gilt für jede andere Adresse, die das Panel im Auftrag eines Administrators aufruft, etwa den Heartbeat (E-160): nur HTTPS, Prüfung der aufgelösten IP vor jedem Aufruf und Bindung des Aufrufs an diese IP, keine Weiterleitungen.
 9. In der ersten Stufe (E-165) liest die API nur und schreibt ausschließlich den Zahlungshinweis eines Kunden. Sie legt keine Websites an, sperrt keine und nennt keine Server.
+10. Tokens (E-261) beginnen mit `owp_` und haben 48 zufällige Zeichen; gespeichert werden nur ihr SHA-256 und die letzten vier Zeichen. Die API nimmt ein Token nur im Kopf `Authorization: Bearer` an und lehnt eines in der Adresse ab, damit es nie in Logs steht. Auf Port 80 antwortet `/api/` mit 403 statt mit einer Umleitung.
+11. Je IP sind höchstens 10 abgewiesene Anfragen je Minute möglich; danach antwortet die API mit 429 und schreibt `api.lockout` ins Audit-Log. Abgelaufene, unbekannte und widerrufene Tokens erhalten dieselbe Antwort.
+12. Die API setzt keine CORS-Kopfzeilen und hat weder Sitzung noch Cookies; ein Token gehört nie in einen Browser.
 
 ## Geheimnisse
 

@@ -26,7 +26,7 @@ class AuditLog extends Model
 
     public const KEEP_FAILED_DAYS = 90;
 
-    public const FAILED_ACTIONS = ['auth.failed', 'auth.two_factor_failed', 'auth.lockout'];
+    public const FAILED_ACTIONS = ['auth.failed', 'auth.two_factor_failed', 'auth.lockout', 'api.lockout'];
 
     public const UPDATED_AT = null;
 
@@ -66,15 +66,26 @@ class AuditLog extends Model
     public function tone(): string
     {
         return match ($this->action) {
-            'auth.lockout' => 'danger',
+            'auth.lockout', 'api.lockout' => 'danger',
             'auth.failed', 'auth.oidc_failed', 'auth.two_factor_failed', 'auth.recovery_code_used', 'account.two_factor_disabled',
             'site.deletion_started', 'site.deleted', 'server.reboot_requested',
             'database.deletion_started', 'database.deleted', 'database.password_revealed', 'database.password_changed',
-            'system.queue_paused', 'customer.access_locked', 'customer.access_deleted' => 'warning',
+            'system.queue_paused', 'customer.access_locked', 'customer.access_deleted', 'api_token.revoked' => 'warning',
             'auth.login', 'auth.oidc_login', 'account.two_factor_confirmed', 'account.oidc_linked' => 'ok',
             'auth.logout' => 'neutral',
             default => 'info',
         };
+    }
+
+    /**
+     * The API token that made a change (E-261); null after it was revoked,
+     * the name stays in the context.
+     *
+     * @return BelongsTo<ApiToken, $this>
+     */
+    public function apiToken(): BelongsTo
+    {
+        return $this->belongsTo(ApiToken::class);
     }
 
     /**
