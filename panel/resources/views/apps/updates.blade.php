@@ -18,7 +18,7 @@
                             <label class="form-label" for="interval">{{ __('apps.updates.interval') }}</label>
                             <select id="interval" name="interval" class="form-select" aria-describedby="interval-hint">
                                 @foreach (\App\Models\DockerApp::IMAGE_INTERVALS as $hours)
-                                    <option value="{{ $hours }}" @selected($interval === $hours)>{{ __('apps.updates.interval_option', ['hours' => $hours]) }}</option>
+                                    <option value="{{ $hours }}" @selected($interval === $hours)>{{ __('apps.updates.interval_options.'.$hours) }}</option>
                                 @endforeach
                             </select>
                             <div class="form-hint" id="interval-hint">{{ __('apps.updates.interval_hint') }}</div>

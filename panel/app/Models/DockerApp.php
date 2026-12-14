@@ -55,7 +55,8 @@ class DockerApp extends Model
     public const IMAGE_STATES = ['current', 'update', 'pinned', 'unknown'];
 
     /** Hours between two checks of the images, to choose from (E-237, E-255). */
-    public const IMAGE_INTERVALS = [6, 12, 24];
+    // Daily, weekly, monthly (30 days); shorter ones were dropped (E-260).
+    public const IMAGE_INTERVALS = [24, 168, 720];
 
     public const DEFAULT_IMAGE_INTERVAL = 24;
 

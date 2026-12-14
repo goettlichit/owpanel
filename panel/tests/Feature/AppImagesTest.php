@@ -100,9 +100,13 @@ class AppImagesTest extends TestCase
         app(MaintenanceCheck::class)->run($this->server->fresh());
         $this->assertSame(['server-updates', 'app-status', 'app-images'], $runner->scripts());
 
-        // Or as set under Apps → Updates.
-        Setting::put(Setting::APP_IMAGE_INTERVAL, '12');
-        $this->travel(13)->hours();
+        // Or as set under Apps → Updates, here weekly (E-260).
+        Setting::put(Setting::APP_IMAGE_INTERVAL, '168');
+        $this->travel(25)->hours();
+        $runner->calls = [];
+        app(MaintenanceCheck::class)->run($this->server->fresh());
+        $this->assertSame(['server-updates', 'app-status'], $runner->scripts());
+        $this->travel(144)->hours();
         $runner->calls = [];
         app(MaintenanceCheck::class)->run($this->server->fresh());
         $this->assertSame(['server-updates', 'app-status', 'app-images'], $runner->scripts());
@@ -292,13 +296,16 @@ class AppImagesTest extends TestCase
         ]])->save();
 
         $this->actingAs($admin)->get('/apps/updates')->assertOk()
-            ->assertSee(__('apps.updates.interval_option', ['hours' => 24]))
+            ->assertSee(__('apps.updates.interval_options.168'))->assertDontSee('value="6"', false)
             ->assertSee('1.27.0 → 1.27.1')->assertSee(__('apps.updates.changes.patch'))
             ->assertSee('name="modes['.$this->project->id.']"', false);
 
-        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 12, 'hour' => 3, 'rhythm' => 'weekly'])->assertRedirect('/apps/updates');
-        $this->assertSame([12, 3, 'weekly'], [DockerApp::imageIntervalHours(), DockerApp::updateHour(), DockerApp::defaultUpdateRhythm()]);
-        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 7, 'hour' => 24, 'rhythm' => 'hourly'])->assertSessionHasErrors(['interval', 'hour', 'rhythm']);
+        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 168, 'hour' => 3, 'rhythm' => 'weekly'])->assertRedirect('/apps/updates');
+        $this->assertSame([168, 3, 'weekly'], [DockerApp::imageIntervalHours(), DockerApp::updateHour(), DockerApp::defaultUpdateRhythm()]);
+        $this->actingAs($admin)->put('/apps/updates/settings', ['interval' => 12, 'hour' => 24, 'rhythm' => 'hourly'])->assertSessionHasErrors(['interval', 'hour', 'rhythm']);
+        // A shorter interval from before 0.10.12 counts as daily (E-260).
+        Setting::put(Setting::APP_IMAGE_INTERVAL, '6');
+        $this->assertSame(24, DockerApp::imageIntervalHours());
 
         $this->project->forceFill(['auto_update_tried' => 'x'])->save();
         $this->actingAs($admin)->put('/apps/updates/modes', ['modes' => [$this->project->id => 'safe']])->assertRedirect('/apps/updates');
