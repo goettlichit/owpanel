@@ -6,6 +6,13 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- System → API: tokens for the panel's own API (E-261) with rights, expiry and an optional IP restriction; a token is shown once and stored only as a hash. The panel warns 14 days before a token expires. `GET /api/v1/token` lets another system test its token; customers, packages, websites and payment notices follow.
+- The audit log names the API token for changes made through the API and notes addresses locked out after too many failed API requests.
+
+### Security
+- The panel answers `/api/` over plain HTTP with 403 instead of redirecting, so a client set to `http://` fails visibly. Takes effect with the next panel update, which rewrites the panel's NGINX configuration.
+
 ## [0.10.12] - 2026-12-14
 
 Update from 0.10.11 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.

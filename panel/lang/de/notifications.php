@@ -173,6 +173,14 @@ return [
             'resolved' => 'Storage Box :box hat wieder Platz',
             'resolved_body' => 'Belegt sind :percent %.',
         ],
+        'api_token_expiring' => [
+            'label' => 'API-Token läuft ab',
+            'hint' => '14 Tage vor dem Ablauf eines Tokens unter System → API',
+            'raised' => 'API-Token :name läuft am :date ab',
+            'raised_body' => 'Danach weist die API Anfragen damit ab. Erstelle ein neues Token, trag es im anderen System ein und widerrufe das alte.',
+            'resolved' => 'API-Token :name ist erledigt',
+            'resolved_body' => 'Das Token wurde widerrufen.',
+        ],
         'heartbeat_failed' => [
             'label' => 'Überwachung nicht erreicht',
             'hint' => 'Das Panel konnte die Heartbeat-Adresse nicht aufrufen',

@@ -8,6 +8,7 @@ use App\Customers\StorageQuota;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Models\Alert;
+use App\Models\ApiToken;
 use App\Models\AppDomain;
 use App\Models\Blocklist;
 use App\Models\Customer;
@@ -70,6 +71,7 @@ final class AlertChecker
         $this->checkStorageBoxes();
         $this->checkHeartbeat();
         Blocklist::with('server')->each(fn (Blocklist $list) => $this->checkBlocklist($list));
+        ApiToken::whereNotNull('expires_at')->each(fn (ApiToken $token) => $this->checkApiToken($token));
 
         // Servers and websites that were deleted, and states that end
         // without a message of their own (updates installed, panel
@@ -405,6 +407,23 @@ final class AlertChecker
                 'date' => $site->certificate_expires_at?->copy()->setTimezone((string) config('owpanel.timezone'))->isoFormat('L') ?? '',
             ],
             route('sites.show', $site),
+        );
+    }
+
+    /**
+     * A token of the API expires within ApiToken::WARN_DAYS or has expired
+     * (E-261). Revoking it ends the alert.
+     */
+    private function checkApiToken(ApiToken $token): void
+    {
+        $this->apply(
+            NotificationEvent::ApiTokenExpiring, "api_token_expiring:{$token->getKey()}",
+            $token->expiresSoon() || $token->isExpired(),
+            [
+                'name' => $token->name,
+                'date' => $token->expires_at?->copy()->setTimezone((string) config('owpanel.timezone'))->isoFormat('L') ?? '',
+            ],
+            route('settings.api'),
         );
     }
 

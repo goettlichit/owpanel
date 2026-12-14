@@ -286,7 +286,7 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 
 Auf Wunsch des Entwicklers hinter Meilenstein 8 gesetzt (E-155) und am 2026-11-20 auf die Anbindung der eigenen Homepage verkleinert (E-165, beantwortet F-025). Die API kennt keine Server und hängt deshalb nicht von Meilenstein 5 ab; sie kann bei Bedarf vorgezogen werden (E-169). Die Nummer bleibt wegen der Verweise.
 
-- [ ] API-Tokens mit Rechten unter System → Externe Dienste (E-123)
+- [ ] API-Tokens mit Rechten, Ablauf und IP-Beschränkung unter System → API (E-123, E-261)
 - [ ] Lesen: Kunden mit Panel-Kundennummer und `external_id`, Pakete, Websites mit Status und Verbrauch
 - [ ] Schreiben: Zahlungshinweis je Kunde setzen und entfernen; das Panel zeigt ihn beim Kunden und in der Übersicht
 - [ ] API-Dokumentation auf Deutsch und Englisch
