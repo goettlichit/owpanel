@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Changed
+- Apps → Updates: one setting “Check and update images”, daily, weekly or monthly, replaces the check interval and the rhythm; 6 and 12 hours are gone. Per project a tick for automatic rebuilds and bug fixes replaces the mode selection; “automatic: everything” becomes rebuilds and bug fixes.
+
 ## [0.10.11] - 2026-12-13
 
 Update from 0.10.10 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute.
