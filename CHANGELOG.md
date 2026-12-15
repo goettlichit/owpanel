@@ -8,6 +8,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ### Added
 - System → API: tokens for the panel's own API (E-261) with rights, expiry and an optional IP restriction; a token is shown once and stored only as a hash. The panel warns 14 days before a token expires. `GET /api/v1/token` lets another system test its token; customers, packages, websites and payment notices follow.
+- API: read customers (by external or panel number), their websites with state, certificate and usage, and packages with their limits (E-262). Only customers' websites are reachable, and answers name no servers, paths or personal data; `panel_url` links each website in the customer area.
 - The audit log names the API token for changes made through the API and notes addresses locked out after too many failed API requests.
 
 ### Security

@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\PackageController;
+use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\TokenController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,4 +17,21 @@ use Illuminate\Support\Facades\Route;
  */
 Route::middleware('api.token')->name('api.')->group(function () {
     Route::get('/token', TokenController::class)->middleware('throttle:api-read')->name('token');
+
+    // Reading (E-261). IDs are ULIDs; anything else is a 404.
+    Route::middleware('throttle:api-read')->group(function () {
+        Route::middleware('api.ability:customers:read')->group(function () {
+            Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+            Route::get('/customers/{customer}', [CustomerController::class, 'show'])->whereUlid('customer')->name('customers.show');
+        });
+        Route::middleware('api.ability:sites:read')->group(function () {
+            Route::get('/customers/{customer}/sites', [CustomerController::class, 'sites'])->whereUlid('customer')->name('customers.sites');
+            Route::get('/sites', [SiteController::class, 'index'])->name('sites.index');
+            Route::get('/sites/{site}', [SiteController::class, 'show'])->whereUlid('site')->name('sites.show');
+        });
+        Route::middleware('api.ability:packages:read')->group(function () {
+            Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
+            Route::get('/packages/{package}', [PackageController::class, 'show'])->whereUlid('package')->name('packages.show');
+        });
+    });
 });
