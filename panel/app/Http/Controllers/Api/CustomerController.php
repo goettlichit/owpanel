@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Resources\Api\CustomerResource;
 use App\Http\Resources\Api\SiteResource;
 use App\Models\Customer;
-use App\Models\Site;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
