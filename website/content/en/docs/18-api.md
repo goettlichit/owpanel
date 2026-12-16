@@ -1,0 +1,212 @@
+---
+title: API
+description: The API for your own homepage: tokens, rights, reading customers, websites and packages, setting payment notices, "Manage" with Pocket ID.
+group: More
+icon: api
+slug: api
+---
+
+Through the API another system connects to the panel, for example your own homepage with customer portal and invoices. The homepage reads customers, packages and websites and shows them to its customers; its accounting sets a **payment notice** when an invoice is open. Billing and customer master data stay in the other system; the panel stores none of it.
+
+The API creates nothing, suspends nothing and names no servers. It is always called from the other system's server, never from a browser.
+
+```
+Homepage (server) ──HTTPS, token──▶ Panel /api/v1
+Customer's browser ──"Manage"──▶ Panel /my/sites/… (login with Pocket ID)
+```
+
+## Create a token
+
+1. Under **System → API**, click **Create token**.
+2. Give it a name such as "Homepage" and tick only the **rights** it needs:
+   - **Read customers** (`customers:read`): customer number, external customer number, package, usage and payment notice, without names and e-mail addresses.
+   - **Read websites** (`sites:read`): customers' websites with state, certificate and usage.
+   - **Read packages** (`packages:read`): packages with their limits.
+   - **Set payment notices** (`payment-notices:write`): set and remove one notice per customer.
+3. **Valid for** 3, 6 or 12 months (default) or without expiry. 14 days before it expires, the panel says so in the [notifications](docs:notifications).
+4. Under **Only from these addresses**, preferably enter the address of the server the homepage runs on, one address or network per line.
+5. The token is **shown only once**. Enter it in the homepage's configuration on its server. The panel stores only a check value; if the token is lost, revoke it and create a new one.
+
+Rights and expiry cannot be changed; create a new token and revoke the old one instead. A good setup is one token with the three reading rights for display and a separate one with "Set payment notices" for accounting.
+
+::: tip
+The list under **System → API** shows for each token when and from which address it was last used. Changes through the API appear in the audit log as "API: name of the token".
+:::
+
+## Requests
+
+- Address: `https://<panel domain>/api/v1`, HTTPS only. Over `http://`, `/api/` answers 403 instead of redirecting.
+- The token goes into the `Authorization: Bearer owp_…` header, never into the address; `?token=…` is refused with 400.
+- Answers are JSON. Points in time are ISO 8601 in UTC, sizes in bytes, IDs are ULIDs.
+- Lists come in pages of 50, with `?per_page=` up to 100 and `?page=`. `meta.total` gives the total, `links.next` the next page.
+
+```bash
+curl -s -H "Authorization: Bearer owp_…" https://panel.example.com/api/v1/token
+```
+
+```json
+{"data": {"api_version": 1, "name": "Homepage", "abilities": ["customers:read", "sites:read", "packages:read"], "allowed_ips": ["203.0.113.10"], "expires_at": "2027-12-16T10:00:00Z"}}
+```
+
+`GET /token` needs no right and works as a connection test.
+
+## Customers
+
+| Request | Right |
+|---|---|
+| `GET /customers` with `?external_id=` or `?number=` | `customers:read` |
+| `GET /customers/{id}` | `customers:read` |
+| `GET /customers/{id}/sites` | `sites:read` |
+
+The homepage finds its customer by its own number, which you enter at the customer in the panel as the external customer number, or by the panel's customer number (`K10001` or `10001`). Both filters match exactly.
+
+```bash
+curl -s -H "Authorization: Bearer owp_…" "https://panel.example.com/api/v1/customers?external_id=kd1234"
+```
+
+```json
+{
+  "data": [{
+    "id": "01jfz3k8m2q7w4x9c6v5b1n0ta",
+    "number": "K10001",
+    "external_id": "kd1234",
+    "package": {"id": "01jfz3h0d9s8r7q6p5n4m3k2ja", "name": "Webspace S"},
+    "usage": {"sites": 2, "databases": 1, "cron_jobs": 0, "storage_used_bytes": 734003200, "storage_limit_bytes": 2147483648, "measured_at": "2026-12-16T09:45:00Z"},
+    "payment_notice": null,
+    "created_at": "2026-11-12T08:30:00Z"
+  }],
+  "links": {"first": "…", "last": "…", "prev": null, "next": null},
+  "meta": {"current_page": 1, "per_page": 50, "total": 1}
+}
+```
+
+Without a package, `package` and `storage_limit_bytes` are `null`; `storage_used_bytes` is `null` until something has been measured. Usage is measured every 15 minutes.
+
+## Websites
+
+| Request | Right |
+|---|---|
+| `GET /sites`, optionally `?customer=<id>` | `sites:read` |
+| `GET /sites/{id}` | `sites:read` |
+
+```json
+{
+  "data": {
+    "id": "01jfz4a1b2c3d4e5f6g7h8j9ka",
+    "customer_id": "01jfz3k8m2q7w4x9c6v5b1n0ta",
+    "domain": "example.com",
+    "www": true,
+    "type": "php",
+    "php_version": "8.4",
+    "status": "active",
+    "suspended": false,
+    "certificate": {"state": "valid", "expires_at": "2027-02-10T04:12:00Z"},
+    "usage": {"files_bytes": 524288000, "databases_bytes": 209715200, "measured_at": "2026-12-16T09:45:00Z"},
+    "databases": 1,
+    "panel_url": "https://panel.example.com/my/sites/01jfz4a1b2c3d4e5f6g7h8j9ka?login=pocket-id",
+    "created_at": "2026-11-12T08:31:00Z"
+  }
+}
+```
+
+- `type` is `php` or `static`; for static websites `php_version` is `null`.
+- `status` is `pending` (being set up), `active`, `failed` or `deleting`. A suspended website has `suspended: true`; the API does not give the reason.
+- `certificate.state` is `valid`, `expiring`, `expired`, `none` or `unknown`.
+- Websites of the administration and websites without a customer do not exist in the API, not even with a known ID.
+
+### "Manage"
+
+`panel_url` takes the customer straight to the website in the customer area. If [Pocket ID](docs:pocket-id) is set up, the link ends in `?login=pocket-id`: whoever is not yet signed in to the panel goes straight to Pocket ID and then back to the website. If homepage and panel use the same Pocket ID instance, nothing has to be entered again.
+
+## Packages
+
+`GET /packages` and `GET /packages/{id}` with the right `packages:read` return `id`, `name` and under `limits` every limit of the package; `null` means unlimited.
+
+## Payment notice
+
+| Request | Right |
+|---|---|
+| `PUT /customers/{id}/payment-notice` | `payment-notices:write` |
+| `DELETE /customers/{id}/payment-notice` | `payment-notices:write` |
+
+```bash
+curl -s -X PUT -H "Authorization: Bearer owp_…" -H "Content-Type: application/json" \
+  -d '{"since": "2026-12-01", "reference": "RE-2026-0042"}' \
+  https://panel.example.com/api/v1/customers/01jfz3k8m2q7w4x9c6v5b1n0ta/payment-notice
+```
+
+- `since` (optional): since when the invoice is open, as `YYYY-MM-DD`, not in the future.
+- `reference` (optional): for example the invoice number, 1 to 40 characters of letters, digits and `. _ / -`.
+- The answer is the customer with `payment_notice`. `PUT` can be repeated and then changes date and reference; `DELETE` always answers 204.
+
+The panel shows the notice in the customer list, on the customer page and in the overview and reports it under **Messages**, by e-mail and without push at first. The customer sees a fixed text in the customer area ("Please check your open invoices") with a link to the customer portal if you enter its address under **System → Settings**; the reference is not shown to the customer. Nothing is suspended. An administrator can remove a notice on the customer page; only the API can set one.
+
+## Errors and limits
+
+Errors always have the same form; `code` stays stable, `message` is English, or German with `Accept-Language: de`:
+
+```json
+{"error": {"code": "missing_ability", "message": "The token lacks the right for this request."}}
+```
+
+| Status | `code` | Meaning |
+|---|---|---|
+| 400 | `token_in_url` | Token in the address instead of the header |
+| 401 | `unauthenticated` | No, an unknown, expired or revoked token |
+| 403 | `ip_not_allowed` | Token not allowed from this address |
+| 403 | `missing_ability` | The token lacks the right |
+| 404 | `not_found` | Unknown ID or website without customer |
+| 422 | `invalid` | Invalid data; `fields` names the fields |
+| 429 | `rate_limited` | Too many requests; `Retry-After` gives the seconds |
+
+- Per token, 120 reading and 30 changing requests per minute are allowed.
+- After 10 refused requests within a minute, the address waits a minute, even with a valid token. This is noted in the audit log.
+- Cache answers on the homepage for about 60 seconds instead of asking on every page view.
+
+## Versions
+
+The version is part of the path (`/api/v1`). Within v1 only fields and requests are added; a client must skip unknown fields. Removing or changing something comes only with `/api/v2`.
+
+## Example in PHP
+
+Without further libraries, for the homepage's server:
+
+```php
+<?php
+function owpanel(string $method, string $path, ?array $body = null): ?array
+{
+    $ch = curl_init('https://panel.example.com/api/v1' . $path);
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST => $method,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 10,
+        CURLOPT_HTTPHEADER => array_filter([
+            'Authorization: Bearer ' . getenv('OWPANEL_TOKEN'),
+            'Accept: application/json',
+            $body !== null ? 'Content-Type: application/json' : null,
+        ]),
+        CURLOPT_POSTFIELDS => $body !== null ? json_encode($body) : null,
+    ]);
+    $json = curl_exec($ch);
+    $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+
+    if ($status === 204) {
+        return null;
+    }
+    if ($json === false || $status >= 400) {
+        throw new RuntimeException("OWPanel answered $status");
+    }
+
+    return json_decode($json, true);
+}
+
+$customer = owpanel('GET', '/customers?external_id=' . rawurlencode('kd1234'))['data'][0] ?? null;
+if ($customer !== null) {
+    foreach (owpanel('GET', '/customers/' . $customer['id'] . '/sites')['data'] as $site) {
+        printf("%s: %s, <a href=\"%s\">Manage</a>\n", $site['domain'], $site['status'], $site['panel_url']);
+    }
+}
+```
+
+The token comes from an environment variable or a file outside the web root, never from the code.

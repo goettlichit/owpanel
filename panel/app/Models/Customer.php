@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\CustomerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -34,6 +35,12 @@ class Customer extends Model
 
     public const FIRST_NUMBER = 10001;
 
+    /**
+     * Pattern of a payment notice's reference, such as an invoice number
+     * (E-263); nothing that could carry a message.
+     */
+    public const PAYMENT_REFERENCE_PATTERN = '/^[A-Za-z0-9._\/-]{1,40}$/';
+
     protected static function booted(): void
     {
         // The next free number. The unique index catches the rare case of
@@ -48,7 +55,34 @@ class Customer extends Model
      */
     protected function casts(): array
     {
-        return ['number' => 'integer'];
+        return [
+            'number' => 'integer',
+            'payment_notice_at' => 'datetime',
+            'payment_notice_since' => 'date',
+        ];
+    }
+
+    public function hasPaymentNotice(): bool
+    {
+        return $this->payment_notice_at !== null;
+    }
+
+    /**
+     * Sets or changes the payment notice. The time it was first set stays
+     * when only date or reference change.
+     */
+    public function setPaymentNotice(?CarbonInterface $since, ?string $reference): void
+    {
+        $this->forceFill([
+            'payment_notice_at' => $this->payment_notice_at ?? now(),
+            'payment_notice_since' => $since?->toDateString(),
+            'payment_notice_reference' => $reference,
+        ])->save();
+    }
+
+    public function clearPaymentNotice(): void
+    {
+        $this->forceFill(['payment_notice_at' => null, 'payment_notice_since' => null, 'payment_notice_reference' => null])->save();
     }
 
     /**

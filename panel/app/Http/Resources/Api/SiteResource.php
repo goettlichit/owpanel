@@ -45,7 +45,7 @@ class SiteResource extends JsonResource
                 'measured_at' => Format::time($this->usage_measured_at),
             ],
             'databases' => (int) $this->databases_count,
-            'panel_url' => Format::panelUrl('my.sites.show', $this->resource),
+            'panel_url' => Format::manageUrl($this->resource),
             'created_at' => Format::time($this->created_at),
         ];
     }

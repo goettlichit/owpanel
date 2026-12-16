@@ -42,6 +42,7 @@ enum NotificationEvent: string
     case AppImageUpdate = 'app_image_update';
     case AppAutoUpdated = 'app_auto_updated';
     case ApiTokenExpiring = 'api_token_expiring';
+    case PaymentNotice = 'payment_notice';
 
     /**
      * Groups on the settings page.
@@ -56,7 +57,17 @@ enum NotificationEvent: string
             'maintenance' => [self::RebootRequired, self::DiskFull, self::StorageFull, self::CertificateExpiring, self::UpdatesAvailable, self::AutoUpdatesOff, self::UpdatesInstalled, self::PanelUpdateAvailable, self::PanelUpdated, self::PanelUpdateFailed, self::ScriptsOutdated, self::ServerLeftovers, self::MailcowUpdate, self::AppDomainDns, self::AppImageUpdate, self::AppAutoUpdated, self::ApiTokenExpiring],
             'security' => [self::NewDeviceLogin, self::LoginLockout, self::BlocklistFailed],
             'tasks' => [self::TaskFailed, self::MoveFinished],
+            'customers' => [self::PaymentNotice],
         ];
+    }
+
+    /**
+     * Whether a channel is on until the administrator chooses. Payment
+     * notices come by e-mail and under Nachrichten, not as push (E-263).
+     */
+    public function onByDefault(Channel $channel): bool
+    {
+        return ! ($this === self::PaymentNotice && $channel === Channel::Push);
     }
 
     public function label(): string

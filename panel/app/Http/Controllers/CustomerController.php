@@ -165,6 +165,22 @@ class CustomerController extends Controller
         return redirect()->route('customers.details', $customer)->with('status', __('customers.toast.updated'));
     }
 
+    /**
+     * An administrator removes a payment notice, e.g. when the external
+     * system cannot (E-263). Setting one stays with the API.
+     */
+    public function clearPaymentNotice(Request $request, Customer $customer): RedirectResponse
+    {
+        Gate::authorize('update', $customer);
+
+        if ($customer->hasPaymentNotice()) {
+            $customer->clearPaymentNotice();
+            Audit::record('customer.payment_notice_cleared', $customer, ['number' => $customer->display_number], $request->user());
+        }
+
+        return redirect()->route('customers.show', $customer)->with('status', __('customers.payment_notice.cleared'));
+    }
+
     public function destroy(Request $request, Customer $customer): RedirectResponse
     {
         Gate::authorize('delete', $customer);

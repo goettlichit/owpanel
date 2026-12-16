@@ -95,6 +95,8 @@ return [
             'access_deleted' => 'Zugang eines Kunden gelöscht',
             'created' => 'Kunde angelegt',
             'updated' => 'Kunde geändert',
+            'payment_notice_set' => 'Zahlungshinweis gesetzt',
+            'payment_notice_cleared' => 'Zahlungshinweis entfernt',
             'deleted' => 'Kunde gelöscht',
             'package_changed' => 'Paket eines Kunden geändert',
         ],

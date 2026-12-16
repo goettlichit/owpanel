@@ -369,7 +369,18 @@ Externes System (Kunden, Verträge, Rechnungen)
 OWPanel (Konten, Websites, Datenbanken, Backups)
 ```
 
-Erste Stufe (E-165, Meilenstein 7.1): Die API dient nur der eigenen Homepage. Sie liest Kunden, Pakete sowie Websites mit Status und Verbrauch und setzt oder entfernt einen Zahlungshinweis je Kunde. Websites legt nur das Panel an, gesperrt wird von Hand, Webhooks gibt es zunächst nicht, und die API nennt keine Server. Die folgenden Abläufe beschreiben das spätere Ziel.
+Erste Stufe (E-165, Meilenstein 7.1): Die API dient nur der eigenen Homepage. Sie liest Kunden, Pakete sowie Websites mit Status und Verbrauch und setzt oder entfernt einen Zahlungshinweis je Kunde. Websites legt nur das Panel an, gesperrt wird von Hand, Webhooks gibt es zunächst nicht, und die API nennt keine Server.
+
+Umsetzung der ersten Stufe (E-261 bis E-263):
+
+- Tokens unter System → API mit Rechten (`customers:read`, `sites:read`, `packages:read`, `payment-notices:write`), Ablauf und optionaler IP-Beschränkung; gespeichert wird nur der SHA-256. Die Middleware `AuthenticateApiToken` prüft das Token aus `Authorization: Bearer`, `RequireApiAbility` das Recht der Route.
+- Die Antworten bauen eigene Klassen in `app/Http/Resources/Api` als Positivliste. `Site::forApi()` beschränkt jede Abfrage auf Websites mit Kunden.
+- Fehler kommen in einer Form (`{"error": {"code", "message"}}`, `ApiError`). Je IP höchstens 10 abgewiesene Anfragen je Minute, je Token 120 lesende und 30 ändernde.
+- `panel_url` einer Website führt in den Kundenbereich; ist Pocket ID eingerichtet, trägt sie `?login=pocket-id`, und ein Gast geht damit direkt zur Anmeldung bei Pocket ID und zurück auf die Seite.
+- Den Zahlungshinweis zeigt das Panel in Kundenliste, Kundenseite und Übersicht, meldet ihn unter Nachrichten (anfangs ohne Push) und dem Kunden mit eigenem Text und Link zum Kundenportal (System → Einstellungen).
+- Dokumentation für Betreiber: Seite „API“ auf owpanel.org.
+
+Die folgenden Abläufe beschreiben das spätere Ziel.
 
 Aufgabenteilung:
 
@@ -533,7 +544,7 @@ Grundlage ist E-148. Einmal in der Stunde startet `owpanel:site-stats` je Server
 
 Grundlage sind E-127 und E-151.
 
-Eine gesperrte Website behält alle Daten. Sperren kann ein Administrator mit interner Notiz und später die API; die API hebt nur ihre eigenen Sperren auf.
+Eine gesperrte Website behält alle Daten. Sperren kann ein Administrator mit interner Notiz. Die API sperrt in der ersten Stufe nicht (E-165); sperrt sie später, hebt sie nur ihre eigenen Sperren auf.
 
 1. `site-suspend` ersetzt die NGINX-Konfiguration der Website durch eine Sperrseite mit HTTP 503 für Domain und www. Der Pfad für Let's Encrypt bleibt erreichbar. Die neue Konfiguration wird mit `nginx -t` geprüft, sonst gilt die alte weiter.
 2. Der PHP-FPM-Pool ruht, SFTP ist gesperrt und offene Sitzungen werden getrennt, die Crontab wird beiseitegelegt. Den vorherigen Zustand merkt sich das Skript auf dem Server.

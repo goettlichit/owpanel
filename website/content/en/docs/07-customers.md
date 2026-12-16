@@ -10,7 +10,7 @@ slug: customers
 
 Under **Customers** you create customers and assign websites to them. The panel only stores what it needs for operation: first name, last name, optionally the company, e-mail address and language. The panel assigns the customer number itself; you can add the number under which your own system knows the customer.
 
-Billing, contracts and further customer records do not belong in the panel but in your own system. It will be connected later through a REST API and webhooks.
+Billing, contracts and further customer records do not belong in the panel but in your own system. It connects through the [API](docs:api): it reads customers, websites and packages and sets a payment notice, which the panel shows on the customer page, in the overview and to the customer.
 
 ## Customer area
 

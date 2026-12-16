@@ -10,6 +10,7 @@ use App\Http\Middleware\GuardSuspendedSites;
 use App\Http\Middleware\RequireApiAbility;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Oidc\OidcSettings;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,6 +33,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.token' => AuthenticateApiToken::class,
             'api.ability' => RequireApiAbility::class,
         ]);
+        // "Verwalten" on the homepage links with ?login=pocket-id (E-130,
+        // E-263): a guest goes straight to Pocket ID and comes back to the
+        // page. The address of the page is kept as the intended one.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->query('login') === 'pocket-id' && OidcSettings::configured()
+            ? route('oidc.redirect')
+            : route('login'));
         // No CORS (E-261): the API is called from servers, never from a
         // browser, and the panel itself needs no cross-origin requests.
         $middleware->remove(HandleCors::class);

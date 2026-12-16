@@ -24,6 +24,7 @@ return [
         'maintenance' => 'Wartung und Speicher',
         'security' => 'Sicherheit',
         'tasks' => 'Aufgaben',
+        'customers' => 'Kunden',
     ],
 
     'events' => [
@@ -180,6 +181,14 @@ return [
             'raised_body' => 'Danach weist die API Anfragen damit ab. Erstelle ein neues Token, trag es im anderen System ein und widerrufe das alte.',
             'resolved' => 'API-Token :name ist erledigt',
             'resolved_body' => 'Das Token wurde widerrufen.',
+        ],
+        'payment_notice' => [
+            'label' => 'Zahlungshinweis gesetzt',
+            'hint' => 'Das externe System hat über die API einen Zahlungshinweis gesetzt; anfangs ohne Push',
+            'raised' => 'Zahlungshinweis für :customer',
+            'raised_body' => 'Kunde :number. Der Hinweis sperrt nichts; sperren kannst du von Hand.',
+            'resolved' => 'Zahlungshinweis für :customer entfernt',
+            'resolved_body' => 'Kunde :number.',
         ],
         'heartbeat_failed' => [
             'label' => 'Überwachung nicht erreicht',

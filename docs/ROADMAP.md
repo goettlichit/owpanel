@@ -286,10 +286,11 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 
 Auf Wunsch des Entwicklers hinter Meilenstein 8 gesetzt (E-155) und am 2026-11-20 auf die Anbindung der eigenen Homepage verkleinert (E-165, beantwortet F-025). Die API kennt keine Server und hängt deshalb nicht von Meilenstein 5 ab; sie kann bei Bedarf vorgezogen werden (E-169). Die Nummer bleibt wegen der Verweise.
 
-- [ ] API-Tokens mit Rechten, Ablauf und IP-Beschränkung unter System → API (E-123, E-261)
-- [ ] Lesen: Kunden mit Panel-Kundennummer und `external_id`, Pakete, Websites mit Status und Verbrauch
-- [ ] Schreiben: Zahlungshinweis je Kunde setzen und entfernen; das Panel zeigt ihn beim Kunden und in der Übersicht
-- [ ] API-Dokumentation auf Deutsch und Englisch
+- [ ] API-Tokens mit Rechten, Ablauf und IP-Beschränkung unter System → API (E-123, E-261, PR #115)
+- [ ] Lesen: Kunden mit Panel-Kundennummer und `external_id`, Pakete, Websites mit Status und Verbrauch (E-262, PR #115)
+- [ ] Schreiben: Zahlungshinweis je Kunde setzen und entfernen; das Panel zeigt ihn beim Kunden und in der Übersicht (E-263, PR #115)
+- [ ] „Verwalten“ führt mit `?login=pocket-id` direkt zur Anmeldung bei Pocket ID und zurück auf die Website (E-130, E-263, PR #115)
+- [ ] API-Dokumentation auf Deutsch und Englisch: Seite „API“ auf owpanel.org (PR #115)
 - [ ] Anbindung der goettlichIT-Homepage als erster Praxistest: Übersicht der Websites mit Leserechten, „Verwalten“ verweist ins Panel (E-130)
 
 Später, mit eigener Entscheidung: Websites über die API anlegen und sperren, Webhooks, Pocket ID für Kunden über die API (E-130).
@@ -306,6 +307,7 @@ Noch nicht zugesagt:
 - Zweites Gateway mit keepalived und Floating IPs (E-164)
 - Eigene ausgehende IPv6 je Website über SNAT nach Linux-Benutzer (E-162)
 - Server bei anderen Anbietern über WireGuard statt privatem Hetzner-Netz (E-166)
+- WireGuard auf dem Panel-Server statt einer eigenen VPN-Firewall: Geräte von unterwegs mit QR-Code, ein Standort wie das Homelab ohne feste IPv4, Route im Hetzner-Netz, Tunnel mit IPv4 und IPv6 (vorgemerkt am 2026-12-15, als Meilenstein nach 7.1)
 - Server direkt aus dem Panel über die Hetzner-API und cloud-init anlegen (E-166)
 - Port-Falle in nftables: Wer ungenutzte Ports wie 23, 3389 oder 3306 anspricht, landet für einige Stunden auf einer Sperrliste
 - Prüfung jeder Website von außen

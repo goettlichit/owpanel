@@ -36,6 +36,13 @@
                                 @class(['form-control', 'is-invalid' => $errors->has('help_url')])>
                             @error('help_url')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="portal_url">{{ __('settings.help.portal') }}</label>
+                            <input type="url" id="portal_url" name="portal_url" value="{{ old('portal_url', $portalUrl) }}" maxlength="500" placeholder="https://example.de/kundenportal"
+                                @class(['form-control', 'is-invalid' => $errors->has('portal_url')])>
+                            @error('portal_url')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            <div class="form-hint">{{ __('settings.help.portal_hint') }}</div>
+                        </div>
                     </div>
                     <x-slot:footer>
                         <button type="submit" class="btn btn-primary"><x-icon name="device-floppy" class="me-1" />{{ __('settings.submit') }}</button>

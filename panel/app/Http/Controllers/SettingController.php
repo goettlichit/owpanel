@@ -50,6 +50,7 @@ class SettingController extends Controller
             'imprintUrl' => Setting::get(Setting::IMPRINT_URL),
             'privacyUrl' => Setting::get(Setting::PRIVACY_URL),
             'helpUrl' => Setting::get(Setting::HELP_URL),
+            'portalUrl' => Setting::get(Setting::PORTAL_URL),
         ]);
     }
 
@@ -218,10 +219,12 @@ class SettingController extends Controller
             'imprint_url' => ['nullable', 'url:https,http', 'max:500'],
             'privacy_url' => ['nullable', 'url:https,http', 'max:500'],
             'help_url' => ['nullable', 'url:https,http', 'max:500'],
+            'portal_url' => ['nullable', 'url:https', 'max:500'],
         ]);
         Setting::put(Setting::IMPRINT_URL, $validated['imprint_url'] ?? null);
         Setting::put(Setting::PRIVACY_URL, $validated['privacy_url'] ?? null);
         Setting::put(Setting::HELP_URL, $validated['help_url'] ?? null);
+        Setting::put(Setting::PORTAL_URL, $validated['portal_url'] ?? null);
         Audit::record('system.settings_changed', null, [], $request->user());
 
         return redirect()->route('settings.edit')->with('status', __('settings.saved'));

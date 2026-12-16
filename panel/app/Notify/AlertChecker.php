@@ -66,6 +66,7 @@ final class AlertChecker
         AppDomain::with('app.server')->where('status', '!=', AppDomain::STATUS_REMOVING)->each(fn (AppDomain $domain) => $this->checkAppDomain($domain));
         Customer::with(['package', 'sites'])->whereHas('package', fn ($query) => $query->whereNotNull('storage_mb'))
             ->each(fn (Customer $customer) => $this->checkStorage($customer));
+        Customer::whereNotNull('payment_notice_at')->each(fn (Customer $customer) => $this->checkPaymentNotice($customer));
 
         $this->checkPanelRelease();
         $this->checkStorageBoxes();
@@ -431,6 +432,20 @@ final class AlertChecker
      * A customer has used up the storage of his package (E-126). Before
      * the first measurement nothing is known.
      */
+    /**
+     * A payment notice of the external system (E-263), open while it is
+     * set. Removing it or deleting the customer ends the alert quietly.
+     */
+    private function checkPaymentNotice(Customer $customer): void
+    {
+        $this->apply(
+            NotificationEvent::PaymentNotice, "payment_notice:{$customer->getKey()}",
+            true,
+            ['customer' => $customer->display_name, 'number' => $customer->display_number],
+            route('customers.show', $customer),
+        );
+    }
+
     private function checkStorage(Customer $customer): void
     {
         $used = StorageQuota::usedBytes($customer);

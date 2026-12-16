@@ -209,4 +209,18 @@ return [
         'updated' => 'The master data has been saved.',
         'deleted' => 'The customer has been deleted.',
     ],
+
+    // Payment notice of the external system (E-263).
+    'payment_notice' => [
+        'badge' => 'Payment notice',
+        'title' => 'Payment notice',
+        'text' => 'The external system set a payment notice through the API on :date.',
+        'since' => 'Open since',
+        'reference' => 'Reference',
+        'hint' => 'The customer sees a notice in the customer area. Nothing is suspended; the external system removes the notice after payment.',
+        'clear' => 'Remove notice',
+        'cleared' => 'Payment notice removed.',
+        'dashboard_title' => 'Payment notices',
+        'dashboard_text' => 'The external system set a payment notice for these customers.',
+    ],
 ];

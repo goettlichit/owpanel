@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\PackageController;
+use App\Http\Controllers\Api\PaymentNoticeController;
 use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\TokenController;
 use Illuminate\Support\Facades\Route;
@@ -33,5 +34,11 @@ Route::middleware('api.token')->name('api.')->group(function () {
             Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
             Route::get('/packages/{package}', [PackageController::class, 'show'])->whereUlid('package')->name('packages.show');
         });
+    });
+
+    // Changing (E-263): only the payment notice of a customer.
+    Route::middleware(['throttle:api-write', 'api.ability:payment-notices:write'])->group(function () {
+        Route::put('/customers/{customer}/payment-notice', [PaymentNoticeController::class, 'update'])->whereUlid('customer')->name('customers.payment-notice.update');
+        Route::delete('/customers/{customer}/payment-notice', [PaymentNoticeController::class, 'destroy'])->whereUlid('customer')->name('customers.payment-notice.destroy');
     });
 });

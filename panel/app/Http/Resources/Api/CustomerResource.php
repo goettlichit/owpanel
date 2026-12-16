@@ -42,6 +42,12 @@ class CustomerResource extends JsonResource
                 'storage_limit_bytes' => StorageQuota::limitBytes($this->resource),
                 'measured_at' => Format::time($measured),
             ],
+            // Set by the external system (E-263); null without a notice.
+            'payment_notice' => $this->payment_notice_at === null ? null : [
+                'since' => $this->payment_notice_since?->toDateString(),
+                'reference' => $this->payment_notice_reference,
+                'set_at' => Format::time($this->payment_notice_at),
+            ],
             'created_at' => Format::time($this->created_at),
         ];
     }

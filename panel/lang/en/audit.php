@@ -95,6 +95,8 @@ return [
             'access_deleted' => 'Customer access deleted',
             'created' => 'Customer created',
             'updated' => 'Customer changed',
+            'payment_notice_set' => 'Payment notice set',
+            'payment_notice_cleared' => 'Payment notice removed',
             'deleted' => 'Customer deleted',
             'package_changed' => 'Package of a customer changed',
         ],

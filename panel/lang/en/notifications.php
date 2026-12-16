@@ -24,6 +24,7 @@ return [
         'maintenance' => 'Maintenance and storage',
         'security' => 'Security',
         'tasks' => 'Tasks',
+        'customers' => 'Customers',
     ],
 
     'events' => [
@@ -180,6 +181,14 @@ return [
             'raised_body' => 'After that the API refuses requests with it. Create a new token, enter it in the other system and revoke the old one.',
             'resolved' => 'API token :name is settled',
             'resolved_body' => 'The token was revoked.',
+        ],
+        'payment_notice' => [
+            'label' => 'Payment notice set',
+            'hint' => 'The external system set a payment notice through the API; no push at first',
+            'raised' => 'Payment notice for :customer',
+            'raised_body' => 'Customer :number. The notice suspends nothing; you can suspend by hand.',
+            'resolved' => 'Payment notice for :customer removed',
+            'resolved_body' => 'Customer :number.',
         ],
         'heartbeat_failed' => [
             'label' => 'Monitoring not reached',

@@ -52,6 +52,8 @@ return [
         'title' => 'Hilfe für Kunden',
         'text' => 'Kunden sehen in der Fußzeile den Link „Hilfe“. Ohne eigene Adresse führt er zur Kunden-Doku von OWPanel in der Sprache des Kunden.',
         'url' => 'Adresse einer eigenen Hilfeseite',
+        'portal' => 'Adresse des Kundenportals',
+        'portal_hint' => 'Optional. Der Zahlungshinweis im Kundenbereich verlinkt hierhin, etwa zu den Rechnungen auf deiner Homepage.',
     ],
     'mail' => [
         'title' => 'E-Mail-Versand',

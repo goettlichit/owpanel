@@ -9,6 +9,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ### Added
 - System → API: tokens for the panel's own API (E-261) with rights, expiry and an optional IP restriction; a token is shown once and stored only as a hash. The panel warns 14 days before a token expires. `GET /api/v1/token` lets another system test its token; customers, packages, websites and payment notices follow.
 - API: read customers (by external or panel number), their websites with state, certificate and usage, and packages with their limits (E-262). Only customers' websites are reachable, and answers name no servers, paths or personal data; `panel_url` links each website in the customer area.
+- API: set and remove a payment notice per customer (E-263). The panel shows it in the customer list, on the customer page and in the overview, reports it under Messages (e-mail, no push by default), and shows customers a fixed notice with a link to the customer portal set under System → Settings. Administrators can remove a notice; nothing is suspended.
+- "Manage" links from the API carry `?login=pocket-id` when Pocket ID is set up, so a guest goes straight to Pocket ID and back to the website (E-263).
+- Documentation: page "API" on owpanel.org in German and English.
 - The audit log names the API token for changes made through the API and notes addresses locked out after too many failed API requests.
 
 ### Security
