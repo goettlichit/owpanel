@@ -169,7 +169,9 @@ class ApiReadTest extends TestCase
         Customer::factory()->count(3)->create();
 
         $this->api()->getJson('/api/v1/customers?per_page=2')->assertOk()
-            ->assertJsonCount(2, 'data')->assertJsonPath('meta.total', 3)->assertJsonPath('meta.per_page', 2);
+            ->assertJsonCount(2, 'data')->assertJsonPath('meta.total', 3)->assertJsonPath('meta.per_page', 2)
+            ->assertJsonPath('links.next', fn ($next) => is_string($next) && str_contains($next, 'page=2'))
+            ->assertJsonMissingPath('meta.links');
         $this->api()->getJson('/api/v1/customers?per_page=2&page=2')->assertOk()->assertJsonCount(1, 'data');
         $this->api()->getJson('/api/v1/customers?per_page=101')->assertStatus(422);
         $this->api()->getJson('/api/v1/customers?per_page=0')->assertStatus(422);

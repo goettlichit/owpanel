@@ -23,6 +23,16 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class CustomerResource extends JsonResource
 {
     /**
+     * Lists without the HTML labels of the page navigation.
+     *
+     * @param  mixed  $resource
+     */
+    protected static function newCollection($resource): ApiCollection
+    {
+        return new ApiCollection($resource, static::class);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
