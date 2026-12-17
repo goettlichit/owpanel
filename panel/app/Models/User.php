@@ -125,7 +125,7 @@ class User extends Authenticatable
      */
     public function wantsNotification(NotificationEvent $event, Channel $channel): bool
     {
-        return $this->isAdmin() && (bool) ($this->notification_prefs[$event->value][$channel->value] ?? true);
+        return $this->isAdmin() && (bool) ($this->notification_prefs[$event->value][$channel->value] ?? $event->onByDefault($channel));
     }
 
     /**

@@ -1,0 +1,88 @@
+<?php
+
+return [
+    'title' => 'API',
+
+    'tokens' => [
+        'title' => 'Tokens',
+        'empty' => 'Noch keine Tokens. Mit einem Token liest etwa die eigene Homepage Kunden, Pakete und Webseiten.',
+        'columns' => [
+            'name' => 'Name',
+            'abilities' => 'Rechte',
+            'ips' => 'Erlaubte Adressen',
+            'expires' => 'Läuft ab',
+            'used' => 'Zuletzt benutzt',
+        ],
+        'ips_any' => 'alle',
+        'never' => 'nie',
+        'expired' => 'abgelaufen',
+        'expires_soon' => 'läuft bald ab',
+        'unused' => 'noch nie',
+        'revoke' => 'Widerrufen',
+        'revoke_named' => 'Token :name widerrufen',
+        'revoked' => 'Token :name widerrufen. Anfragen damit werden ab sofort abgewiesen.',
+
+        'create_title' => 'Token erstellen',
+        'create' => 'Token erstellen',
+        'name' => 'Name',
+        'name_placeholder' => 'z. B. Homepage',
+        'name_taken' => 'Es gibt schon ein Token mit diesem Namen.',
+        'abilities' => 'Rechte',
+        'expiry' => 'Gültig für',
+        'months' => '{1} :count Monat|[2,*] :count Monate',
+        'expiry_hint' => ':days Tage vor dem Ablauf meldet das Panel das über die Benachrichtigungen. Rechte und Ablauf lassen sich später nicht ändern; dafür erstellst du ein neues Token.',
+        'ips' => 'Nur von diesen Adressen',
+        'ips_hint' => 'Optional, empfohlen: die Adresse des Servers, auf dem die Homepage läuft. Eine Adresse oder ein Netz je Zeile, leer erlaubt alle Adressen.',
+        'ip_invalid' => '„:value“ ist keine IP-Adresse und kein Netz.',
+        'ip_too_many' => 'Höchstens :max Adressen oder Netze.',
+
+        'new_title' => 'Neues Token „:name“',
+        'new_text' => 'Trag das Token in der Konfiguration des anderen Systems ein. Es gehört dort auf den Server, nie in eine Webseite im Browser.',
+        'new_once' => 'Das Token wird nur jetzt angezeigt. Das Panel speichert nur einen Prüfwert; geht das Token verloren, widerrufst du es und erstellst ein neues.',
+    ],
+
+    'abilities' => [
+        'customers_read' => [
+            'label' => 'Kunden lesen',
+            'hint' => 'Kundennummer, externe Kundennummer, Paket, Verbrauch und Zahlungshinweis, ohne Namen und E-Mail-Adressen.',
+        ],
+        'sites_read' => [
+            'label' => 'Webseiten lesen',
+            'hint' => 'Webseiten von Kunden mit Status, Zertifikat und Verbrauch, ohne Server und Pfade.',
+        ],
+        'packages_read' => [
+            'label' => 'Pakete lesen',
+            'hint' => 'Pakete mit ihren Grenzen.',
+        ],
+        'payment_notices_write' => [
+            'label' => 'Zahlungshinweise setzen',
+            'hint' => 'Einen Zahlungshinweis je Kunde setzen und entfernen. Er sperrt nichts.',
+        ],
+    ],
+
+    'usage' => [
+        'title' => 'So nutzt ein anderes System die API',
+        'text' => 'Die API liest Kunden, Pakete und Webseiten und setzt Zahlungshinweise. Sie legt nichts an, sperrt nichts und nennt keine Server.',
+        'base' => 'Adresse',
+        'header_only' => 'Das Token steht nur im Kopf „Authorization: Bearer“, nie in der Adresse.',
+        'server_side' => 'Aufrufe nur vom Server des anderen Systems über HTTPS; die API sendet keine CORS-Kopfzeilen.',
+        'limits' => 'Je Token :read lesende und :write ändernde Anfragen je Minute.',
+    ],
+
+    // Answers of the API (E-261). The code next to each message is stable.
+    'errors' => [
+        'bad_request' => 'Die Anfrage ist ungültig.',
+        'token_in_url' => 'Das Token gehört in den Kopf „Authorization: Bearer“, nicht in die Adresse.',
+        'unauthenticated' => 'Kein gültiges Token.',
+        'forbidden' => 'Kein Zugriff.',
+        'ip_not_allowed' => 'Das Token ist für diese Adresse nicht freigegeben.',
+        'missing_ability' => 'Dem Token fehlt das Recht für diese Anfrage.',
+        'not_found' => 'Nicht gefunden.',
+        'method_not_allowed' => 'Diese Methode ist hier nicht erlaubt.',
+        'conflict' => 'Die Anfrage widerspricht dem aktuellen Stand.',
+        'invalid' => 'Die Angaben sind ungültig.',
+        'rate_limited' => 'Zu viele Anfragen. Bitte später erneut versuchen.',
+        'unavailable' => 'Das Panel ist gerade nicht erreichbar.',
+        'server_error' => 'Interner Fehler.',
+    ],
+];

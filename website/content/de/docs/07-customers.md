@@ -10,7 +10,7 @@ slug: customers
 
 Unter **Kunden** legst du Kunden an und ordnest ihnen Webseiten zu. Das Panel speichert dabei nur, was es für den Betrieb braucht: Vorname, Nachname, optional die Firma, E-Mail-Adresse und Sprache. Die Kundennummer vergibt das Panel selbst; dazu kannst du die Nummer eintragen, unter der dein eigenes System den Kunden führt.
 
-Abrechnung, Verträge und weitere Stammdaten gehören nicht ins Panel, sondern in dein eigenes System. Es wird später über eine REST-API und Webhooks angebunden.
+Abrechnung, Verträge und weitere Stammdaten gehören nicht ins Panel, sondern in dein eigenes System. Es bindet sich über die [API](docs:api) an: Es liest Kunden, Webseiten und Pakete und setzt einen Zahlungshinweis, den das Panel auf der Kundenseite, in der Übersicht und dem Kunden zeigt.
 
 ## Kundenbereich
 

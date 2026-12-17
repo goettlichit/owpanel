@@ -80,4 +80,11 @@ return [
         'banner' => 'Diese Webseite ist gesperrt.',
         'banner_text' => 'Sie ist für Besucher nicht erreichbar, und Änderungen sind nicht möglich. Bitte wenden Sie sich an uns.',
     ],
+
+    // Payment notice of the provider's billing (E-263).
+    'payment_notice' => [
+        'title' => 'Bitte prüfen Sie Ihre offenen Rechnungen',
+        'text' => 'Für Ihr Kundenkonto liegt ein Zahlungshinweis vor. Ihre Webseiten laufen weiter.',
+        'portal' => 'Zum Kundenportal',
+    ],
 ];

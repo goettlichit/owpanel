@@ -8,6 +8,7 @@ use App\Customers\StorageQuota;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Models\Alert;
+use App\Models\ApiToken;
 use App\Models\AppDomain;
 use App\Models\Blocklist;
 use App\Models\Customer;
@@ -65,11 +66,13 @@ final class AlertChecker
         AppDomain::with('app.server')->where('status', '!=', AppDomain::STATUS_REMOVING)->each(fn (AppDomain $domain) => $this->checkAppDomain($domain));
         Customer::with(['package', 'sites'])->whereHas('package', fn ($query) => $query->whereNotNull('storage_mb'))
             ->each(fn (Customer $customer) => $this->checkStorage($customer));
+        Customer::whereNotNull('payment_notice_at')->each(fn (Customer $customer) => $this->checkPaymentNotice($customer));
 
         $this->checkPanelRelease();
         $this->checkStorageBoxes();
         $this->checkHeartbeat();
         Blocklist::with('server')->each(fn (Blocklist $list) => $this->checkBlocklist($list));
+        ApiToken::whereNotNull('expires_at')->each(fn (ApiToken $token) => $this->checkApiToken($token));
 
         // Servers and websites that were deleted, and states that end
         // without a message of their own (updates installed, panel
@@ -409,9 +412,40 @@ final class AlertChecker
     }
 
     /**
+     * A token of the API expires within ApiToken::WARN_DAYS or has expired
+     * (E-261). Revoking it ends the alert.
+     */
+    private function checkApiToken(ApiToken $token): void
+    {
+        $this->apply(
+            NotificationEvent::ApiTokenExpiring, "api_token_expiring:{$token->getKey()}",
+            $token->expiresSoon() || $token->isExpired(),
+            [
+                'name' => $token->name,
+                'date' => $token->expires_at?->copy()->setTimezone((string) config('owpanel.timezone'))->isoFormat('L') ?? '',
+            ],
+            route('settings.api'),
+        );
+    }
+
+    /**
      * A customer has used up the storage of his package (E-126). Before
      * the first measurement nothing is known.
      */
+    /**
+     * A payment notice of the external system (E-263), open while it is
+     * set. Removing it or deleting the customer ends the alert quietly.
+     */
+    private function checkPaymentNotice(Customer $customer): void
+    {
+        $this->apply(
+            NotificationEvent::PaymentNotice, "payment_notice:{$customer->getKey()}",
+            true,
+            ['customer' => $customer->display_name, 'number' => $customer->display_number],
+            route('customers.show', $customer),
+        );
+    }
+
     private function checkStorage(Customer $customer): void
     {
         $used = StorageQuota::usedBytes($customer);

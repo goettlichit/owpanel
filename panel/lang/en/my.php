@@ -80,4 +80,11 @@ return [
         'banner' => 'This website is suspended.',
         'banner_text' => 'It cannot be reached by visitors, and changes are not possible. Please contact us.',
     ],
+
+    // Payment notice of the provider's billing (E-263).
+    'payment_notice' => [
+        'title' => 'Please check your open invoices',
+        'text' => 'There is a payment notice for your customer account. Your websites keep running.',
+        'portal' => 'To the customer portal',
+    ],
 ];

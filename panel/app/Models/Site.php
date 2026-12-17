@@ -11,6 +11,7 @@ use App\Sites\Domain;
 use App\Sites\SiteDeploy;
 use App\Support\Audit;
 use Database\Factories\SiteFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -191,6 +192,18 @@ class Site extends Model
     public function usageBytes(): ?int
     {
         return $this->usage_measured_at === null ? null : (int) $this->usage_files_bytes + (int) $this->usage_db_bytes;
+    }
+
+    /**
+     * Websites the API may name (E-165, E-261): only those of customers.
+     * Websites of the administration and unassigned ones stay unreachable,
+     * also with a known ID (docs/SICHERHEIT.md, "API und Webhooks", rule 5).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeForApi(Builder $query): void
+    {
+        $query->whereNotNull('customer_id');
     }
 
     public function owner(): string

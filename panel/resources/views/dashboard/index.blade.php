@@ -117,6 +117,30 @@
                 </x-card>
             </div>
         @endif
+        @if ($paymentNotices->isNotEmpty())
+            {{-- Payment notices of the external system (E-263). --}}
+            <div class="col-xl-6">
+                <x-card :title="__('customers.payment_notice.dashboard_title').' ('.$paymentNotices->count().')'" :flush="true" class="h-100" accent="orange">
+                    <div class="card-body">
+                        <p class="text-secondary mb-0">{{ __('customers.payment_notice.dashboard_text') }}</p>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        @foreach ($paymentNotices as $noticeCustomer)
+                            <a href="{{ route('customers.show', $noticeCustomer) }}" class="list-group-item list-group-item-action d-flex flex-wrap gap-2">
+                                <span class="me-auto text-break">{{ $noticeCustomer->display_number }} · {{ $noticeCustomer->display_name }}</span>
+                                <span class="text-secondary small">
+                                    @if ($noticeCustomer->payment_notice_since)
+                                        {{ __('customers.payment_notice.since') }} {{ $noticeCustomer->payment_notice_since->isoFormat('L') }}
+                                    @else
+                                        <x-time :value="$noticeCustomer->payment_notice_at" />
+                                    @endif
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+                </x-card>
+            </div>
+        @endif
         @if ($apps !== null)
             {{-- Docker apps (E-237): whether all run and whether new images wait. --}}
             @php($appAttention = $apps->filter(fn ($dockerApp) => $dockerApp->status === App\Models\DockerApp::STATUS_FAILED || $dockerApp->servicesDown() !== []))

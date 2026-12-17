@@ -35,7 +35,13 @@
                     <tbody>
                         @foreach ($customers as $customer)
                             <tr>
-                                <td><a href="{{ route('customers.show', $customer) }}" class="fw-medium">{{ $customer->display_number }}</a></td>
+                                <td>
+                                    <a href="{{ route('customers.show', $customer) }}" class="fw-medium">{{ $customer->display_number }}</a>
+                                    @if ($customer->hasPaymentNotice())
+                                        {{-- Set by the external system (E-263). --}}
+                                        <x-badge tone="warning" class="ms-1">{{ __('customers.payment_notice.badge') }}</x-badge>
+                                    @endif
+                                </td>
                                 <td>
                                     <div class="fw-medium">{{ $customer->display_name }}</div>
                                     <div class="small text-secondary">

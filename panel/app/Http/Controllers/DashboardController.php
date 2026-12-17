@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Role;
 use App\Models\AuditLog;
+use App\Models\Customer;
 use App\Models\Database;
 use App\Models\DockerApp;
 use App\Models\Server;
@@ -31,6 +32,8 @@ class DashboardController extends Controller
             // Docker apps (E-237): only where an application server exists.
             'apps' => $admin && Server::where('mode', Server::MODE_APPLICATION)->exists() ? DockerApp::with('server')->orderBy('name')->get() : null,
             'expiring' => $admin ? $this->expiringCertificates() : collect(),
+            // Payment notices of the external system (E-263).
+            'paymentNotices' => $admin ? Customer::whereNotNull('payment_notice_at')->orderBy('payment_notice_at')->get() : collect(),
         ]);
     }
 

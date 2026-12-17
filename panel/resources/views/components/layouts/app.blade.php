@@ -62,6 +62,7 @@
             <main id="content" class="ow-content">
                 <x-paused-notice />
                 <x-limit-confirm />
+                <x-payment-notice />
                 @auth
                     {{-- Waits for the server tasks of the page and reloads it when they are done (E-152). --}}
                     @php([$taskScopeType, $taskScopeSubject] = \App\Support\TaskScope::current())

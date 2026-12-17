@@ -49,7 +49,7 @@ class AuditLogController extends Controller
         $day = (string) ($filters['day'] ?? '');
         $labels = $this->actionLabels();
 
-        $query = AuditLog::with('user')->latest('created_at')->latest('id');
+        $query = AuditLog::with(['user', 'apiToken'])->latest('created_at')->latest('id');
         if ($q !== '') {
             $like = '%'.addcslashes($q, '\\%_').'%';
             $needle = mb_strtolower($q);
@@ -106,7 +106,7 @@ class AuditLogController extends Controller
     public function show(string $entry): View
     {
         Gate::authorize('viewAny', AuditLog::class);
-        $entry = AuditLog::with('user')->findOrFail($entry);
+        $entry = AuditLog::with(['user', 'apiToken'])->findOrFail($entry);
 
         return view('audit-log.show', [
             'entry' => $entry,

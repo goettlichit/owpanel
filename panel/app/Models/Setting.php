@@ -21,6 +21,9 @@ class Setting extends Model
     // Own help page for customers instead of the customer documentation (E-178).
     public const HELP_URL = 'help_url';
 
+    // Customer portal of the own homepage; the payment notice links to it (E-263).
+    public const PORTAL_URL = 'portal_url';
+
     // Outgoing mail (E-094); the password is stored encrypted.
     public const MAIL_HOST = 'mail_host';
 
@@ -110,7 +113,7 @@ class Setting extends Model
     public const APP_UPDATE_HOUR = 'app_update_hour';
 
     public const KEYS = [
-        self::IMPRINT_URL, self::PRIVACY_URL, self::HELP_URL,
+        self::IMPRINT_URL, self::PRIVACY_URL, self::HELP_URL, self::PORTAL_URL,
         self::MAIL_HOST, self::MAIL_PORT, self::MAIL_ENCRYPTION, self::MAIL_USERNAME,
         self::MAIL_PASSWORD, self::MAIL_FROM_ADDRESS, self::MAIL_FROM_NAME,
         self::HETZNER_TOKEN, self::HETZNER_DNS_TOKEN, self::POCKET_ID_API_KEY, self::VAPID_PUBLIC, self::VAPID_PRIVATE, self::PANEL_RESTORED, self::PANEL_RELEASE, self::PANEL_UPDATE, self::PANEL_AUTO_UPDATE, self::STORAGE_BOXES, self::HEARTBEAT_URL, self::HEARTBEAT_STATE,

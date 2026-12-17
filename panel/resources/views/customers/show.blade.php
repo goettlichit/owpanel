@@ -19,6 +19,37 @@
     @endphp
 
     <div class="row row-cards">
+        @if ($customer->hasPaymentNotice())
+            {{-- Set by the external system through the API (E-263). --}}
+            <div class="col-12">
+                <x-card :title="__('customers.payment_notice.title')" accent="orange">
+                    <p class="mb-2">{{ __('customers.payment_notice.text', ['date' => $customer->payment_notice_at->copy()->setTimezone(config('owpanel.timezone'))->isoFormat('L')]) }}</p>
+                    @if ($customer->payment_notice_since || $customer->payment_notice_reference)
+                        <dl class="row mb-2">
+                            @if ($customer->payment_notice_since)
+                                <dt class="col-sm-4 col-lg-3">{{ __('customers.payment_notice.since') }}</dt>
+                                <dd class="col-sm-8 col-lg-9">{{ $customer->payment_notice_since->isoFormat('L') }}</dd>
+                            @endif
+                            @if ($customer->payment_notice_reference)
+                                <dt class="col-sm-4 col-lg-3">{{ __('customers.payment_notice.reference') }}</dt>
+                                <dd class="col-sm-8 col-lg-9"><code>{{ $customer->payment_notice_reference }}</code></dd>
+                            @endif
+                        </dl>
+                    @endif
+                    <p class="text-secondary mb-0">{{ __('customers.payment_notice.hint') }}</p>
+                    @can('update', $customer)
+                        <x-slot:footer>
+                            <form method="POST" action="{{ route('customers.payment_notice.destroy', $customer) }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-outline-secondary"><x-icon name="x" class="me-1" />{{ __('customers.payment_notice.clear') }}</button>
+                            </form>
+                        </x-slot:footer>
+                    @endcan
+                </x-card>
+            </div>
+        @endif
+
         {{-- Key figures; each leads to its page in the left menu. --}}
         <div class="col-sm-6 col-lg-4">
             <x-stat-card :label="__('customers.overview.sites')" :value="$usage['sites']"

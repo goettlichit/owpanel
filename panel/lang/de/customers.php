@@ -209,4 +209,18 @@ return [
         'updated' => 'Die Stammdaten sind gespeichert.',
         'deleted' => 'Der Kunde ist gelöscht.',
     ],
+
+    // Payment notice of the external system (E-263).
+    'payment_notice' => [
+        'badge' => 'Zahlungshinweis',
+        'title' => 'Zahlungshinweis',
+        'text' => 'Das externe System hat am :date über die API einen Zahlungshinweis gesetzt.',
+        'since' => 'Offen seit',
+        'reference' => 'Referenz',
+        'hint' => 'Der Kunde sieht im Kundenbereich einen Hinweis. Gesperrt wird nichts; das externe System entfernt den Hinweis nach der Zahlung.',
+        'clear' => 'Hinweis entfernen',
+        'cleared' => 'Zahlungshinweis entfernt.',
+        'dashboard_title' => 'Zahlungshinweise',
+        'dashboard_text' => 'Für diese Kunden hat das externe System einen Zahlungshinweis gesetzt.',
+    ],
 ];

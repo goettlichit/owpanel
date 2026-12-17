@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AppBackupController;
 use App\Http\Controllers\AppDomainController;
 use App\Http\Controllers\AppUpdateController;
@@ -183,6 +184,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/settings/mail', [SettingController::class, 'mail'])->name('settings.mail');
         Route::get('/settings/oidc', [SettingController::class, 'oidc'])->name('settings.oidc');
         Route::get('/settings/services', [SettingController::class, 'services'])->name('settings.services');
+        // The panel's own API: tokens for external systems (E-123, E-261).
+        Route::get('/settings/api', [ApiTokenController::class, 'index'])->name('settings.api');
+        Route::middleware('throttle:10,1')->group(function () {
+            Route::post('/settings/api/tokens', [ApiTokenController::class, 'store'])->name('settings.api.tokens.store');
+            Route::delete('/settings/api/tokens/{apiToken}', [ApiTokenController::class, 'destroy'])->name('settings.api.tokens.destroy');
+        });
         Route::put('/settings/mail', [SettingController::class, 'updateMail'])->middleware('throttle:30,1')->name('settings.mail.update');
         Route::post('/settings/mail/test', [SettingController::class, 'testMail'])->name('settings.mail.test');
         // Login with Pocket ID (E-114); saving checks the provider first.
@@ -232,6 +239,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/customers/{customer}', [CustomerController::class, 'update'])->middleware('throttle:30,1')->name('customers.update');
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->middleware('throttle:30,1')->name('customers.destroy');
         Route::patch('/customers/{customer}/package', [CustomerController::class, 'assignPackage'])->middleware('throttle:30,1')->name('customers.package');
+        // Remove a payment notice of the external system (E-263); only the API sets one.
+        Route::delete('/customers/{customer}/payment-notice', [CustomerController::class, 'clearPaymentNotice'])->middleware('throttle:30,1')->name('customers.payment_notice.destroy');
         // Access of the customer to the customer area (E-128).
         Route::middleware('throttle:10,1')->group(function () {
             Route::post('/customers/{customer}/access', [CustomerAccessController::class, 'store'])->name('customers.access.store');

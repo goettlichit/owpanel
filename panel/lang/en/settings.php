@@ -52,6 +52,8 @@ return [
         'title' => 'Help for customers',
         'text' => 'Customers see the link "Help" in the footer. Without an own address it leads to the customer documentation of OWPanel in the customer\'s language.',
         'url' => 'Address of an own help page',
+        'portal' => 'Address of the customer portal',
+        'portal_hint' => 'Optional. The payment notice in the customer area links here, for example to the invoices on your homepage.',
     ],
     'mail' => [
         'title' => 'Outgoing mail',

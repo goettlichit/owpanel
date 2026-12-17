@@ -63,10 +63,10 @@ Grundlage ist Entscheidung E-021.
 3. URLs verwenden nicht erratbare IDs wie ULIDs statt fortlaufender Nummern.
 4. Kunden sehen keine Server, Firewall-Regeln, anderen Kunden oder Panel-Einstellungen. Seiten der Verwaltung verlangen zusätzlich zur Policy die Rolle Administrator (Route-Middleware `role:admin`), der Kundenbereich unter `/my` die Rolle Kunde (E-143). Aufgaben-Logs sehen nur Administratoren.
 5. Kunden können keine Konfigurationsdateien oder Serverskripte beeinflussen, nur die freigegebenen Einstellungen ihrer Websites.
-6. Das Panel speichert über Kunden nur Vor- und Nachname, Firma, E-Mail, Sprache, die eigene Kundennummer und die externe Kundennummer (E-085).
+6. Das Panel speichert über Kunden nur Vor- und Nachname, Firma, E-Mail, Sprache, die eigene Kundennummer und die externe Kundennummer (E-085), dazu den Zahlungshinweis des externen Systems: Zeitpunkt, optional „offen seit“ und eine Referenz nach festem Muster, ohne Freitext und Beträge (E-263). Den Text des Hinweises schreibt das Panel selbst; die Referenz sieht nur der Administrator.
 7. Beim Löschen eines Kunden werden seine personenbezogenen Daten entfernt. Das Audit-Log behält nur die Kunden-ID.
 8. Grenzen aus Paketen (E-125) prüfen die Aktionen und Policies auf dem Server, nicht nur die Oberfläche.
-9. Eine gesperrte Website (E-127) lässt sich vom Kunden nur ansehen; geprüft zentral für jede ändernde Anfrage (`GuardSuspendedSites`, E-151). Die Sperrseite nennt keinen Grund, und die interne Notiz sieht nur der Administrator. Die API hebt nur Sperren auf, die sie selbst gesetzt hat.
+9. Eine gesperrte Website (E-127) lässt sich vom Kunden nur ansehen; geprüft zentral für jede ändernde Anfrage (`GuardSuspendedSites`, E-151). Die Sperrseite nennt keinen Grund, und die interne Notiz sieht nur der Administrator. Sperren setzt und hebt in der ersten Stufe der API nur ein Administrator (E-165); sperrt die API in einer späteren Stufe, hebt sie nur ihre eigenen Sperren auf.
 10. Ein gesperrter Zugang (`users.locked_at`) wird bei jeder Anmeldung abgelehnt, mit Passwort wie mit Pocket ID, und seine offenen Sitzungen werden beendet.
 11. Kunden erhalten ihren Zugang über einen Einladungslink, der 72 Stunden und einmal gilt, oder über ein einmal angezeigtes Start-Passwort, das sie ändern müssen (E-128). Das Panel speichert vom Link nur den SHA-256-Wert; eine neue Einladung macht den alten Link ungültig. Ein Administrator kann ein neues Start-Passwort erzeugen (E-140); es wird einmal angezeigt, muss geändert werden und beendet offene Sitzungen sowie eine offene Einladung.
 12. Die Quotas in `/etc/fstab` richtet nur die Grundeinrichtung ein: gesicherte Fassung, Prüfung mit `findmnt --verify`, Rücknahme bei Fehlern (E-126). `site-quota` nimmt nur einen OWPanel-Website-Benutzer (E-034) und eine Zahl an.
@@ -84,6 +84,9 @@ Grundlage ist Entscheidung E-024.
 7. Webhook-Ziele dürfen nicht auf interne Adressen wie `127.0.0.1` oder private Netze zeigen.
 8. Dasselbe gilt für jede andere Adresse, die das Panel im Auftrag eines Administrators aufruft, etwa den Heartbeat (E-160): nur HTTPS, Prüfung der aufgelösten IP vor jedem Aufruf und Bindung des Aufrufs an diese IP, keine Weiterleitungen.
 9. In der ersten Stufe (E-165) liest die API nur und schreibt ausschließlich den Zahlungshinweis eines Kunden. Sie legt keine Websites an, sperrt keine und nennt keine Server.
+10. Tokens (E-261) beginnen mit `owp_` und haben 48 zufällige Zeichen; gespeichert werden nur ihr SHA-256 und die letzten vier Zeichen. Die API nimmt ein Token nur im Kopf `Authorization: Bearer` an und lehnt eines in der Adresse ab, damit es nie in Logs steht. Auf Port 80 antwortet `/api/` mit 403 statt mit einer Umleitung.
+11. Je IP sind höchstens 10 abgewiesene Anfragen je Minute möglich; danach antwortet die API mit 429 und schreibt `api.lockout` ins Audit-Log. Abgelaufene, unbekannte und widerrufene Tokens erhalten dieselbe Antwort.
+12. Die API setzt keine CORS-Kopfzeilen und hat weder Sitzung noch Cookies; ein Token gehört nie in einen Browser.
 
 ## Geheimnisse
 
