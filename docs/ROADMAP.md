@@ -286,11 +286,12 @@ Grundlage sind E-163 und E-219 bis E-223, geklärt am 2026-12-06 (Plan mit Frage
 
 Auf Wunsch des Entwicklers hinter Meilenstein 8 gesetzt (E-155) und am 2026-11-20 auf die Anbindung der eigenen Homepage verkleinert (E-165, beantwortet F-025). Die API kennt keine Server und hängt deshalb nicht von Meilenstein 5 ab; sie kann bei Bedarf vorgezogen werden (E-169). Die Nummer bleibt wegen der Verweise.
 
-- [ ] API-Tokens mit Rechten, Ablauf und IP-Beschränkung unter System → API (E-123, E-261, PR #115)
-- [ ] Lesen: Kunden mit Panel-Kundennummer und `external_id`, Pakete, Websites mit Status und Verbrauch (E-262, PR #115)
-- [ ] Schreiben: Zahlungshinweis je Kunde setzen und entfernen; das Panel zeigt ihn beim Kunden und in der Übersicht (E-263, PR #115)
-- [ ] „Verwalten“ führt mit `?login=pocket-id` direkt zur Anmeldung bei Pocket ID und zurück auf die Website (E-130, E-263, PR #115)
-- [ ] API-Dokumentation auf Deutsch und Englisch: Seite „API“ auf owpanel.org (PR #115)
+- [x] API-Tokens mit Rechten, Ablauf und IP-Beschränkung unter System → API (E-123, E-261, PR #118)
+- [x] Lesen: Kunden mit Panel-Kundennummer und `external_id`, Pakete, Websites mit Status und Verbrauch (E-262, PR #118)
+- [x] Schreiben: Zahlungshinweis je Kunde setzen und entfernen; das Panel zeigt ihn beim Kunden und in der Übersicht (E-263, PR #118)
+- [x] „Verwalten“ führt mit `?login=pocket-id` direkt zur Anmeldung bei Pocket ID und zurück auf die Website (E-130, E-263, PR #118)
+- [x] API-Dokumentation auf Deutsch und Englisch: Seite „API“ auf owpanel.org (PR #118)
+- [x] Release 0.11.0 am 2026-12-17 mit Tokens, Lesen, Zahlungshinweis, „Verwalten“ mit Pocket ID und der Doku (E-261 bis E-263), abgenommen am 2026-12-17 nach Test auf einer Wegwerf-VM; dazu Sicherheitsupdates für Livewire, Symfony, Guzzle und Vite (#116, #119)
 - [ ] Anbindung der goettlichIT-Homepage als erster Praxistest: Übersicht der Websites mit Leserechten, „Verwalten“ verweist ins Panel (E-130)
 
 Später, mit eigener Entscheidung: Websites über die API anlegen und sperren, Webhooks, Pocket ID für Kunden über die API (E-130).
