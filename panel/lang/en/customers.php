@@ -220,6 +220,8 @@ return [
         'hint' => 'The customer sees a notice in the customer area. Nothing is suspended; the external system removes the notice after payment.',
         'clear' => 'Remove notice',
         'cleared' => 'Payment notice removed.',
+        'site_bar' => 'Customer :customer has a payment notice.',
+        'to_customer' => 'To the customer',
         'dashboard_title' => 'Payment notices',
         'dashboard_text' => 'The external system set a payment notice for these customers.',
     ],

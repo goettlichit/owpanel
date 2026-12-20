@@ -175,6 +175,36 @@ class PaymentNoticeTest extends TestCase
         $this->assertTrue($withNotice->fresh()->hasPaymentNotice());
     }
 
+    public function test_administrators_see_the_notice_on_the_websites_of_the_customer(): void
+    {
+        $admin = $this->admin();
+        $owing = Customer::factory()->create(['company' => 'Beispiel GmbH']);
+        $other = Customer::factory()->create(['company' => 'Andere AG']);
+        $owingSite = Site::factory()->create(['customer_id' => $owing->id, 'domain' => 'owing.example.de']);
+        $otherSite = Site::factory()->create(['customer_id' => $other->id, 'domain' => 'other.example.de']);
+        $adminSite = Site::factory()->create(['customer_id' => null, 'admin_owned' => true, 'domain' => 'admin.example.de']);
+        $owing->setPaymentNotice(now()->subDays(3), 'RE-11');
+        $bar = __('customers.payment_notice.site_bar', ['customer' => $owing->display_number.' · Beispiel GmbH']);
+
+        foreach (['/sites/'.$owingSite->id, '/sites/'.$owingSite->id.'/sftp', '/sites/'.$owingSite->id.'/databases'] as $page) {
+            $this->actingAs($admin)->get($page)->assertOk()->assertSee($bar)
+                ->assertSee(route('customers.show', $owing))
+                // The reference stays on the customer page.
+                ->assertDontSee('RE-11');
+        }
+        foreach ([$otherSite, $adminSite] as $site) {
+            $this->actingAs($admin)->get('/sites/'.$site->id)->assertOk()->assertDontSee(__('customers.payment_notice.to_customer'));
+        }
+
+        // The list of websites marks only the website of that customer.
+        $list = $this->actingAs($admin)->get(route('sites.index'))->assertOk()->getContent();
+        $this->assertSame(1, substr_count((string) $list, '>'.__('customers.payment_notice.badge').'<'));
+
+        // The customer gets his own notice, never the bar for administrators.
+        $this->actingAs($this->customerUser($owing))->get(route('my.sites.show', $owingSite))->assertOk()
+            ->assertSee(__('my.payment_notice.title'))->assertDontSee(__('customers.payment_notice.to_customer'));
+    }
+
     public function test_administrators_are_told_without_push_by_default(): void
     {
         $admin = $this->admin();

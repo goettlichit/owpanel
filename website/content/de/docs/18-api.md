@@ -139,7 +139,7 @@ curl -s -X PUT -H "Authorization: Bearer owp_…" -H "Content-Type: application/
 - `reference` (optional): etwa die Rechnungsnummer, 1 bis 40 Zeichen aus Buchstaben, Ziffern und `. _ / -`.
 - Die Antwort ist der Kunde mit `payment_notice`. `PUT` lässt sich wiederholen und ändert dann Datum und Referenz; `DELETE` antwortet immer mit 204.
 
-Das Panel zeigt den Hinweis in der Kundenliste, auf der Kundenseite und in der Übersicht und meldet ihn unter **Nachrichten**, anfangs per E-Mail und ohne Push. Der Kunde sieht im Kundenbereich einen festen Text („Bitte prüfen Sie Ihre offenen Rechnungen“) mit einem Link zum Kundenportal, wenn du dessen Adresse unter **System → Einstellungen** einträgst; die Referenz sieht er nicht. Gesperrt wird nichts. Ein Administrator kann einen Hinweis auf der Kundenseite entfernen, setzen kann ihn nur die API.
+Das Panel zeigt den Hinweis in der Kundenliste, auf der Kundenseite, in der Übersicht, in der Liste der Webseiten und als Balken auf jeder Seite einer Webseite des Kunden und meldet ihn unter **Nachrichten**, anfangs per E-Mail und ohne Push. Der Kunde sieht im Kundenbereich einen festen Text („Bitte prüfen Sie Ihre offenen Rechnungen“) mit einem Link zum Kundenportal, wenn du dessen Adresse unter **System → Einstellungen** einträgst; die Referenz sieht er nicht. Gesperrt wird nichts. Ein Administrator kann einen Hinweis auf der Kundenseite entfernen, setzen kann ihn nur die API.
 
 ## Fehler und Grenzen
 

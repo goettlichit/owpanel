@@ -139,7 +139,7 @@ curl -s -X PUT -H "Authorization: Bearer owp_…" -H "Content-Type: application/
 - `reference` (optional): for example the invoice number, 1 to 40 characters of letters, digits and `. _ / -`.
 - The answer is the customer with `payment_notice`. `PUT` can be repeated and then changes date and reference; `DELETE` always answers 204.
 
-The panel shows the notice in the customer list, on the customer page and in the overview and reports it under **Messages**, by e-mail and without push at first. The customer sees a fixed text in the customer area ("Please check your open invoices") with a link to the customer portal if you enter its address under **System → Settings**; the reference is not shown to the customer. Nothing is suspended. An administrator can remove a notice on the customer page; only the API can set one.
+The panel shows the notice in the customer list, on the customer page, in the overview, in the list of websites and as a bar on every page of the customer's websites and reports it under **Messages**, by e-mail and without push at first. The customer sees a fixed text in the customer area ("Please check your open invoices") with a link to the customer portal if you enter its address under **System → Settings**; the reference is not shown to the customer. Nothing is suspended. An administrator can remove a notice on the customer page; only the API can set one.
 
 ## Errors and limits
 

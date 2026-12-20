@@ -7,6 +7,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ## [Unreleased]
 
 ### Changed
+- Payment notice also on the customer's websites (E-265): administrators see a bar with a link to the customer on every page of such a website and a badge in the list of websites.
 - System → API: name, rights and allowed addresses of a token can be changed without a new token (E-264); the expiry stays. The audit log keeps old and new values.
 
 ## [0.11.0] - 2026-12-17

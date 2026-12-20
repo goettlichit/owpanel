@@ -42,6 +42,10 @@
                             <tr>
                                 <td>
                                     <a href="{{ route('sites.show', $site) }}" class="text-break">{{ $site->display_domain }}</a>
+                                    @if (auth()->user()->isAdmin() && $site->customer?->hasPaymentNotice())
+                                        {{-- Payment notice of the customer (E-265). --}}
+                                        <x-badge tone="warning" class="ms-1">{{ __('customers.payment_notice.badge') }}</x-badge>
+                                    @endif
                                     <div class="small text-secondary"><code>{{ $site->system_user }}</code></div>
                                 </td>
                                 <td>
