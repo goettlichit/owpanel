@@ -15,7 +15,8 @@ use Illuminate\Support\Str;
  *
  * Only the SHA-256 of the token is stored (docs/SICHERHEIT.md, "API und
  * Webhooks", rules 1 and 10). The plain token exists once, in the answer
- * to "create". Rights never change: a different set means a new token.
+ * to "create". Name, rights and addresses can change later (E-264); the
+ * token, its hash and its expiry cannot.
  *
  * @property string $name
  * @property list<string> $abilities

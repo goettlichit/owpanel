@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * System -> API: tokens with which external systems such as the own
  * homepage use the panel's API (E-123, E-261). A token is shown once,
- * right after it was created; changing rights means a new token.
+ * right after it was created. Name, rights and allowed addresses can be
+ * changed later without a new token; the expiry cannot (E-264).
  */
 class ApiTokenController extends Controller
 {
@@ -36,14 +37,9 @@ class ApiTokenController extends Controller
         Gate::authorize('create', ApiToken::class);
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', Rule::unique('api_tokens', 'name')],
-            'abilities' => ['required', 'array', 'min:1'],
-            'abilities.*' => ['string', Rule::in(ApiToken::ABILITIES)],
+            ...$this->rules(null),
             'expiry' => ['required', Rule::in([...array_map('strval', ApiToken::EXPIRY_MONTHS), 'never'])],
-            'allowed_ips' => ['nullable', 'string', 'max:2000'],
-        ], [
-            'name.unique' => __('api.tokens.name_taken'),
-        ]);
+        ], ['name.unique' => __('api.tokens.name_taken')]);
 
         $ips = $this->networks((string) ($validated['allowed_ips'] ?? ''));
         $expiresAt = $validated['expiry'] === 'never' ? null : now()->addMonths((int) $validated['expiry']);
@@ -61,6 +57,56 @@ class ApiTokenController extends Controller
             ->with('api_token_plain', $plain)->with('api_token_name', $token->name);
     }
 
+    public function edit(ApiToken $apiToken): Response
+    {
+        Gate::authorize('update', $apiToken);
+
+        return response()->view('system.api-edit', ['token' => $apiToken])->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * Changes name, rights and allowed addresses (E-264). The token, its
+     * hash and its expiry stay; the next request already uses the new
+     * rights. The audit log keeps the old and the new values.
+     */
+    public function update(Request $request, ApiToken $apiToken): RedirectResponse
+    {
+        Gate::authorize('update', $apiToken);
+
+        $validated = $request->validate($this->rules($apiToken), ['name.unique' => __('api.tokens.name_taken')]);
+        $ips = $this->networks((string) ($validated['allowed_ips'] ?? ''));
+        $abilities = array_values(array_intersect(ApiToken::ABILITIES, $validated['abilities']));
+
+        $before = [
+            'name' => $apiToken->name,
+            'abilities' => implode(', ', (array) $apiToken->abilities),
+            'allowed_ips' => implode(', ', (array) $apiToken->allowed_ips),
+        ];
+        $apiToken->forceFill([
+            'name' => $validated['name'],
+            'abilities' => $abilities,
+            'allowed_ips' => $ips === [] ? null : $ips,
+        ])->save();
+        $after = [
+            'name' => $apiToken->name,
+            'abilities' => implode(', ', $abilities),
+            'allowed_ips' => implode(', ', $ips),
+        ];
+
+        $changes = [];
+        foreach ($before as $key => $value) {
+            if ($value !== $after[$key]) {
+                $changes[$key.'_before'] = $value;
+                $changes[$key] = $after[$key];
+            }
+        }
+        if ($changes !== []) {
+            Audit::record('api_token.updated', $apiToken, ['name' => $apiToken->name] + $changes, $request->user());
+        }
+
+        return redirect()->route('settings.api')->with('status', __('api.tokens.updated', ['name' => $apiToken->name]));
+    }
+
     public function destroy(Request $request, ApiToken $apiToken): RedirectResponse
     {
         Gate::authorize('delete', $apiToken);
@@ -69,6 +115,21 @@ class ApiTokenController extends Controller
         $apiToken->delete();
 
         return redirect()->route('settings.api')->with('status', __('api.tokens.revoked', ['name' => $apiToken->name]));
+    }
+
+    /**
+     * Rules for name, rights and addresses; the name stays unique.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private function rules(?ApiToken $token): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:100', Rule::unique('api_tokens', 'name')->ignore($token?->getKey())],
+            'abilities' => ['required', 'array', 'min:1'],
+            'abilities.*' => ['string', Rule::in(ApiToken::ABILITIES)],
+            'allowed_ips' => ['nullable', 'string', 'max:2000'],
+        ];
     }
 
     /**

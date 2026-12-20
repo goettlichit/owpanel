@@ -220,6 +220,8 @@ return [
         'hint' => 'Der Kunde sieht im Kundenbereich einen Hinweis. Gesperrt wird nichts; das externe System entfernt den Hinweis nach der Zahlung.',
         'clear' => 'Hinweis entfernen',
         'cleared' => 'Zahlungshinweis entfernt.',
+        'site_bar' => 'Kunde :customer hat einen Zahlungshinweis.',
+        'to_customer' => 'Zum Kunden',
         'dashboard_title' => 'Zahlungshinweise',
         'dashboard_text' => 'Für diese Kunden hat das externe System einen Zahlungshinweis gesetzt.',
     ],

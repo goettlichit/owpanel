@@ -113,6 +113,80 @@ class ApiTokenTest extends TestCase
         $this->assertSame(1, ApiToken::count());
     }
 
+    public function test_name_rights_and_addresses_can_be_changed_without_a_new_token(): void
+    {
+        $admin = $this->admin();
+        [$token, $plain] = $this->token(['customers:read'], ['203.0.113.17']);
+        $hash = $token->token_hash;
+        $expires = $token->expires_at->toIso8601String();
+        Route::middleware(['api.token', 'throttle:api-read', 'api.ability:sites:read'])->get('/api/v1/test-edit', fn () => response()->json(['ok' => true]));
+
+        $this->actingAs($admin)->get(route('settings.api.tokens.edit', $token))->assertOk()
+            ->assertSee('Homepage')->assertSee('203.0.113.17')->assertDontSee($plain);
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.9'])->withToken($plain)->getJson('/api/v1/test-edit')
+            ->assertForbidden()->assertJsonPath('error.code', 'ip_not_allowed');
+
+        $this->actingAs($admin)->put(route('settings.api.tokens.update', $token), [
+            'name' => 'Homepage neu',
+            'abilities' => ['customers:read', 'sites:read'],
+            'allowed_ips' => "198.51.100.0/24\n203.0.113.17",
+        ])->assertRedirect(route('settings.api'))->assertSessionHasNoErrors();
+
+        $token->refresh();
+        $this->assertSame('Homepage neu', $token->name);
+        $this->assertSame(['customers:read', 'sites:read'], $token->abilities);
+        $this->assertSame(['198.51.100.0/24', '203.0.113.17'], $token->allowed_ips);
+        // The token itself and its expiry stay.
+        $this->assertSame($hash, $token->token_hash);
+        $this->assertSame($expires, $token->expires_at->toIso8601String());
+
+        // The same token now has the new right and the new address.
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.9'])->withToken($plain)->getJson('/api/v1/test-edit')->assertOk();
+
+        $entry = AuditLog::where('action', 'api_token.updated')->sole();
+        $this->assertSame($admin->id, $entry->user_id);
+        $this->assertSame('Homepage', $entry->context['name_before']);
+        $this->assertSame('customers:read', $entry->context['abilities_before']);
+        $this->assertSame('customers:read, sites:read', $entry->context['abilities']);
+        $this->assertSame('203.0.113.17', $entry->context['allowed_ips_before']);
+
+        // Removing all addresses allows every address again; an unchanged save is not logged.
+        $this->actingAs($admin)->put(route('settings.api.tokens.update', $token), [
+            'name' => 'Homepage neu', 'abilities' => ['customers:read', 'sites:read'], 'allowed_ips' => '',
+        ])->assertSessionHasNoErrors();
+        $this->assertNull($token->fresh()->allowed_ips);
+        $this->actingAs($admin)->put(route('settings.api.tokens.update', $token), [
+            'name' => 'Homepage neu', 'abilities' => ['customers:read', 'sites:read'], 'allowed_ips' => '',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(2, AuditLog::where('action', 'api_token.updated')->count());
+    }
+
+    public function test_changing_a_token_is_validated_and_only_for_administrators(): void
+    {
+        $admin = $this->admin();
+        [$token] = $this->token(['customers:read']);
+        ApiToken::issue('Billing', ['payment-notices:write'], [], null, null);
+
+        foreach ([
+            ['name' => 'Billing', 'abilities' => ['customers:read']],
+            ['name' => 'Homepage', 'abilities' => []],
+            ['name' => 'Homepage', 'abilities' => ['servers:write']],
+            ['name' => 'Homepage', 'abilities' => ['customers:read'], 'allowed_ips' => 'homepage.example'],
+        ] as $body) {
+            $this->actingAs($admin)->put(route('settings.api.tokens.update', $token), $body)->assertSessionHasErrors();
+        }
+        // Keeping its own name is fine.
+        $this->actingAs($admin)->put(route('settings.api.tokens.update', $token), ['name' => 'Homepage', 'abilities' => ['sites:read']])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['sites:read'], $token->fresh()->abilities);
+
+        $customer = User::factory()->create();
+        $this->actingAs($customer)->get(route('settings.api.tokens.edit', $token))->assertForbidden();
+        $this->actingAs($customer)->put(route('settings.api.tokens.update', $token), ['name' => 'Mine', 'abilities' => ['customers:read', 'sites:read', 'packages:read', 'payment-notices:write']])
+            ->assertForbidden();
+        $this->assertSame(['sites:read'], $token->fresh()->abilities);
+    }
+
     public function test_revoking_removes_the_token_and_it_no_longer_works(): void
     {
         $admin = $this->admin();
