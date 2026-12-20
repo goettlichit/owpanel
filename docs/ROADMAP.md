@@ -292,6 +292,7 @@ Auf Wunsch des Entwicklers hinter Meilenstein 8 gesetzt (E-155) und am 2026-11-2
 - [x] „Verwalten“ führt mit `?login=pocket-id` direkt zur Anmeldung bei Pocket ID und zurück auf die Website (E-130, E-263, PR #118)
 - [x] API-Dokumentation auf Deutsch und Englisch: Seite „API“ auf owpanel.org (PR #118)
 - [x] Release 0.11.0 am 2026-12-17 mit Tokens, Lesen, Zahlungshinweis, „Verwalten“ mit Pocket ID und der Doku (E-261 bis E-263), abgenommen am 2026-12-17 nach Test auf einer Wegwerf-VM; dazu Sicherheitsupdates für Livewire, Symfony, Guzzle und Vite (#116, #119)
+- [x] Release 0.11.1 am 2026-12-20: API-Tokens bearbeiten (Name, Rechte, Adressen, E-264), Zahlungshinweis auch auf den Seiten der Websites des Kunden (E-265)
 - [ ] Anbindung der goettlichIT-Homepage als erster Praxistest: Übersicht der Websites mit Leserechten, „Verwalten“ verweist ins Panel (E-130)
 
 Später, mit eigener Entscheidung: Websites über die API anlegen und sperren, Webhooks, Pocket ID für Kunden über die API (E-130).
