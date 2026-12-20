@@ -46,6 +46,7 @@ return [
         ],
         'api_token' => [
             'created' => 'API-Token erstellt',
+            'updated' => 'API-Token geändert',
             'revoked' => 'API-Token widerrufen',
         ],
         'auth' => [

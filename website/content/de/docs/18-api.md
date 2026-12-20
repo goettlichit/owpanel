@@ -27,7 +27,7 @@ Browser des Kunden ──„Verwalten“──▶ Panel /my/sites/… (Anmeldung
 4. Unter **Nur von diesen Adressen** am besten die Adresse des Servers eintragen, auf dem die Homepage läuft, eine Adresse oder ein Netz je Zeile.
 5. Das Token wird **nur einmal angezeigt**. Trag es in der Konfiguration der Homepage auf deren Server ein. Das Panel speichert nur einen Prüfwert; geht das Token verloren, widerrufst du es und erstellst ein neues.
 
-Rechte und Ablauf lassen sich nicht ändern; dafür erstellst du ein neues Token und widerrufst das alte. Bewährt hat sich ein Token mit den drei Leserechten für die Anzeige und ein eigenes mit „Zahlungshinweise setzen“ für die Buchhaltung.
+Name, Rechte und erlaubte Adressen änderst du später mit dem Stift in der Liste; das Token bleibt dabei dasselbe, und die Änderung gilt ab der nächsten Anfrage. Nur den Ablauf kannst du nicht verlängern: Dafür erstellst du ein neues Token und widerrufst das alte. Bewährt hat sich ein Token mit den drei Leserechten für die Anzeige und ein eigenes mit „Zahlungshinweise setzen“ für die Buchhaltung.
 
 ::: tip
 Die Liste unter **System → API** zeigt je Token, wann und von welcher Adresse es zuletzt benutzt wurde. Änderungen über die API stehen im Audit-Log mit „API: Name des Tokens“.

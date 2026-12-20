@@ -27,7 +27,7 @@ Customer's browser ──"Manage"──▶ Panel /my/sites/… (login with Pocke
 4. Under **Only from these addresses**, preferably enter the address of the server the homepage runs on, one address or network per line.
 5. The token is **shown only once**. Enter it in the homepage's configuration on its server. The panel stores only a check value; if the token is lost, revoke it and create a new one.
 
-Rights and expiry cannot be changed; create a new token and revoke the old one instead. A good setup is one token with the three reading rights for display and a separate one with "Set payment notices" for accounting.
+You can change name, rights and allowed addresses later with the pencil in the list; the token stays the same and the change applies from the next request. Only the expiry cannot be extended: create a new token and revoke the old one instead. A good setup is one token with the three reading rights for display and a separate one with "Set payment notices" for accounting.
 
 ::: tip
 The list under **System → API** shows for each token when and from which address it was last used. Changes through the API appear in the audit log as "API: name of the token".

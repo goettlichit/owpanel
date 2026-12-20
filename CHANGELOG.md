@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Changed
+- System → API: name, rights and allowed addresses of a token can be changed without a new token (E-264); the expiry stays. The audit log keeps old and new values.
+
 ## [0.11.0] - 2026-12-17
 
 Update from 0.10.12 from within the panel. Added servers get the matching scripts from the panel by themselves within about a minute. The update rewrites the panel's NGINX configuration (see Security).

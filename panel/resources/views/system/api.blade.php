@@ -34,7 +34,7 @@
                                     <th scope="col">{{ __('api.tokens.columns.ips') }}</th>
                                     <th scope="col">{{ __('api.tokens.columns.expires') }}</th>
                                     <th scope="col">{{ __('api.tokens.columns.used') }}</th>
-                                    <th scope="col" class="w-1"><span class="visually-hidden">{{ __('api.tokens.revoke') }}</span></th>
+                                    <th scope="col" class="w-1"><span class="visually-hidden">{{ __('api.tokens.actions') }}</span></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -76,7 +76,10 @@
                                                 <span class="text-secondary">{{ __('api.tokens.unused') }}</span>
                                             @endif
                                         </td>
-                                        <td class="text-end">
+                                        <td class="text-end text-nowrap">
+                                            <a href="{{ route('settings.api.tokens.edit', $token) }}" class="btn btn-sm btn-outline-secondary" aria-label="{{ __('api.tokens.edit_named', ['name' => $token->name]) }}" title="{{ __('api.tokens.edit') }}">
+                                                <x-icon name="pencil" />
+                                            </a>
                                             <form method="POST" action="{{ route('settings.api.tokens.destroy', $token) }}" class="d-inline">
                                                 @csrf
                                                 @method('DELETE')
@@ -98,30 +101,9 @@
             <form method="POST" action="{{ route('settings.api.tokens.store') }}" novalidate>
                 @csrf
                 <x-card :title="__('api.tokens.create_title')" tone="warning">
-                    <div class="mb-3">
-                        <label class="form-label required" for="name">{{ __('api.tokens.name') }}</label>
-                        <input type="text" id="name" name="name" value="{{ old('name') }}" maxlength="100" placeholder="{{ __('api.tokens.name_placeholder') }}"
-                            @class(['form-control', 'is-invalid' => $errors->has('name')])>
-                        @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    </div>
+                    @include('system._api-token-fields', ['token' => null])
 
-                    <div class="mb-3">
-                        <div class="form-label required">{{ __('api.tokens.abilities') }}</div>
-                        @foreach (\App\Models\ApiToken::ABILITIES as $ability)
-                            @php($key = str_replace([':', '-'], '_', $ability))
-                            <label class="form-check">
-                                <input type="checkbox" class="form-check-input" name="abilities[]" value="{{ $ability }}" @checked(in_array($ability, (array) old('abilities', []), true))>
-                                <span class="form-check-label">
-                                    {{ __('api.abilities.'.$key.'.label') }} <code class="small">{{ $ability }}</code>
-                                    <span class="form-check-description">{{ __('api.abilities.'.$key.'.hint') }}</span>
-                                </span>
-                            </label>
-                        @endforeach
-                        @error('abilities')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                        @error('abilities.*')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                    </div>
-
-                    <div class="mb-3">
+                    <div>
                         <label class="form-label required" for="expiry">{{ __('api.tokens.expiry') }}</label>
                         <select id="expiry" name="expiry" @class(['form-select', 'is-invalid' => $errors->has('expiry')])>
                             @foreach (\App\Models\ApiToken::EXPIRY_MONTHS as $months)
@@ -131,14 +113,6 @@
                         </select>
                         @error('expiry')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         <div class="form-hint">{{ __('api.tokens.expiry_hint', ['days' => \App\Models\ApiToken::WARN_DAYS]) }}</div>
-                    </div>
-
-                    <div>
-                        <label class="form-label" for="allowed_ips">{{ __('api.tokens.ips') }}</label>
-                        <textarea id="allowed_ips" name="allowed_ips" rows="3" spellcheck="false" placeholder="203.0.113.10&#10;2001:db8::/64"
-                            @class(['form-control font-monospace', 'is-invalid' => $errors->has('allowed_ips')])>{{ old('allowed_ips') }}</textarea>
-                        @error('allowed_ips')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        <div class="form-hint">{{ __('api.tokens.ips_hint') }}</div>
                     </div>
 
                     <x-slot:footer>
