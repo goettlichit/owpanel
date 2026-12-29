@@ -67,6 +67,10 @@ return [
             'label' => 'Pakete lesen',
             'hint' => 'Pakete mit ihren Grenzen.',
         ],
+        'customers_write' => [
+            'label' => 'Kunden anlegen und ändern',
+            'hint' => 'Kunden mit Nummer, Name, E-Mail-Adresse und Paket anlegen und ändern. Antworten enthalten keine Namen; Zugänge ändert die API nicht.',
+        ],
         'payment_notices_write' => [
             'label' => 'Zahlungshinweise setzen',
             'hint' => 'Einen Zahlungshinweis je Kunde setzen und entfernen. Er sperrt nichts.',
@@ -75,7 +79,7 @@ return [
 
     'usage' => [
         'title' => 'So nutzt ein anderes System die API',
-        'text' => 'Die API liest Kunden, Pakete und Webseiten und setzt Zahlungshinweise. Sie legt nichts an, sperrt nichts und nennt keine Server.',
+        'text' => 'Die API liest Kunden, Pakete und Webseiten, legt Kunden an, ändert sie und setzt Zahlungshinweise. Sie löscht und sperrt nichts und nennt keine Server.',
         'base' => 'Adresse',
         'header_only' => 'Das Token steht nur im Kopf „Authorization: Bearer“, nie in der Adresse.',
         'server_side' => 'Aufrufe nur vom Server des anderen Systems über HTTPS; die API sendet keine CORS-Kopfzeilen.',

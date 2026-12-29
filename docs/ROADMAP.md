@@ -296,9 +296,21 @@ Auf Wunsch des Entwicklers hinter Meilenstein 8 gesetzt (E-155) und am 2026-11-2
 - [x] Release 0.11.2 am 2026-12-29: Sicherheitsupdates für phpseclib, Livewire, Fortify und weitere Pakete, Anmelde-Limit je Konto (#125)
 - [ ] Anbindung der goettlichIT-Homepage als erster Praxistest: Übersicht der Websites mit Leserechten, „Verwalten“ verweist ins Panel (E-130)
 
-Später, mit eigener Entscheidung: Websites über die API anlegen und sperren, Webhooks, Pocket ID für Kunden über die API (E-130).
+Später, mit eigener Entscheidung: Websites über die API anlegen und sperren, Pocket ID für Kunden über die API (E-130). Webhooks kommen mit Meilenstein 7.2.
 
 **Fertig, wenn:** Die Homepage zeigt einem Kunden seine Websites mit Paket und Status und setzt einen Zahlungshinweis, den das Panel anzeigt.
+
+## Meilenstein 7.2: Kunden über die API und Webhooks
+
+Auf Wunsch des Entwicklers vom 2026-12-29, Ziel Release 0.12.0. Gesperrt wird weiter nur von Hand; der Zahlungshinweis bleibt, wie er ist.
+
+- [ ] Kunden über die API anlegen und ändern, Recht `customers:write`, Hinweis bei abweichenden Daten (E-266)
+- [ ] Sicherungsstand je Website in der API
+- [ ] Webhooks unter System → API: Ziel, Schlüssel, Signatur, Wiederholungen, Test und Protokoll (30 Tage), Ereignisse der Websites einschließlich Zuordnung und Domainwechsel
+- [ ] Webhooks für Zertifikate, Speicherplatz (80 % und 100 %) und fehlgeschlagene Sicherungen
+- [ ] Anbindung der goettlichIT-Homepage als Praxistest
+
+**Fertig, wenn:** Die Homepage legt beim Aktivieren eines Webhostings den Kunden im Panel an und erfährt über Webhooks, wenn sich an seinen Websites etwas ändert.
 
 ## Ideen für später
 

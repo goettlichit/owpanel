@@ -76,7 +76,7 @@ Geklärt am 2026-11-20 (E-161 bis E-169); die erste Version erscheint als Standa
 - Eine eigene IPv6-Adresse je Website (E-162)
 - Websites zwischen Servern umziehen, mit ihren Sicherungen (E-168)
 - Docker-Apps für Administratoren: einzelne Compose-Projekte auf Anwendungs-Servern, erreichbar über das Gateway mit Zertifikat und HTTP/3, als Ersatz für einen eigenen Reverse-Proxy-Manager (E-163, E-219 bis E-223)
-- API für die Anbindung der eigenen Homepage: Kunden, Pakete, Status und Verbrauch lesen, Zahlungshinweis setzen (E-165)
+- API für die Anbindung der eigenen Homepage: Kunden, Pakete, Status und Verbrauch lesen, Kunden anlegen und ändern, Zahlungshinweis setzen (E-165, E-266)
 
 ### Bewusst nicht enthalten
 
@@ -119,4 +119,4 @@ Das geplante Alleinstellungsmerkmal ist die Kombination aus einfacher Bedienung,
 Für die Zeit danach (E-169):
 
 - Eine Standalone-Installation bekommt ohne Migration einen zweiten Server.
-- Die eigene Homepage liest über die API Kunden, Pakete und den Status der Websites und setzt einen Zahlungshinweis.
+- Die eigene Homepage liest über die API Kunden, Pakete und den Status der Websites, legt Kunden an und setzt einen Zahlungshinweis.

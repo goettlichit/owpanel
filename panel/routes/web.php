@@ -243,6 +243,8 @@ Route::middleware('auth')->group(function () {
         Route::patch('/customers/{customer}/package', [CustomerController::class, 'assignPackage'])->middleware('throttle:30,1')->name('customers.package');
         // Remove a payment notice of the external system (E-263); only the API sets one.
         Route::delete('/customers/{customer}/payment-notice', [CustomerController::class, 'clearPaymentNotice'])->middleware('throttle:30,1')->name('customers.payment_notice.destroy');
+        // Remove the note about differing data from the API (E-266).
+        Route::delete('/customers/{customer}/api-conflict', [CustomerController::class, 'clearApiConflict'])->middleware('throttle:30,1')->name('customers.api_conflict.destroy');
         // Access of the customer to the customer area (E-128).
         Route::middleware('throttle:10,1')->group(function () {
             Route::post('/customers/{customer}/access', [CustomerAccessController::class, 'store'])->name('customers.access.store');

@@ -67,6 +67,10 @@ return [
             'label' => 'Read packages',
             'hint' => 'Packages with their limits.',
         ],
+        'customers_write' => [
+            'label' => 'Create and change customers',
+            'hint' => 'Create and change customers with number, name, email address and package. Answers contain no names; the API does not change accesses.',
+        ],
         'payment_notices_write' => [
             'label' => 'Set payment notices',
             'hint' => 'Set and remove one payment notice per customer. It suspends nothing.',
@@ -75,7 +79,7 @@ return [
 
     'usage' => [
         'title' => 'How another system uses the API',
-        'text' => 'The API reads customers, packages and websites and sets payment notices. It creates nothing, suspends nothing and names no servers.',
+        'text' => 'The API reads customers, packages and websites, creates and changes customers and sets payment notices. It deletes and suspends nothing and names no servers.',
         'base' => 'Address',
         'header_only' => 'The token goes only into the "Authorization: Bearer" header, never into the address.',
         'server_side' => 'Calls only from the other system\'s server over HTTPS; the API sends no CORS headers.',

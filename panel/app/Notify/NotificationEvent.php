@@ -43,6 +43,7 @@ enum NotificationEvent: string
     case AppAutoUpdated = 'app_auto_updated';
     case ApiTokenExpiring = 'api_token_expiring';
     case PaymentNotice = 'payment_notice';
+    case CustomerCreated = 'customer_created';
 
     /**
      * Groups on the settings page.
@@ -57,17 +58,18 @@ enum NotificationEvent: string
             'maintenance' => [self::RebootRequired, self::DiskFull, self::StorageFull, self::CertificateExpiring, self::UpdatesAvailable, self::AutoUpdatesOff, self::UpdatesInstalled, self::PanelUpdateAvailable, self::PanelUpdated, self::PanelUpdateFailed, self::ScriptsOutdated, self::ServerLeftovers, self::MailcowUpdate, self::AppDomainDns, self::AppImageUpdate, self::AppAutoUpdated, self::ApiTokenExpiring],
             'security' => [self::NewDeviceLogin, self::LoginLockout, self::BlocklistFailed],
             'tasks' => [self::TaskFailed, self::MoveFinished],
-            'customers' => [self::PaymentNotice],
+            'customers' => [self::CustomerCreated, self::PaymentNotice],
         ];
     }
 
     /**
-     * Whether a channel is on until the administrator chooses. Payment
-     * notices come by e-mail and under Nachrichten, not as push (E-263).
+     * Whether a channel is on until the administrator chooses. Messages
+     * about customers come by e-mail and under Nachrichten, not as push
+     * (E-263, E-266).
      */
     public function onByDefault(Channel $channel): bool
     {
-        return ! ($this === self::PaymentNotice && $channel === Channel::Push);
+        return ! (in_array($this, [self::PaymentNotice, self::CustomerCreated], true) && $channel === Channel::Push);
     }
 
     public function label(): string

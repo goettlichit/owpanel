@@ -34,14 +34,15 @@ final class ApiError
     /**
      * @param  array<string, list<string>>  $fields
      * @param  array<string, string>  $headers
+     * @param  array<string, string>  $extra  further values next to code and message, e.g. the ID of an existing object
      */
-    public static function response(int $status, ?string $code = null, ?Request $request = null, array $fields = [], array $headers = []): JsonResponse
+    public static function response(int $status, ?string $code = null, ?Request $request = null, array $fields = [], array $headers = [], array $extra = []): JsonResponse
     {
         $code ??= self::CODES[$status] ?? ($status >= 500 ? 'server_error' : 'bad_request');
         $locale = ($request ?? request())->getPreferredLanguage(['en', 'de']) ?? 'en';
         $key = 'api.errors.'.$code;
 
-        $error = ['code' => $code, 'message' => __($key, [], $locale)];
+        $error = ['code' => $code, 'message' => __($key, [], $locale)] + $extra;
         if ($fields !== []) {
             $error['fields'] = $fields;
         }

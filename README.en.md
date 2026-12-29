@@ -16,7 +16,7 @@
 - **Native:** Sites run directly on Debian, each under its own Linux user.
 - **Fast:** HTTP/3 over QUIC is enabled for every site with a certificate, with HTTP/2 and HTTP/1.1 as fallback.
 - **Secure by default:** An nftables firewall allows only the required ports and rolls back faulty changes automatically.
-- **Customer area:** Customers manage their own sites. Billing stays in your own system; an API to connect your own homepage is planned (E-165).
+- **Customer area:** Customers manage their own sites. Billing stays in your own system; an API connects your own homepage (E-165).
 - **Your choice of sign-in:** Use a password with two-factor authentication, or a passkey through your own Pocket ID instance.
 - **DNS through the Hetzner API:** The panel checks the DNS records of every website and creates, corrects and removes them in a Hetzner zone. It does not run a DNS server of its own.
 - **Developed in the open:** The project is intended for publication on GitHub and for use by others.

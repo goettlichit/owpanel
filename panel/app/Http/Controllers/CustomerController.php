@@ -21,8 +21,8 @@ use Illuminate\View\View;
  * the panel's own customer number and the number in the external system,
  * nothing more (docs/SICHERHEIT.md, "Kundenbereich",
  * rule 6). Websites are assigned on the website page. Each customer has at
- * most one package with limits (E-125). Logins for customers and the API
- * for the homepage follow in milestone 7.
+ * most one package with limits (E-125). The homepage creates and changes
+ * customers through the API (E-266).
  *
  * The audit log stores only the customer ID, never name or email, so that
  * deleting a customer removes its personal data (rule 7).
@@ -181,6 +181,22 @@ class CustomerController extends Controller
         return redirect()->route('customers.show', $customer)->with('status', __('customers.payment_notice.cleared'));
     }
 
+    /**
+     * An administrator has seen that the external system sent other data
+     * (E-266); the data of the customer stays as it is.
+     */
+    public function clearApiConflict(Request $request, Customer $customer): RedirectResponse
+    {
+        Gate::authorize('update', $customer);
+
+        if ($customer->hasApiConflict()) {
+            $customer->setApiConflict([]);
+            Audit::record('customer.api_conflict_cleared', $customer, ['number' => $customer->display_number], $request->user());
+        }
+
+        return redirect()->route('customers.show', $customer)->with('status', __('customers.api_conflict.cleared'));
+    }
+
     public function destroy(Request $request, Customer $customer): RedirectResponse
     {
         Gate::authorize('delete', $customer);
@@ -208,14 +224,19 @@ class CustomerController extends Controller
      */
     private function validated(Request $request, ?Customer $customer = null): array
     {
+        // The pattern of the API (E-266); a number from before stays valid
+        // until it is changed.
+        $external = $request->input('external_id');
+        $pattern = $customer !== null && $external === $customer->external_id ? [] : ['regex:'.Customer::EXTERNAL_ID_PATTERN];
+
         $validated = $request->validate([
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'company' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255'],
-            'locale' => ['required', Rule::in(['de', 'en'])],
-            'external_id' => ['nullable', 'string', 'max:64', Rule::unique('customers', 'external_id')->ignore($customer)],
-        ]);
+            'locale' => ['required', Rule::in(Customer::LOCALES)],
+            'external_id' => ['nullable', 'string', 'max:64', ...$pattern, Rule::unique('customers', 'external_id')->ignore($customer)],
+        ], ['external_id.regex' => __('customers.fields.external_id_format')]);
 
         return [
             'first_name' => trim($validated['first_name']),

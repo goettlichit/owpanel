@@ -18,7 +18,8 @@ return [
         'email' => 'E-Mail-Adresse',
         'locale' => 'Sprache',
         'external_id' => 'Kundennummer der Homepage',
-        'external_id_hint' => 'Die Nummer, unter der die Homepage oder die Buchhaltung den Kunden führt, etwa kd1234. Vorerst von Hand; später trägt die Homepage sie über die API selbst ein. Optional, aber eindeutig.',
+        'external_id_hint' => 'Die Nummer, unter der die Homepage oder die Buchhaltung den Kunden führt, etwa KD-10005. Legt die Homepage den Kunden über die API an, trägt sie die Nummer selbst ein. Optional, aber eindeutig; Groß- und Kleinschreibung zählt nicht.',
+        'external_id_format' => 'Erlaubt sind 1 bis 64 Zeichen: Buchstaben, Ziffern, Punkt, Unterstrich und Bindestrich, am Anfang ein Buchstabe oder eine Ziffer.',
         'sites' => 'Webseiten',
         'package' => 'Paket',
         'package_hint' => 'Optional. Ohne Paket kann der Kunde später selbst nichts anlegen.',
@@ -42,7 +43,7 @@ return [
             'Nur Name, Firma, E-Mail-Adresse, Sprache und die Kundennummer der Homepage. Adresse, Verträge und Rechnungen bleiben im externen System.',
             'Das Panel vergibt eine eigene Kundennummer (K10001, K10002 …), die sich nie ändert.',
             'Einem Kunden können beliebig viele Webseiten gehören. Zugeordnet wird auf der Seite der Webseite.',
-            'Den Zugang zum Kundenbereich legst du unter „Zugang“ an. Die Anbindung der Homepage über die API folgt.',
+            'Den Zugang zum Kundenbereich legst du unter „Zugang“ an. Die Homepage kann Kunden über die API anlegen und ändern, aber keine Zugänge.',
         ],
     ],
 
@@ -208,6 +209,17 @@ return [
         'created' => 'Kunde :name ist als :number angelegt.',
         'updated' => 'Die Stammdaten sind gespeichert.',
         'deleted' => 'Der Kunde ist gelöscht.',
+    ],
+
+    // The external system sent other data for an existing number (E-266).
+    'api_conflict' => [
+        'badge' => 'Daten weichen ab',
+        'title' => 'Homepage hat andere Daten',
+        'text' => 'Die Homepage wollte am :date einen Kunden mit der Nummer :external anlegen. Den gibt es schon, deshalb hat das Panel nichts geändert.',
+        'fields' => 'Diese Angaben weichen ab:',
+        'hint' => 'Prüfe, ob wirklich derselbe Kunde gemeint ist. Der Hinweis verschwindet, sobald die Homepage diese Angaben über die API ändert oder du ihn entfernst.',
+        'clear' => 'Hinweis entfernen',
+        'cleared' => 'Hinweis entfernt.',
     ],
 
     // Payment notice of the external system (E-263).

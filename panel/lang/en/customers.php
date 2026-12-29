@@ -18,7 +18,8 @@ return [
         'email' => 'Email address',
         'locale' => 'Language',
         'external_id' => 'Customer number of the homepage',
-        'external_id_hint' => 'The number under which the homepage or accounting keeps the customer, such as kd1234. By hand for now; later the homepage enters it through the API. Optional, but unique.',
+        'external_id_hint' => 'The number under which the homepage or accounting keeps the customer, such as KD-10005. If the homepage creates the customer through the API, it enters the number itself. Optional, but unique; upper and lower case do not matter.',
+        'external_id_format' => 'Allowed are 1 to 64 characters: letters, digits, dot, underscore and hyphen, starting with a letter or digit.',
         'sites' => 'Websites',
         'package' => 'Package',
         'package_hint' => 'Optional. Without a package the customer cannot create anything himself later.',
@@ -42,7 +43,7 @@ return [
             'Only name, company, email address, language and the customer number of the homepage. Address, contracts and invoices stay in the external system.',
             'The panel gives its own customer number (K10001, K10002 …), which never changes.',
             'A customer can have any number of websites. They are assigned on the page of the website.',
-            'You create the access to the customer area under “Access”. The connection of the homepage through the API follows.',
+            'You create the access to the customer area under “Access”. The homepage can create and change customers through the API, but no accesses.',
         ],
     ],
 
@@ -208,6 +209,17 @@ return [
         'created' => 'Customer :name has been created as :number.',
         'updated' => 'The master data has been saved.',
         'deleted' => 'The customer has been deleted.',
+    ],
+
+    // The external system sent other data for an existing number (E-266).
+    'api_conflict' => [
+        'badge' => 'data differs',
+        'title' => 'Homepage has other data',
+        'text' => 'On :date the homepage tried to create a customer with the number :external. This customer exists already, so the panel changed nothing.',
+        'fields' => 'These details differ:',
+        'hint' => 'Check whether it is really the same customer. The note goes away once the homepage changes these details through the API or you remove it.',
+        'clear' => 'Remove note',
+        'cleared' => 'Note removed.',
     ],
 
     // Payment notice of the external system (E-263).
