@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Api\Endpoints;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Models\ApiToken;
 use App\Models\AuditLog;
@@ -35,6 +36,30 @@ class ApiTokenTest extends TestCase
     private function token(array $abilities = ['customers:read'], array $ips = [], ?CarbonInterface $expires = null): array
     {
         return ApiToken::issue('Homepage', $abilities, $ips, $expires ?? now()->addYear(), null);
+    }
+
+    /**
+     * The overview follows the routes (E-271): each has a text in both
+     * languages, and none is left over.
+     */
+    public function test_the_page_lists_every_request_of_the_api(): void
+    {
+        $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_starts_with($route->uri(), 'api/'));
+        $endpoints = Endpoints::all();
+        $this->assertCount($routes->count(), $endpoints);
+        foreach (['de', 'en'] as $locale) {
+            $this->assertEqualsCanonicalizing($endpoints->pluck('key')->all(), array_keys(__('api.endpoints.list', [], $locale)));
+        }
+        $this->assertContains(['key' => 'customers_payment_notice_destroy', 'method' => 'DELETE', 'path' => '/customers/{id}/payment-notice', 'ability' => 'payment-notices:write', 'write' => true], $endpoints);
+        $this->assertSame(['token', null], [$endpoints[0]['key'], $endpoints[0]['ability']]);
+
+        ApiToken::issue('Reader', ['customers:read'], [], null, null);
+        ApiToken::issue('Expired', ['customers:write'], [], now()->subDay(), null);
+        $page = $this->actingAs($this->admin())->get(route('settings.api'))->assertOk();
+        $endpoints->each(fn (array $endpoint) => $page->assertSee($endpoint['path'])->assertSee(__('api.endpoints.list.'.$endpoint['key'].'.text')));
+        // The token itself, customers and one customer: the reader may do these.
+        $this->assertSame(3, substr_count($page->getContent(), '<div>Reader</div>') - 1);
+        $this->assertSame(1, substr_count($page->getContent(), '<div>Expired</div>'));
     }
 
     public function test_an_administrator_creates_a_token_that_is_shown_once_and_stored_as_hash(): void
