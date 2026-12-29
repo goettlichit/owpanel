@@ -141,6 +141,7 @@ Trag vor dem ersten Einsatz bei allen vorhandenen Kunden die „Kundennummer der
     "suspended": false,
     "certificate": {"state": "valid", "expires_at": "2027-02-10T04:12:00Z"},
     "usage": {"files_bytes": 524288000, "databases_bytes": 209715200, "measured_at": "2026-12-16T09:45:00Z"},
+    "backup": {"state": "ok", "last_success_at": "2026-12-16T01:32:10Z"},
     "databases": 1,
     "panel_url": "https://panel.example.de/my/sites/01jfz4a1b2c3d4e5f6g7h8j9ka?login=pocket-id",
     "created_at": "2026-11-12T08:31:00Z"
@@ -151,6 +152,7 @@ Trag vor dem ersten Einsatz bei allen vorhandenen Kunden die „Kundennummer der
 - `type` ist `php` oder `static`; bei statischen Webseiten ist `php_version` `null`.
 - `status` ist `pending` (wird eingerichtet), `active`, `failed` oder `deleting`. Eine gesperrte Webseite hat `suspended: true`; den Grund nennt die API nicht.
 - `certificate.state` ist `valid`, `expiring`, `expired`, `none` oder `unknown`.
+- `backup.state` ist `ok`, `failed` (die letzte geplante Sicherung ist fehlgeschlagen) oder `none` (noch nie gesichert, oder die Sicherung ist ausgeschaltet). `last_success_at` ist die letzte gelungene Sicherung, auch eine von Hand, und bleibt bei `failed` und `none` stehen; `null` heißt, dass keine bekannt ist.
 - Webseiten der Administration und Webseiten ohne Kunden gibt es in der API nicht, auch nicht mit bekannter ID.
 
 ### „Verwalten“

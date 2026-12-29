@@ -40,6 +40,6 @@ class SiteController extends ApiController
      */
     public static function query(): Builder
     {
-        return Site::query()->forApi()->withCount('databases');
+        return Site::query()->forApi()->with('server')->withCount('databases');
     }
 }

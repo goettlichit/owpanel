@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- API: each website has `backup` with `state` (`ok`, `failed` or `none`) and `last_success_at` (E-270), so the homepage can show the last backup to its customers.
+
 ## [0.12.0] - 2026-12-29
 
 Update from 0.11.2 from within the panel. No server scripts change. Before the homepage creates customers through the API, enter its customer number for all existing customers; otherwise they are created a second time.

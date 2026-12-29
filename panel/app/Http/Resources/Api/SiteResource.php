@@ -15,7 +15,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * panel_url is the link behind "Verwalten" on the homepage (E-130).
  *
- * Expects the count databases_count (see SiteController::query).
+ * Expects the count databases_count and the relation server (see
+ * SiteController::query).
  *
  * @mixin Site
  */
@@ -53,6 +54,11 @@ class SiteResource extends JsonResource
                 'files_bytes' => $this->usage_measured_at === null ? null : (int) $this->usage_files_bytes,
                 'databases_bytes' => $this->usage_measured_at === null ? null : (int) $this->usage_db_bytes,
                 'measured_at' => Format::time($this->usage_measured_at),
+            ],
+            // Only state and time (E-270): no cause, no place, no snapshots.
+            'backup' => [
+                'state' => $this->backupState(),
+                'last_success_at' => Format::time($this->backup_succeeded_at),
             ],
             'databases' => (int) $this->databases_count,
             'panel_url' => Format::manageUrl($this->resource),

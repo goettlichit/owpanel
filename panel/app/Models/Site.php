@@ -113,6 +113,9 @@ class Site extends Model
             'suspended_at' => 'datetime',
             'sftp_enabled' => 'boolean',
             'backup_enabled' => 'boolean',
+            // How the last backup ended (E-270).
+            'backup_succeeded_at' => 'datetime',
+            'backup_failed_at' => 'datetime',
             // Shown again on request, recorded in the audit log (E-089, E-135).
             'sftp_password' => 'encrypted',
             // Moving to another server (milestone 5.1b, E-203).
@@ -408,6 +411,35 @@ class Site extends Model
                 ? $this->deleteAfterScript($task)
                 : $this->forceFill(['status' => SiteStatus::Failed])->save(),
             default => null,
+        };
+    }
+
+    /**
+     * Notes how a backup ended (E-270). Like the alert, a failed backup by
+     * hand does not count, a successful one does. The backup within a move
+     * is a full one as well; whether the move works out is another matter.
+     */
+    public function backupFinished(ServerTask $task): void
+    {
+        if ($task->status === TaskStatus::Succeeded) {
+            $this->forceFill(['backup_succeeded_at' => $task->finished_at, 'backup_failed_at' => null])->save();
+        } elseif ($task->status === TaskStatus::Failed && ! $task->isMoveTask()
+            && ! in_array('--manual', (array) $task->arguments, true)) {
+            $this->forceFill(['backup_failed_at' => $task->finished_at])->save();
+        }
+    }
+
+    /**
+     * ok, failed (the last scheduled backup) or none: never backed up, or
+     * backups are off for the website or its server.
+     */
+    public function backupState(): string
+    {
+        return match (true) {
+            ! $this->backup_enabled || ! $this->server?->backupConfigured() => 'none',
+            $this->backup_failed_at !== null => 'failed',
+            $this->backup_succeeded_at !== null => 'ok',
+            default => 'none',
         };
     }
 

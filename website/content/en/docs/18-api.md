@@ -141,6 +141,7 @@ Before the first use, enter the "Customer number of the homepage" for all existi
     "suspended": false,
     "certificate": {"state": "valid", "expires_at": "2027-02-10T04:12:00Z"},
     "usage": {"files_bytes": 524288000, "databases_bytes": 209715200, "measured_at": "2026-12-16T09:45:00Z"},
+    "backup": {"state": "ok", "last_success_at": "2026-12-16T01:32:10Z"},
     "databases": 1,
     "panel_url": "https://panel.example.com/my/sites/01jfz4a1b2c3d4e5f6g7h8j9ka?login=pocket-id",
     "created_at": "2026-11-12T08:31:00Z"
@@ -151,6 +152,7 @@ Before the first use, enter the "Customer number of the homepage" for all existi
 - `type` is `php` or `static`; for static websites `php_version` is `null`.
 - `status` is `pending` (being set up), `active`, `failed` or `deleting`. A suspended website has `suspended: true`; the API does not give the reason.
 - `certificate.state` is `valid`, `expiring`, `expired`, `none` or `unknown`.
+- `backup.state` is `ok`, `failed` (the last scheduled backup failed) or `none` (never backed up, or backups are switched off). `last_success_at` is the last successful backup, also one by hand, and stays with `failed` and `none`; `null` means that none is known.
 - Websites of the administration and websites without a customer do not exist in the API, not even with a known ID.
 
 ### "Manage"
