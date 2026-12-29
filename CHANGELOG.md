@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-30
+
+Update from 0.12.0 from within the panel. No server scripts change.
+
 ### Added
 - API: each website has `backup` with `state` (`ok`, `failed` or `none`) and `last_success_at` (E-270), so the homepage can show the last backup to its customers.
 
