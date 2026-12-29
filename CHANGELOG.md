@@ -11,6 +11,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 - If the homepage sends other data for an existing customer number, the customer list shows "data differs" and the customer page names the fields.
 - Message "Customer created through the API" for administrators (e-mail, no push by default).
 
+### Fixed
+- Mailcow servers: after an update by hand the panel kept showing "Update available" (E-267). It now compares the installed Mailcow with GitHub every hour instead of every six, and "Check now" on the Mailcow page compares within a minute and refreshes the page. The page also shows the newest state on GitHub, and a failed check no longer shows an old result.
+
 ### Changed
 - The customer number of the homepage accepts only letters, digits and `. _ -`, up to 64 characters. Older numbers stay valid until they are changed.
 

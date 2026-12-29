@@ -459,6 +459,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/servers/{server}/updates/install', [ServerController::class, 'installUpdates'])
             ->middleware('throttle:5,1')
             ->name('servers.updates.install');
+        // Compare Mailcow with GitHub now (E-267).
+        Route::post('/servers/{server}/mailcow/check', [ServerMailcowController::class, 'check'])
+            ->middleware('throttle:10,1')
+            ->name('servers.mailcow.check');
         // The Mailcow update and the answers to its questions (E-216).
         Route::post('/servers/{server}/updates/mailcow', [ServerMailcowController::class, 'update'])
             ->middleware('throttle:5,1')

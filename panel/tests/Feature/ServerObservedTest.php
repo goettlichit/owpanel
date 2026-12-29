@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\CheckServers;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Firewall\Blocklists;
 use App\Livewire\MailcowBackupList;
+use App\Livewire\MailcowChecked;
 use App\Models\AuditLog;
 use App\Models\Server;
 use App\Models\ServerJoinToken;
@@ -16,6 +18,7 @@ use App\Notify\AlertChecker;
 use App\Notify\Notifier;
 use App\Servers\MaintenanceCheck;
 use App\Servers\ScriptCall;
+use App\Servers\ScriptResult;
 use App\Servers\ScriptRunner;
 use App\Servers\StatusCheck;
 use App\Servers\TaskOutput;
@@ -266,15 +269,83 @@ class ServerObservedTest extends TestCase
         $this->assertTrue($server->app_updates['update']);
         $this->assertNull($server->app_updates_error);
 
-        // Within the interval Mailcow is not asked again.
+        // Every maintenance check compares again (E-267).
         $server->forceFill(['updates_checked_at' => now()->subHours(2)])->save();
         app(MaintenanceCheck::class)->run($server);
-        $this->assertSame(['server-updates', 'mailcow-update-check', 'server-updates'], $runner->scripts());
+        $this->assertSame(['server-updates', 'mailcow-update-check', 'server-updates', 'mailcow-update-check'], $runner->scripts());
 
         // Server -> Mailcow shows it; Server -> Updates is Debian only (E-217).
         $this->actingAs($this->admin())->get("/servers/{$server->id}/updates")->assertOk()->assertDontSee(__('servers.updates.mailcow.available'));
         $this->actingAs($this->admin())->get("/servers/{$server->id}/mailcow")->assertOk()
             ->assertSee(__('servers.updates.mailcow.available'))->assertSee('cd /opt/mailcow-dockerized &amp;&amp; ./update.sh', false);
+    }
+
+    /**
+     * Updated over SSH: "Check now" compares within the minute, without a
+     * Debian task, and the page follows (E-267).
+     */
+    public function test_check_now_compares_mailcow_again(): void
+    {
+        $runner = $this->runner([
+            'server-status' => ['hostname' => 'mail1', 'os' => 'Debian GNU/Linux 13 (trixie)', 'kernel' => '6.12.0', 'uptime' => 86400, 'cpu_cores' => 2, 'cpu' => 5.0, 'load' => [0.1, 0.1, 0.1],
+                'memory' => ['total' => 1000, 'used' => 500], 'swap' => ['total' => 0, 'used' => 0], 'disk' => ['total' => 1000, 'used' => 100],
+                'network' => ['rx' => 1, 'tx' => 1], 'reboot_required' => false],
+            'mailcow-update-check' => self::mailcow(false),
+        ]);
+        $server = $this->observed([
+            'app_updates' => ['app' => 'mailcow', 'commit' => '0123456789ab'] + self::mailcow(true),
+            'app_updates_checked_at' => now()->subMinutes(10), 'updates_checked_at' => now()->subMinutes(10),
+        ]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post("/servers/{$server->id}/mailcow/check")->assertRedirect("/servers/{$server->id}/mailcow");
+        $this->assertSame(0, ServerTask::count());
+        $this->assertNull($server->fresh()->app_updates_checked_at);
+        $page = Livewire::actingAs($admin)->test(MailcowChecked::class, ['server' => $server])->assertSee(__('servers.updates.automatic.checking'));
+
+        $this->assertStringEndsWith(': ok', CheckServers::checkOne($server->id));
+        $this->assertSame(['server-status', 'mailcow-update-check'], $runner->scripts());
+        $this->assertFalse($server->fresh()->app_updates['update']);
+        $this->assertNotNull($server->fresh()->app_updates_checked_at);
+        $page->call('$refresh')->assertDontSee(__('servers.updates.automatic.checking'));
+        $this->actingAs($admin)->get("/servers/{$server->id}/mailcow")->assertOk()
+            ->assertSee(__('servers.updates.mailcow.current'))->assertSee(__('servers.updates.mailcow.latest_included'))
+            ->assertDontSee(__('servers.updates.mailcow.available'));
+
+        // Nothing to do in the next minute.
+        CheckServers::checkOne($server->id);
+        $this->assertSame(['server-status', 'mailcow-update-check', 'server-status'], $runner->scripts());
+    }
+
+    public function test_a_check_overtaken_by_an_update_is_repeated(): void
+    {
+        $server = $this->observed(['app_updates_checked_at' => now()->subHour()]);
+        $runner = new class(['mailcow-update-check' => self::mailcow(true)]) extends ScriptedRunner
+        {
+            public function run(Server $server, ScriptCall $call, callable $onOutput): ScriptResult
+            {
+                Server::whereKey($server->getKey())->update(['app_updates_checked_at' => null]);
+
+                return parent::run($server, $call, $onOutput);
+            }
+        };
+        $this->app->instance(ScriptRunner::class, $runner);
+
+        app(MaintenanceCheck::class)->checkMailcow($server);
+
+        $this->assertNull($server->fresh()->app_updates_checked_at);
+        $this->assertTrue($server->fresh()->app_updates['update']);
+    }
+
+    public function test_a_failed_check_does_not_show_an_old_update(): void
+    {
+        $server = $this->observed([
+            'app_updates' => ['app' => 'mailcow', 'commit' => '0123456789ab'] + self::mailcow(true),
+            'app_updates_checked_at' => now(), 'app_updates_error' => 'mailcow_unreachable',
+        ]);
+
+        $this->actingAs($this->admin())->get("/servers/{$server->id}/mailcow")->assertOk()
+            ->assertSee(__('servers.updates.mailcow.unknown'))->assertDontSee(__('servers.updates.mailcow.available'));
     }
 
     public function test_a_failed_mailcow_check_keeps_the_last_state(): void

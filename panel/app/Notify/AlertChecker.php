@@ -204,7 +204,7 @@ final class AlertChecker
             NotificationEvent::MailcowUpdate, 'mailcow_update:'.$server->getKey().':'.substr($state['latest'], 0, 12),
             true,
             ['server' => $server->name, 'installed' => (string) ($state['tag'] ?? $state['commit'] ?? '')],
-            route('servers.updates', $server),
+            route('servers.mailcow', $server),
         );
     }
 
