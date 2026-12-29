@@ -1,14 +1,14 @@
 ---
 title: API
-description: The API for your own homepage: tokens, rights, reading customers, websites and packages, setting payment notices, "Manage" with Pocket ID.
+description: The API for your own homepage: tokens, rights, reading customers, websites and packages, creating and changing customers, setting payment notices, "Manage" with Pocket ID.
 group: More
 icon: api
 slug: api
 ---
 
-Through the API another system connects to the panel, for example your own homepage with customer portal and invoices. The homepage reads customers, packages and websites and shows them to its customers; its accounting sets a **payment notice** when an invoice is open. Billing and customer master data stay in the other system; the panel stores none of it.
+Through the API another system connects to the panel, for example your own homepage with customer portal and invoices. The homepage reads customers, packages and websites and shows them to its customers; if you like, it creates new customers in the panel itself. Its accounting sets a **payment notice** when an invoice is open. Billing and customer master data are kept in the other system; the panel stores only name, company, email address, language and customer number.
 
-The API creates nothing, suspends nothing and names no servers. It is always called from the other system's server, never from a browser.
+The API creates no websites, deletes and suspends nothing and names no servers. It is always called from the other system's server, never from a browser.
 
 ```
 Homepage (server) ──HTTPS, token──▶ Panel /api/v1
@@ -22,12 +22,13 @@ Customer's browser ──"Manage"──▶ Panel /my/sites/… (login with Pocke
    - **Read customers** (`customers:read`): customer number, external customer number, package, usage and payment notice, without names and e-mail addresses.
    - **Read websites** (`sites:read`): customers' websites with state, certificate and usage.
    - **Read packages** (`packages:read`): packages with their limits.
+   - **Create and change customers** (`customers:write`): create and change customers with number, name, email address and package.
    - **Set payment notices** (`payment-notices:write`): set and remove one notice per customer.
 3. **Valid for** 3, 6 or 12 months (default) or without expiry. 14 days before it expires, the panel says so in the [notifications](docs:notifications).
 4. Under **Only from these addresses**, preferably enter the address of the server the homepage runs on, one address or network per line.
 5. The token is **shown only once**. Enter it in the homepage's configuration on its server. The panel stores only a check value; if the token is lost, revoke it and create a new one.
 
-You can change name, rights and allowed addresses later with the pencil in the list; the token stays the same and the change applies from the next request. Only the expiry cannot be extended: create a new token and revoke the old one instead. A good setup is one token with the three reading rights for display and a separate one with "Set payment notices" for accounting.
+You can change name, rights and allowed addresses later with the pencil in the list; the token stays the same and the change applies from the next request. Only the expiry cannot be extended: create a new token and revoke the old one instead. A good setup is one token with the three reading rights for display and a separate one with the writing rights "Create and change customers" and "Set payment notices".
 
 ::: tip
 The list under **System → API** shows for each token when and from which address it was last used. Changes through the API appear in the audit log as "API: name of the token".
@@ -58,7 +59,7 @@ curl -s -H "Authorization: Bearer owp_…" https://panel.example.com/api/v1/toke
 | `GET /customers/{id}` | `customers:read` |
 | `GET /customers/{id}/sites` | `sites:read` |
 
-The homepage finds its customer by its own number, which you enter at the customer in the panel as the external customer number, or by the panel's customer number (`K10001` or `10001`). Both filters match exactly.
+The homepage finds its customer by its own number, which the panel shows at the customer as "Customer number of the homepage", or by the panel's customer number (`K10001` or `10001`). Both filters match exactly.
 
 ```bash
 curl -s -H "Authorization: Bearer owp_…" "https://panel.example.com/api/v1/customers?external_id=kd1234"
@@ -81,6 +82,44 @@ curl -s -H "Authorization: Bearer owp_…" "https://panel.example.com/api/v1/cus
 ```
 
 Without a package, `package` and `storage_limit_bytes` are `null`; `storage_used_bytes` is `null` until something has been measured. Usage is measured every 15 minutes.
+
+### Create and change customers
+
+| Request | Right |
+|---|---|
+| `POST /customers` | `customers:write` |
+| `PATCH /customers/{id}` | `customers:write` |
+
+```bash
+curl -s -X POST -H "Authorization: Bearer owp_…" -H "Content-Type: application/json" \
+  -d '{"external_id": "KD-10005", "first_name": "Erika", "last_name": "Muster", "email": "erika@example.com", "package_id": "01jfz3h0d9s8r7q6p5n4m3k2ja"}' \
+  https://panel.example.com/api/v1/customers
+```
+
+| Field | Creating | Content |
+|---|---|---|
+| `external_id` | required | Your customer number: 1 to 64 letters, digits and `. _ -`, starting with a letter or digit. Unique, upper and lower case do not matter. Cannot be changed through the API. |
+| `first_name`, `last_name` | required | up to 255 characters each |
+| `email` | required | email address |
+| `company` | optional | company, up to 255 characters; `null` removes it |
+| `locale` | optional | `de` (default) or `en` |
+| `package_id` | optional | ID from `GET /packages`; `null` removes the package |
+
+The answer to `POST` is 201 with the customer as above. Name, company, email address and language can only be written; no answer contains them. `PATCH` changes only the fields sent and answers 200. A smaller package deletes nothing; `usage` shows whether the customer is over it.
+
+**If the number exists already**, `POST` answers 409 with the ID of the existing customer and does not change it. So you can safely repeat a request whose answer got lost:
+
+```json
+{"error": {"code": "conflict", "message": "The request conflicts with the current state.", "id": "01jfz3k8m2q7w4x9c6v5b1n0ta"}}
+```
+
+If the data sent differs from the panel's, the customer list shows "data differs" and the customer page names the fields. The note goes away once the homepage changes them with `PATCH` or you remove it.
+
+The API creates only the customer and reports it under **Messages**. You set up website, access to the customer area and Pocket ID in the panel. A new email address changes only the customer, not the login.
+
+::: warning
+Before the first use, enter the "Customer number of the homepage" for all existing customers. Without it the API does not recognise a customer and creates a second one.
+:::
 
 ## Websites
 
@@ -156,6 +195,7 @@ Errors always have the same form; `code` stays stable, `message` is English, or 
 | 403 | `ip_not_allowed` | Token not allowed from this address |
 | 403 | `missing_ability` | The token lacks the right |
 | 404 | `not_found` | Unknown ID or website without customer |
+| 409 | `conflict` | Customer number already in use; `id` names the customer |
 | 422 | `invalid` | Invalid data; `fields` names the fields |
 | 429 | `rate_limited` | Too many requests; `Retry-After` gives the seconds |
 

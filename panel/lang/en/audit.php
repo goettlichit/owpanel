@@ -98,6 +98,8 @@ return [
             'updated' => 'Customer changed',
             'payment_notice_set' => 'Payment notice set',
             'payment_notice_cleared' => 'Payment notice removed',
+            'api_conflict' => 'Homepage sent other customer data',
+            'api_conflict_cleared' => 'Note about other customer data removed',
             'deleted' => 'Customer deleted',
             'package_changed' => 'Package of a customer changed',
         ],

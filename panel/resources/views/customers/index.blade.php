@@ -41,6 +41,10 @@
                                         {{-- Set by the external system (E-263). --}}
                                         <x-badge tone="warning" class="ms-1">{{ __('customers.payment_notice.badge') }}</x-badge>
                                     @endif
+                                    @if ($customer->hasApiConflict())
+                                        {{-- The external system sent other data (E-266). --}}
+                                        <x-badge tone="warning" class="ms-1">{{ __('customers.api_conflict.badge') }}</x-badge>
+                                    @endif
                                 </td>
                                 <td>
                                     <div class="fw-medium">{{ $customer->display_name }}</div>

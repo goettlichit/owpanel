@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\CustomerWriteController;
 use App\Http\Controllers\Api\PackageController;
 use App\Http\Controllers\Api\PaymentNoticeController;
 use App\Http\Controllers\Api\SiteController;
@@ -36,7 +37,13 @@ Route::middleware('api.token')->name('api.')->group(function () {
         });
     });
 
-    // Changing (E-263): only the payment notice of a customer.
+    // Creating and changing customers (E-266); deleting stays in the panel.
+    Route::middleware(['throttle:api-write', 'api.ability:customers:write'])->group(function () {
+        Route::post('/customers', [CustomerWriteController::class, 'store'])->name('customers.store');
+        Route::patch('/customers/{customer}', [CustomerWriteController::class, 'update'])->whereUlid('customer')->name('customers.update');
+    });
+
+    // Payment notice of a customer (E-263).
     Route::middleware(['throttle:api-write', 'api.ability:payment-notices:write'])->group(function () {
         Route::put('/customers/{customer}/payment-notice', [PaymentNoticeController::class, 'update'])->whereUlid('customer')->name('customers.payment-notice.update');
         Route::delete('/customers/{customer}/payment-notice', [PaymentNoticeController::class, 'destroy'])->whereUlid('customer')->name('customers.payment-notice.destroy');

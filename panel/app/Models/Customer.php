@@ -35,6 +35,15 @@ class Customer extends Model
 
     public const FIRST_NUMBER = 10001;
 
+    public const LOCALES = ['de', 'en'];
+
+    /**
+     * Customer number of the external system (E-266), such as KD-10005:
+     * 1 to 64 letters, digits and . _ -, starting with a letter or digit.
+     * Upper and lower case are the same number (collation of the column).
+     */
+    public const EXTERNAL_ID_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/D';
+
     /**
      * Pattern of a payment notice's reference, such as an invoice number
      * (E-263); nothing that could carry a message.
@@ -59,6 +68,8 @@ class Customer extends Model
             'number' => 'integer',
             'payment_notice_at' => 'datetime',
             'payment_notice_since' => 'date',
+            'api_conflict_at' => 'datetime',
+            'api_conflict_fields' => 'array',
         ];
     }
 
@@ -83,6 +94,50 @@ class Customer extends Model
     public function clearPaymentNotice(): void
     {
         $this->forceFill(['payment_notice_at' => null, 'payment_notice_since' => null, 'payment_notice_reference' => null])->save();
+    }
+
+    /**
+     * The external system tried to create this customer again with other
+     * data (E-266).
+     */
+    public function hasApiConflict(): bool
+    {
+        return $this->api_conflict_at !== null;
+    }
+
+    /**
+     * Notes which fields differed, or removes the note with an empty list.
+     *
+     * @param  list<string>  $fields
+     */
+    public function setApiConflict(array $fields): void
+    {
+        $this->fillApiConflict($fields);
+        $this->save();
+    }
+
+    /**
+     * Fields the external system has now written no longer differ; without
+     * any left the note goes. The caller saves.
+     *
+     * @param  list<string>  $written
+     */
+    public function settleApiConflict(array $written): void
+    {
+        if ($this->hasApiConflict()) {
+            $this->fillApiConflict(array_values(array_diff($this->api_conflict_fields ?? [], $written)));
+        }
+    }
+
+    /**
+     * @param  list<string>  $fields
+     */
+    private function fillApiConflict(array $fields): void
+    {
+        $this->forceFill([
+            'api_conflict_at' => $fields === [] ? null : ($this->api_conflict_at ?? now()),
+            'api_conflict_fields' => $fields === [] ? null : $fields,
+        ]);
     }
 
     /**

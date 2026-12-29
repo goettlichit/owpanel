@@ -98,6 +98,8 @@ return [
             'updated' => 'Kunde geändert',
             'payment_notice_set' => 'Zahlungshinweis gesetzt',
             'payment_notice_cleared' => 'Zahlungshinweis entfernt',
+            'api_conflict' => 'Homepage hat andere Kundendaten gesendet',
+            'api_conflict_cleared' => 'Hinweis auf andere Kundendaten entfernt',
             'deleted' => 'Kunde gelöscht',
             'package_changed' => 'Paket eines Kunden geändert',
         ],

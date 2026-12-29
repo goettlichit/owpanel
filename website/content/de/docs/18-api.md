@@ -1,14 +1,14 @@
 ---
 title: API
-description: Die API für die eigene Homepage: Tokens, Rechte, Kunden, Webseiten und Pakete lesen, Zahlungshinweise setzen, „Verwalten“ mit Pocket ID.
+description: Die API für die eigene Homepage: Tokens, Rechte, Kunden, Webseiten und Pakete lesen, Kunden anlegen und ändern, Zahlungshinweise setzen, „Verwalten“ mit Pocket ID.
 group: Mehr
 icon: api
 slug: api
 ---
 
-Über die API bindet ein anderes System das Panel an, zum Beispiel die eigene Homepage mit Kundenportal und Rechnungen. Die Homepage liest Kunden, Pakete und Webseiten und zeigt sie ihren Kunden; ihre Buchhaltung setzt einen **Zahlungshinweis**, wenn eine Rechnung offen ist. Abrechnung und Kundenstammdaten bleiben im anderen System, das Panel speichert davon nichts.
+Über die API bindet ein anderes System das Panel an, zum Beispiel die eigene Homepage mit Kundenportal und Rechnungen. Die Homepage liest Kunden, Pakete und Webseiten und zeigt sie ihren Kunden; auf Wunsch legt sie neue Kunden selbst im Panel an. Ihre Buchhaltung setzt einen **Zahlungshinweis**, wenn eine Rechnung offen ist. Abrechnung und Kundenstammdaten führt das andere System; das Panel speichert vom Kunden nur Name, Firma, E-Mail-Adresse, Sprache und Kundennummer.
 
-Die API legt nichts an, sperrt nichts und nennt keine Server. Gerufen wird sie immer vom Server des anderen Systems, nie aus einem Browser.
+Die API legt keine Webseiten an, löscht und sperrt nichts und nennt keine Server. Gerufen wird sie immer vom Server des anderen Systems, nie aus einem Browser.
 
 ```
 Homepage (Server) ──HTTPS, Token──▶ Panel /api/v1
@@ -22,12 +22,13 @@ Browser des Kunden ──„Verwalten“──▶ Panel /my/sites/… (Anmeldung
    - **Kunden lesen** (`customers:read`): Kundennummer, externe Kundennummer, Paket, Verbrauch und Zahlungshinweis, ohne Namen und E-Mail-Adressen.
    - **Webseiten lesen** (`sites:read`): Webseiten von Kunden mit Status, Zertifikat und Verbrauch.
    - **Pakete lesen** (`packages:read`): Pakete mit ihren Grenzen.
+   - **Kunden anlegen und ändern** (`customers:write`): Kunden mit Nummer, Name, E-Mail-Adresse und Paket anlegen und ändern.
    - **Zahlungshinweise setzen** (`payment-notices:write`): einen Hinweis je Kunde setzen und entfernen.
 3. **Gültig für** 3, 6 oder 12 Monate (Vorgabe) oder ohne Ablauf. 14 Tage vor dem Ablauf meldet das Panel das über die [Benachrichtigungen](docs:notifications).
 4. Unter **Nur von diesen Adressen** am besten die Adresse des Servers eintragen, auf dem die Homepage läuft, eine Adresse oder ein Netz je Zeile.
 5. Das Token wird **nur einmal angezeigt**. Trag es in der Konfiguration der Homepage auf deren Server ein. Das Panel speichert nur einen Prüfwert; geht das Token verloren, widerrufst du es und erstellst ein neues.
 
-Name, Rechte und erlaubte Adressen änderst du später mit dem Stift in der Liste; das Token bleibt dabei dasselbe, und die Änderung gilt ab der nächsten Anfrage. Nur den Ablauf kannst du nicht verlängern: Dafür erstellst du ein neues Token und widerrufst das alte. Bewährt hat sich ein Token mit den drei Leserechten für die Anzeige und ein eigenes mit „Zahlungshinweise setzen“ für die Buchhaltung.
+Name, Rechte und erlaubte Adressen änderst du später mit dem Stift in der Liste; das Token bleibt dabei dasselbe, und die Änderung gilt ab der nächsten Anfrage. Nur den Ablauf kannst du nicht verlängern: Dafür erstellst du ein neues Token und widerrufst das alte. Bewährt hat sich ein Token mit den drei Leserechten für die Anzeige und ein eigenes mit den Schreibrechten „Kunden anlegen und ändern“ und „Zahlungshinweise setzen“.
 
 ::: tip
 Die Liste unter **System → API** zeigt je Token, wann und von welcher Adresse es zuletzt benutzt wurde. Änderungen über die API stehen im Audit-Log mit „API: Name des Tokens“.
@@ -58,7 +59,7 @@ curl -s -H "Authorization: Bearer owp_…" https://panel.example.de/api/v1/token
 | `GET /customers/{id}` | `customers:read` |
 | `GET /customers/{id}/sites` | `sites:read` |
 
-Die Homepage findet ihren Kunden über ihre eigene Nummer, die du beim Kunden im Panel als externe Kundennummer einträgst, oder über die Kundennummer des Panels (`K10001` oder `10001`). Beide Filter passen nur genau.
+Die Homepage findet ihren Kunden über ihre eigene Nummer, die beim Kunden im Panel als „Kundennummer der Homepage“ steht, oder über die Kundennummer des Panels (`K10001` oder `10001`). Beide Filter passen nur genau.
 
 ```bash
 curl -s -H "Authorization: Bearer owp_…" "https://panel.example.de/api/v1/customers?external_id=kd1234"
@@ -81,6 +82,44 @@ curl -s -H "Authorization: Bearer owp_…" "https://panel.example.de/api/v1/cust
 ```
 
 Ohne Paket sind `package` und `storage_limit_bytes` `null`; `storage_used_bytes` ist `null`, solange noch nichts gemessen wurde. Gemessen wird alle 15 Minuten.
+
+### Kunden anlegen und ändern
+
+| Anfrage | Recht |
+|---|---|
+| `POST /customers` | `customers:write` |
+| `PATCH /customers/{id}` | `customers:write` |
+
+```bash
+curl -s -X POST -H "Authorization: Bearer owp_…" -H "Content-Type: application/json" \
+  -d '{"external_id": "KD-10005", "first_name": "Erika", "last_name": "Muster", "email": "erika@example.com", "package_id": "01jfz3h0d9s8r7q6p5n4m3k2ja"}' \
+  https://panel.example.de/api/v1/customers
+```
+
+| Feld | Anlegen | Inhalt |
+|---|---|---|
+| `external_id` | Pflicht | Deine Kundennummer: 1 bis 64 Zeichen aus Buchstaben, Ziffern und `. _ -`, am Anfang ein Buchstabe oder eine Ziffer. Eindeutig, Groß- und Kleinschreibung zählt nicht. Lässt sich über die API nicht ändern. |
+| `first_name`, `last_name` | Pflicht | je bis 255 Zeichen |
+| `email` | Pflicht | E-Mail-Adresse |
+| `company` | optional | Firma, bis 255 Zeichen; `null` entfernt sie |
+| `locale` | optional | `de` (Vorgabe) oder `en` |
+| `package_id` | optional | ID aus `GET /packages`; `null` entfernt das Paket |
+
+Die Antwort auf `POST` ist 201 mit dem Kunden wie oben. Name, Firma, E-Mail-Adresse und Sprache nimmt die API nur an; keine Antwort enthält sie. `PATCH` ändert nur die gesendeten Felder und antwortet mit 200. Ein kleineres Paket löscht nichts; ob der Kunde darüber liegt, zeigt `usage`.
+
+**Gibt es die Nummer schon**, antwortet `POST` mit 409 und der ID des vorhandenen Kunden und ändert ihn nicht. Eine Anfrage, deren Antwort verloren ging, kannst du deshalb gefahrlos wiederholen:
+
+```json
+{"error": {"code": "conflict", "message": "The request conflicts with the current state.", "id": "01jfz3k8m2q7w4x9c6v5b1n0ta"}}
+```
+
+Weichen die gesendeten Angaben von denen im Panel ab, zeigt die Kundenliste „Daten weichen ab“, und die Kundenseite nennt die betroffenen Felder. Der Hinweis verschwindet, sobald die Homepage sie mit `PATCH` ändert oder du ihn entfernst.
+
+Die API legt nur den Kunden an und meldet das unter **Nachrichten**. Webseite, Zugang zum Kundenbereich und Pocket ID richtest du im Panel ein. Eine neue E-Mail-Adresse ändert nur den Kunden, nicht seine Anmeldung.
+
+::: warning
+Trag vor dem ersten Einsatz bei allen vorhandenen Kunden die „Kundennummer der Homepage“ ein. Ohne sie erkennt die API einen Kunden nicht wieder und legt ihn ein zweites Mal an.
+:::
 
 ## Webseiten
 
@@ -156,6 +195,7 @@ Fehler haben immer dieselbe Form; `code` bleibt stabil, `message` ist englisch o
 | 403 | `ip_not_allowed` | Token für diese Adresse nicht freigegeben |
 | 403 | `missing_ability` | Dem Token fehlt das Recht |
 | 404 | `not_found` | Unbekannte ID oder Webseite ohne Kunden |
+| 409 | `conflict` | Kundennummer schon vergeben; `id` nennt den Kunden |
 | 422 | `invalid` | Ungültige Angaben; `fields` nennt die Felder |
 | 429 | `rate_limited` | Zu viele Anfragen; `Retry-After` nennt die Sekunden |
 

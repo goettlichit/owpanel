@@ -182,6 +182,12 @@ return [
             'resolved' => 'API-Token :name ist erledigt',
             'resolved_body' => 'Das Token wurde widerrufen.',
         ],
+        'customer_created' => [
+            'label' => 'Kunde über die API angelegt',
+            'hint' => 'Die Homepage hat einen neuen Kunden angelegt; anfangs ohne Push',
+            'raised' => 'Neuer Kunde :number über die API',
+            'raised_body' => 'Kundennummer der Homepage: :external. Webseite und Zugang legst du von Hand an.',
+        ],
         'payment_notice' => [
             'label' => 'Zahlungshinweis gesetzt',
             'hint' => 'Das externe System hat über die API einen Zahlungshinweis gesetzt; anfangs ohne Push',

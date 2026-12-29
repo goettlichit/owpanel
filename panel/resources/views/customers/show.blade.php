@@ -50,6 +50,27 @@
             </div>
         @endif
 
+        @if ($customer->hasApiConflict())
+            {{-- The external system tried to create the customer again (E-266). --}}
+            <div class="col-12">
+                <x-card :title="__('customers.api_conflict.title')" accent="orange">
+                    <p class="mb-2">{{ __('customers.api_conflict.text', ['external' => $customer->external_id, 'date' => $customer->api_conflict_at->copy()->setTimezone(config('owpanel.timezone'))->isoFormat('L')]) }}</p>
+                    <p class="mb-2">{{ __('customers.api_conflict.fields') }}
+                        <strong>{{ collect($customer->api_conflict_fields)->map(fn ($field) => __('customers.fields.'.($field === 'package_id' ? 'package' : $field)))->implode(', ') }}</strong></p>
+                    <p class="text-secondary mb-0">{{ __('customers.api_conflict.hint') }}</p>
+                    @can('update', $customer)
+                        <x-slot:footer>
+                            <form method="POST" action="{{ route('customers.api_conflict.destroy', $customer) }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-outline-secondary"><x-icon name="x" class="me-1" />{{ __('customers.api_conflict.clear') }}</button>
+                            </form>
+                        </x-slot:footer>
+                    @endcan
+                </x-card>
+            </div>
+        @endif
+
         {{-- Key figures; each leads to its page in the left menu. --}}
         <div class="col-sm-6 col-lg-4">
             <x-stat-card :label="__('customers.overview.sites')" :value="$usage['sites']"

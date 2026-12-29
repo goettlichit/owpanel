@@ -4,6 +4,7 @@ namespace App\Notify;
 
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
+use App\Models\Customer;
 use App\Models\Server;
 use App\Models\ServerSnapshot;
 use App\Models\ServerTask;
@@ -183,6 +184,18 @@ final class Events
                 'error' => $error !== null && Lang::has('tasks.errors.'.$error) ? __('tasks.errors.'.$error) : (string) $error,
             ], $url);
         });
+    }
+
+    /**
+     * The external system created a customer (E-266); website and access
+     * follow by hand. Only numbers: the message outlives a deleted customer.
+     */
+    public static function customerCreatedByApi(Customer $customer): void
+    {
+        self::safely(fn () => Notifier::notify(NotificationEvent::CustomerCreated, "customer_created:{$customer->getKey()}", [
+            'number' => $customer->display_number,
+            'external' => (string) $customer->external_id,
+        ], route('customers.show', $customer)));
     }
 
     private static function duration(mixed $from, mixed $to): string

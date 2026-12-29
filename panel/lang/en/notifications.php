@@ -182,6 +182,12 @@ return [
             'resolved' => 'API token :name is settled',
             'resolved_body' => 'The token was revoked.',
         ],
+        'customer_created' => [
+            'label' => 'Customer created through the API',
+            'hint' => 'The homepage created a new customer; no push at first',
+            'raised' => 'New customer :number through the API',
+            'raised_body' => 'Customer number of the homepage: :external. You create website and access by hand.',
+        ],
         'payment_notice' => [
             'label' => 'Payment notice set',
             'hint' => 'The external system set a payment notice through the API; no push at first',

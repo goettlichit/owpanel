@@ -36,7 +36,7 @@ class ApiToken extends Model
      * Rights in the order the panel shows them. Reading rights end in
      * ":read", everything else changes something.
      */
-    public const ABILITIES = ['customers:read', 'sites:read', 'packages:read', 'payment-notices:write'];
+    public const ABILITIES = ['customers:read', 'sites:read', 'packages:read', 'customers:write', 'payment-notices:write'];
 
     /** Choices for the expiry, in months; null means no expiry. */
     public const EXPIRY_MONTHS = [3, 6, 12];

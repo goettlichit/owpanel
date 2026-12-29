@@ -17,7 +17,7 @@
 - **Hetzner Cloud zuerst:** Entwickelt und getestet wird auf Servern in der Hetzner Cloud. Snapshots und Backups nutzen die Hetzner-API und die Hetzner Storage Box (E-105). Andere Anbieter mit Debian 13 sollten für den Grundbetrieb funktionieren, sind aber nicht getestet; weitere Backup-Ziele wie S3 können folgen.
 - **Backups und Benachrichtigungen:** Tägliche oder stündliche Sicherungen mit restic, Hetzner-Snapshots, Wiederherstellung einzelner Websites und des ganzen Panels sowie Meldungen per E-Mail und Push aufs Handy.
 - **Sicher voreingestellt:** Eine nftables-Firewall lässt nur die nötigen Ports zu und nimmt fehlerhafte Änderungen automatisch zurück.
-- **Kundenbereich:** Kunden verwalten ihre eigenen Websites. Abrechnung bleibt in deinem eigenen System; eine API für die Anbindung der eigenen Homepage ist geplant (E-165).
+- **Kundenbereich:** Kunden verwalten ihre eigenen Websites. Abrechnung bleibt in deinem eigenen System; eine API bindet die eigene Homepage an (E-165).
 - **Anmeldung nach Wahl:** Per Passwort mit Zwei-Faktor oder alternativ per Passkey über eine eigene Pocket-ID-Instanz.
 - **DNS über die Hetzner-API:** Das Panel prüft die DNS-Einträge jeder Website und legt sie in einer Hetzner-Zone an, korrigiert sie und entfernt sie beim Löschen. Ein eigener DNS-Server gehört nicht dazu.
 - **Offen entwickelt:** Das Projekt ist für die Veröffentlichung auf GitHub und die Nutzung durch andere vorgesehen.
@@ -36,7 +36,7 @@
 | Zielsystem | Debian 13 |
 | Webserver | NGINX mit HTTP/3 (QUIC), HTTP/2 und HTTP/1.1, dazu PHP-FPM mit PHP 8.5 und 8.6 je Website |
 | Firewall | nftables mit TCP 22, 80, 443 und UDP 443 |
-| Externe Anbindung | REST-API für die eigene Homepage (geplant, E-165) |
+| Externe Anbindung | REST-API für die eigene Homepage (E-165) |
 | Datenbankverwaltung für Nutzer | eigenes Werkzeug im Panel (Tabellen, Inhalte, SQL) |
 
 ## Dokumentation

@@ -70,7 +70,7 @@ class AuditLog extends Model
             'auth.failed', 'auth.oidc_failed', 'auth.two_factor_failed', 'auth.recovery_code_used', 'account.two_factor_disabled',
             'site.deletion_started', 'site.deleted', 'server.reboot_requested',
             'database.deletion_started', 'database.deleted', 'database.password_revealed', 'database.password_changed',
-            'system.queue_paused', 'customer.access_locked', 'customer.access_deleted', 'api_token.revoked' => 'warning',
+            'system.queue_paused', 'customer.access_locked', 'customer.access_deleted', 'customer.api_conflict', 'api_token.revoked' => 'warning',
             'auth.login', 'auth.oidc_login', 'account.two_factor_confirmed', 'account.oidc_linked' => 'ok',
             'auth.logout' => 'neutral',
             default => 'info',

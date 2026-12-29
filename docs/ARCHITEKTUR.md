@@ -369,14 +369,15 @@ Externes System (Kunden, Verträge, Rechnungen)
 OWPanel (Konten, Websites, Datenbanken, Backups)
 ```
 
-Erste Stufe (E-165, Meilenstein 7.1): Die API dient nur der eigenen Homepage. Sie liest Kunden, Pakete sowie Websites mit Status und Verbrauch und setzt oder entfernt einen Zahlungshinweis je Kunde. Websites legt nur das Panel an, gesperrt wird von Hand, Webhooks gibt es zunächst nicht, und die API nennt keine Server.
+Erste Stufe (E-165, Meilenstein 7.1): Die API dient nur der eigenen Homepage. Sie liest Kunden, Pakete sowie Websites mit Status und Verbrauch und setzt oder entfernt einen Zahlungshinweis je Kunde; seit Meilenstein 7.2 legt sie auch Kunden an und ändert sie (E-266). Websites legt nur das Panel an, gesperrt wird von Hand, Webhooks gibt es zunächst nicht, und die API nennt keine Server.
 
 Umsetzung der ersten Stufe (E-261 bis E-263):
 
-- Tokens unter System → API mit Rechten (`customers:read`, `sites:read`, `packages:read`, `payment-notices:write`), Ablauf und optionaler IP-Beschränkung; gespeichert wird nur der SHA-256. Die Middleware `AuthenticateApiToken` prüft das Token aus `Authorization: Bearer`, `RequireApiAbility` das Recht der Route.
+- Tokens unter System → API mit Rechten (`customers:read`, `sites:read`, `packages:read`, `customers:write`, `payment-notices:write`), Ablauf und optionaler IP-Beschränkung; gespeichert wird nur der SHA-256. Die Middleware `AuthenticateApiToken` prüft das Token aus `Authorization: Bearer`, `RequireApiAbility` das Recht der Route.
 - Die Antworten bauen eigene Klassen in `app/Http/Resources/Api` als Positivliste. `Site::forApi()` beschränkt jede Abfrage auf Websites mit Kunden.
 - Fehler kommen in einer Form (`{"error": {"code", "message"}}`, `ApiError`). Je IP höchstens 10 abgewiesene Anfragen je Minute, je Token 120 lesende und 30 ändernde.
 - `panel_url` einer Website führt in den Kundenbereich; ist Pocket ID eingerichtet, trägt sie `?login=pocket-id`, und ein Gast geht damit direkt zur Anmeldung bei Pocket ID und zurück auf die Seite.
+- Kunden schreibt `CustomerWriteController` (E-266): `POST /customers` und `PATCH /customers/{id}`, nur der Datensatz in `customers`, nie `users` oder Pocket ID. Ist die `external_id` vergeben, folgt 409 mit der `id`; abweichende Feldnamen stehen in `customers.api_conflict_fields` und als Hinweis in Kundenliste und Kundenseite.
 - Den Zahlungshinweis zeigt das Panel in Kundenliste, Kundenseite und Übersicht, meldet ihn unter Nachrichten (anfangs ohne Push) und dem Kunden mit eigenem Text und Link zum Kundenportal (System → Einstellungen).
 - Dokumentation für Betreiber: Seite „API“ auf owpanel.org.
 
