@@ -28,12 +28,6 @@ class MaintenanceCheck
     /** Minutes between two readings of the apps' state (E-245). */
     public const APP_STATUS_MINUTES = 5;
 
-    /**
-     * Hours between two checks of Mailcow on an observed server (E-215);
-     * each one asks GitHub. "Check now" checks at once.
-     */
-    public const APP_INTERVAL_HOURS = 6;
-
     private const COMMIT = '/^[0-9a-f]{12}$/';
 
     private const LATEST = '/^[0-9a-f]{40}$/';
@@ -52,8 +46,8 @@ class MaintenanceCheck
 
     public function run(Server $server): void
     {
-        // "Check now" and the first check clear the time; Mailcow then
-        // follows at once instead of after hours.
+        // "Check now" and the first check clear the time; the images of the
+        // apps then follow at once instead of after hours.
         $forced = $server->updates_checked_at === null;
         $updates = $this->call($server, ScriptCall::serverUpdates());
         $error = is_string($updates) ? $updates : null;
@@ -94,12 +88,10 @@ class MaintenanceCheck
         }
 
         // An observed server has no websites or certificates of OWPanel and
-        // gets no comparison (E-215); Mailcow is read instead.
+        // gets no comparison (E-215); Mailcow is read instead, every
+        // time, so an update over SSH shows within the hour (E-267).
         if ($server->observed()) {
-            if ($forced || $server->app_updates_checked_at === null
-                || $server->app_updates_checked_at->lessThan(now()->subHours(self::APP_INTERVAL_HOURS))) {
-                $this->checkMailcow($server);
-            }
+            $this->checkMailcow($server);
 
             return;
         }
@@ -130,9 +122,14 @@ class MaintenanceCheck
      * Whether Mailcow on an observed server has an update (E-189). Without
      * Mailcow the server says not_mailcow, which is no error. A failed
      * check keeps the last good state and shows the error.
+     *
+     * The server compares what is installed with GitHub each time; nothing
+     * stored takes part. Also called alone by owpanel:check-servers when the
+     * time is empty: after "Check now" and after an update (E-267).
      */
-    private function checkMailcow(Server $server): void
+    public function checkMailcow(Server $server): void
     {
+        $before = $server->app_updates_checked_at;
         $answer = $this->call($server, ScriptCall::mailcowUpdateCheck());
         if ($answer === 'not_mailcow') {
             $server->forceFill(['app_updates' => null, 'app_updates_checked_at' => now(), 'app_updates_error' => null])->save();
@@ -140,9 +137,12 @@ class MaintenanceCheck
             return;
         }
         $parsed = is_array($answer) ? $this->parseMailcow($answer) : null;
+        // Asked again while this check ran, e.g. because an update ended:
+        // the answer may be from before, so the next minute checks again.
+        $again = $before !== null && Server::whereKey($server->getKey())->whereNull('app_updates_checked_at')->exists();
         $server->forceFill([
             'app_updates' => $parsed ?? $server->app_updates,
-            'app_updates_checked_at' => now(),
+            'app_updates_checked_at' => $again ? null : now(),
             'app_updates_error' => $parsed !== null ? null : (is_string($answer) ? $answer : 'invalid_result'),
         ])->save();
     }

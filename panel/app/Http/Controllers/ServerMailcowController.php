@@ -30,6 +30,20 @@ class ServerMailcowController extends Controller
         return view('servers.mailcow', ['server' => $server]);
     }
 
+    /**
+     * Compares the installed Mailcow with GitHub again within the next
+     * minute (E-267); the page follows by itself.
+     */
+    public function check(Server $server): RedirectResponse
+    {
+        Gate::authorize('checkUpdates', $server);
+        abort_unless($server->observed(), 404);
+
+        Server::whereKey($server->getKey())->update(['app_updates_checked_at' => null]);
+
+        return redirect()->route('servers.mailcow', $server);
+    }
+
     public function update(Request $request, Server $server): RedirectResponse
     {
         Gate::authorize('upgrade', $server);

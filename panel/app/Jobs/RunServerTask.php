@@ -239,9 +239,11 @@ class RunServerTask implements ShouldQueue
             $task->server->forceFill(['scripts_version' => $result['version']])->save();
         }
         // After refreshing or installing, the update state is read again
-        // (E-154), after the Mailcow update its state too (E-216).
-        if ($task->script === ServerScript::ServerUpgrade || $task->script === ServerScript::MailcowUpdate) {
+        // (E-154), after the Mailcow update that of Mailcow (E-216, E-267).
+        if ($task->script === ServerScript::ServerUpgrade) {
             $task->server->forceFill(['updates_checked_at' => null])->save();
+        } elseif ($task->script === ServerScript::MailcowUpdate) {
+            $task->server->forceFill(['app_updates_checked_at' => null])->save();
         }
         try {
             Events::taskFinished($task);

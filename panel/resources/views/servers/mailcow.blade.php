@@ -9,12 +9,16 @@
 
     <div class="row row-cards">
         @php($mailcow = $server->app_updates ?? [])
-        @php($mailcowUpdate = (bool) ($mailcow['update'] ?? false))
+        {{-- A failed check says nothing about the present: no "available" or "up to date" then (E-267). --}}
+        @php($mailcowFailed = $server->app_updates_error !== null)
+        @php($mailcowUpdate = ! $mailcowFailed && (bool) ($mailcow['update'] ?? false))
         <div class="col-12">
             <x-card :title="__('servers.mailcow.state_title')" :accent="$mailcowUpdate ? 'orange' : 'blue'">
                 @if ($mailcow !== [])
                     <x-slot:actions>
-                        @if ($mailcowUpdate)
+                        @if ($mailcowFailed)
+                            <span class="badge bg-red-lt">{{ __('servers.updates.mailcow.unknown') }}</span>
+                        @elseif ($mailcowUpdate)
                             <span class="badge bg-orange-lt">{{ __('servers.updates.mailcow.available') }}</span>
                         @else
                             <span class="badge bg-green-lt"><x-icon name="circle-check" class="me-1" />{{ __('servers.updates.mailcow.current') }}</span>
@@ -31,14 +35,25 @@
                             <span class="text-secondary">–</span>
                         @endif
                     </dd>
+                    <dt class="col-sm-4">{{ __('servers.updates.mailcow.latest') }}</dt>
+                    <dd class="col-sm-8">
+                        @if ($mailcow !== [])
+                            <code>{{ substr($mailcow['latest'], 0, 12) }}</code>
+                            @unless ($mailcowFailed)
+                                <span class="text-secondary small ms-1">{{ __('servers.updates.mailcow.'.($mailcowUpdate ? 'latest_missing' : 'latest_included')) }}</span>
+                            @endunless
+                        @else
+                            <span class="text-secondary">–</span>
+                        @endif
+                    </dd>
                     <dt class="col-sm-4">{{ __('servers.updates.mailcow.checked') }}</dt>
                     <dd class="col-sm-8 mb-0">
-                        <x-time :value="$server->app_updates_checked_at" />
+                        <livewire:mailcow-checked :server="$server" />
                         @if ($server->app_updates_error)
                             @php($message = \Illuminate\Support\Facades\Lang::has('tasks.errors.'.$server->app_updates_error) ? __('tasks.errors.'.$server->app_updates_error) : $server->app_updates_error)
                             <div class="small text-danger">{{ __('servers.updates.automatic.check_error', ['error' => $message]) }}</div>
                         @endif
-                        <div class="small text-secondary">{{ __('servers.updates.mailcow.interval', ['hours' => \App\Servers\MaintenanceCheck::APP_INTERVAL_HOURS]) }}</div>
+                        <div class="small text-secondary">{{ __('servers.updates.mailcow.interval') }}</div>
                     </dd>
                 </dl>
                 @if ($mailcowUpdate)
@@ -59,7 +74,7 @@
                     <x-slot:footer>
                         <div class="d-flex flex-wrap gap-2 align-items-center">
                             @can('checkUpdates', $server)
-                                <form method="POST" action="{{ route('servers.updates.check', $server) }}" data-ow-busy="{{ __('servers.updates.refreshing') }}">
+                                <form method="POST" action="{{ route('servers.mailcow.check', $server) }}">
                                     @csrf
                                     <button type="submit" class="btn btn-outline-secondary"><x-icon name="refresh" class="me-1" />{{ __('servers.updates.automatic.check') }}</button>
                                 </form>
