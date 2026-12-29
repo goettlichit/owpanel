@@ -302,9 +302,10 @@ Später, mit eigener Entscheidung: Websites über die API anlegen und sperren, P
 
 ## Meilenstein 7.2: Kunden über die API und Webhooks
 
-Auf Wunsch des Entwicklers vom 2026-12-29, Ziel Release 0.12.0. Gesperrt wird weiter nur von Hand; der Zahlungshinweis bleibt, wie er ist.
+Auf Wunsch des Entwicklers vom 2026-12-29. Gesperrt wird weiter nur von Hand; der Zahlungshinweis bleibt, wie er ist.
 
-- [ ] Kunden über die API anlegen und ändern, Recht `customers:write`, Hinweis bei abweichenden Daten (E-266)
+- [x] Kunden über die API anlegen und ändern, Recht `customers:write`, Hinweis bei abweichenden Daten (E-266, PR #124)
+- [x] Release 0.12.0 am 2026-12-29 mit diesem Teil und dem stündlichen Mailcow-Abgleich (E-267, PR #127); Webhooks folgen mit einem späteren Release
 - [ ] Sicherungsstand je Website in der API
 - [ ] Webhooks unter System → API: Ziel, Schlüssel, Signatur, Wiederholungen, Test und Protokoll (30 Tage), Ereignisse der Websites einschließlich Zuordnung und Domainwechsel
 - [ ] Webhooks für Zertifikate, Speicherplatz (80 % und 100 %) und fehlgeschlagene Sicherungen

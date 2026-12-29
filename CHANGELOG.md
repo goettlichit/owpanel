@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
+Update from 0.11.2 from within the panel. No server scripts change. Before the homepage creates customers through the API, enter its customer number for all existing customers; otherwise they are created a second time.
+
 ### Added
 - API: create and change customers with the new right `customers:write` (E-266): `POST /api/v1/customers` and `PATCH /api/v1/customers/{id}` with number, name, company, email address, language and package. Personal data can only be written; no answer contains it. An existing `external_id` is answered with 409 and the ID of that customer, and nothing about the customer changes. Logins, Pocket ID, deleting and suspending stay in the panel. Existing tokens do not get the new right by themselves.
 - If the homepage sends other data for an existing customer number, the customer list shows "data differs" and the customer page names the fields.
