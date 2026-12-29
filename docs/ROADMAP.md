@@ -306,7 +306,7 @@ Auf Wunsch des Entwicklers vom 2026-12-29. Gesperrt wird weiter nur von Hand; de
 
 - [x] Kunden über die API anlegen und ändern, Recht `customers:write`, Hinweis bei abweichenden Daten (E-266, PR #124)
 - [x] Release 0.12.0 am 2026-12-29 mit diesem Teil und dem stündlichen Mailcow-Abgleich (E-267, PR #127); Webhooks folgen mit einem späteren Release
-- [ ] Sicherungsstand je Website in der API
+- [x] Sicherungsstand je Website in der API (E-270)
 - [ ] Webhooks unter System → API: Ziel, Schlüssel, Signatur, Wiederholungen, Test und Protokoll (30 Tage), Ereignisse der Websites einschließlich Zuordnung und Domainwechsel
 - [ ] Webhooks für Zertifikate, Speicherplatz (80 % und 100 %) und fehlgeschlagene Sicherungen
 - [ ] Anbindung der goettlichIT-Homepage als Praxistest

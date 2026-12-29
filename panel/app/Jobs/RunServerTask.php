@@ -217,6 +217,14 @@ class RunServerTask implements ShouldQueue
                 }
             }
         }
+        // Also for the backup within a move (E-270).
+        if ($task->script === ServerScript::SiteBackup) {
+            try {
+                $task->site?->backupFinished($task);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
         if ($task->script === ServerScript::BackupSetup) {
             $task->server->backupSetupFinished($task);
         }

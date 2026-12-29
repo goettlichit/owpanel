@@ -83,7 +83,7 @@ class ApiReadTest extends TestCase
 
         $response = $this->api()->getJson('/api/v1/sites/'.$w['a1']->id)->assertOk();
 
-        $this->assertSame(['id', 'customer_id', 'domain', 'www', 'type', 'php_version', 'status', 'suspended', 'certificate', 'usage', 'databases', 'panel_url', 'created_at'], array_keys($response->json('data')));
+        $this->assertSame(['id', 'customer_id', 'domain', 'www', 'type', 'php_version', 'status', 'suspended', 'certificate', 'usage', 'backup', 'databases', 'panel_url', 'created_at'], array_keys($response->json('data')));
         $response->assertJsonPath('data.customer_id', $w['a']->id)
             ->assertJsonPath('data.domain', 'alpha.example.de')
             ->assertJsonPath('data.www', true)
