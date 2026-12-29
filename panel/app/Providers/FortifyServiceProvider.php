@@ -20,6 +20,7 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\LoginRateLimiter;
 
 /**
  * Connects Fortify to the panel: own Tabler views, password change and the
@@ -76,10 +77,10 @@ class FortifyServiceProvider extends ServiceProvider
         };
 
         RateLimiter::for('login', function (Request $request) use ($lockout) {
-            $email = Str::transliterate(Str::lower((string) $request->input(Fortify::username())));
-
             return [
-                Limit::perMinute(5)->by($email.'|'.$request->ip())->response($lockout),
+                // Counts per account, not per spelling: the database ignores
+                // some characters in an address (GHSA-j2hx-42rj-gx4f).
+                Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request))->response($lockout),
                 Limit::perMinute(20)->by('ip|'.$request->ip())->response($lockout),
             ];
         });

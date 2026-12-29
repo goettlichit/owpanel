@@ -14,6 +14,14 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ### Changed
 - The customer number of the homepage accepts only letters, digits and `. _ -`, up to 64 characters. Older numbers stay valid until they are changed.
 
+## [0.11.2] - 2026-12-29
+
+Update from 0.11.1 from within the panel. Security release, update soon. No server scripts change.
+
+### Security
+- Security updates of dependencies: phpseclib 3.0.60 (13 advisories, among them GHSA-h5jj-mmf9-4f37), Livewire 4.4.14 (GHSA-cj62-77f8-5j8p), egulias/email-validator 4.0.7, Fortify 1.45.0 with passkeys 0.3.1, league/commonmark 2.12.1, Carbon 3.17.0, nette/utils 4.1.7 and spomky-labs/pki-framework 1.6.5.
+- The limit for failed logins counts per account. Before, spellings of an address that the database treats as the same were counted separately (GHSA-j2hx-42rj-gx4f); the limit of 20 attempts per minute and IP address applied all along.
+
 ## [0.11.1] - 2026-12-20
 
 Update from 0.11.0 from within the panel. No server scripts change.

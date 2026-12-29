@@ -293,6 +293,7 @@ Auf Wunsch des Entwicklers hinter Meilenstein 8 gesetzt (E-155) und am 2026-11-2
 - [x] API-Dokumentation auf Deutsch und Englisch: Seite „API“ auf owpanel.org (PR #118)
 - [x] Release 0.11.0 am 2026-12-17 mit Tokens, Lesen, Zahlungshinweis, „Verwalten“ mit Pocket ID und der Doku (E-261 bis E-263), abgenommen am 2026-12-17 nach Test auf einer Wegwerf-VM; dazu Sicherheitsupdates für Livewire, Symfony, Guzzle und Vite (#116, #119)
 - [x] Release 0.11.1 am 2026-12-20: API-Tokens bearbeiten (Name, Rechte, Adressen, E-264), Zahlungshinweis auch auf den Seiten der Websites des Kunden (E-265)
+- [x] Release 0.11.2 am 2026-12-29: Sicherheitsupdates für phpseclib, Livewire, Fortify und weitere Pakete, Anmelde-Limit je Konto (#125)
 - [ ] Anbindung der goettlichIT-Homepage als erster Praxistest: Übersicht der Websites mit Leserechten, „Verwalten“ verweist ins Panel (E-130)
 
 Später, mit eigener Entscheidung: Websites über die API anlegen und sperren, Pocket ID für Kunden über die API (E-130). Webhooks kommen mit Meilenstein 7.2.
