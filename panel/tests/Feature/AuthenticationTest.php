@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -56,6 +58,24 @@ class AuthenticationTest extends TestCase
             ->assertStatus(429);
 
         $this->assertGuest();
+    }
+
+    /**
+     * MariaDB finds an account also when the address holds characters its
+     * collation ignores; such spellings share one limit (GHSA-j2hx-42rj-gx4f).
+     */
+    public function test_the_login_limit_counts_per_account_not_per_spelling(): void
+    {
+        $user = User::factory()->create();
+        $key = function (string $email): string {
+            $request = Request::create('/login', 'POST', ['email' => $email], server: ['REMOTE_ADDR' => '203.0.113.5']);
+
+            return RateLimiter::limiter('login')($request)[0]->key;
+        };
+
+        $this->assertSame("user:{$user->id}|203.0.113.5", $key($user->email));
+        $this->assertSame($key($user->email), $key(strtoupper($user->email)));
+        $this->assertSame('unknown@example.org|203.0.113.5', $key('Unknown@example.org'));
     }
 
     public function test_registration_and_password_reset_are_not_available(): void
