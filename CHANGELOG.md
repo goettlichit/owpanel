@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Fixed
+- Tables such as the list of websites no longer show needless scrollbars and a cut off last row in Safari; the table box grows with its rows.
+
 ## [0.12.1] - 2026-12-30
 
 Update from 0.12.0 from within the panel. No server scripts change.

@@ -162,31 +162,34 @@
                 @if ($ignores->isEmpty())
                     <div class="card-body text-secondary">{{ __('firewall.ignore.empty') }}</div>
                 @else
-                    <div class="table-responsive">
-                        <table class="table table-vcenter card-table">
-                            <tbody>
-                                @foreach ($ignores as $ignore)
-                                    <tr>
-                                        <td>
-                                            <code>{{ $ignore->address }}</code>
-                                            @if ($clientIp && \App\Support\IpNetwork::contains($ignore->address, $clientIp))
-                                                <span class="badge bg-green-lt ms-1">{{ __('firewall.ignore.you') }}</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-secondary">{{ $ignore->comment }}</td>
-                                        <td class="text-end">
-                                            <form data-ow-busy="{{ __('tasks.busy.ignores') }}" data-ow-task="server-fail2ban" method="POST" action="{{ route('servers.firewall.ignores.destroy', [$server, $ignore]) }}" class="d-inline">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="{{ __('firewall.ignore.delete') }}" title="{{ __('firewall.ignore.delete') }}">
-                                                    <x-icon name="trash" />
-                                                </button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                    {{-- Plain div against scrollbars in Safari, see app.css. --}}
+                    <div>
+                        <div class="table-responsive">
+                            <table class="table table-vcenter card-table">
+                                <tbody>
+                                    @foreach ($ignores as $ignore)
+                                        <tr>
+                                            <td>
+                                                <code>{{ $ignore->address }}</code>
+                                                @if ($clientIp && \App\Support\IpNetwork::contains($ignore->address, $clientIp))
+                                                    <span class="badge bg-green-lt ms-1">{{ __('firewall.ignore.you') }}</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-secondary">{{ $ignore->comment }}</td>
+                                            <td class="text-end">
+                                                <form data-ow-busy="{{ __('tasks.busy.ignores') }}" data-ow-task="server-fail2ban" method="POST" action="{{ route('servers.firewall.ignores.destroy', [$server, $ignore]) }}" class="d-inline">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="{{ __('firewall.ignore.delete') }}" title="{{ __('firewall.ignore.delete') }}">
+                                                        <x-icon name="trash" />
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 @endif
 

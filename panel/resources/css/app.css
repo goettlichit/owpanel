@@ -578,6 +578,18 @@
 }
 
 /*
+ * Safari gets the height of a scrolling flex item wrong: once the
+ * horizontal scrollbar appears, its height is missing. A vertical one
+ * follows, takes away width and keeps the horizontal one alive, and the last
+ * row is cut off. As a block the table box always grows with its rows.
+ * Cards of equal height (h-100) need flex for their footer; there a plain
+ * div around the table box does the same.
+ */
+.card:not(.h-100):has(> .table-responsive) {
+    display: block;
+}
+
+/*
  * Server list: one block per server (E-077). Grey label rows like a table
  * header, first over name, addresses and host key, then only over state
  * and updates; the name column stays white below. Cells keep the same
