@@ -67,6 +67,10 @@ return [
             'label' => 'Pakete lesen',
             'hint' => 'Pakete mit ihren Grenzen.',
         ],
+        'status_read' => [
+            'label' => 'Status aller Server lesen',
+            'hint' => 'Zustand, Auslastung und Updates aller Server und die offenen Warnungen, etwa für die App in der Menüleiste. Nicht für die Homepage gedacht.',
+        ],
         'customers_write' => [
             'label' => 'Kunden anlegen und ändern',
             'hint' => 'Kunden mit Nummer, Name, E-Mail-Adresse und Paket anlegen und ändern. Antworten enthalten keine Namen; Zugänge ändert die API nicht.',
@@ -79,7 +83,7 @@ return [
 
     'usage' => [
         'title' => 'So nutzt ein anderes System die API',
-        'text' => 'Die API liest Kunden, Pakete und Webseiten, legt Kunden an, ändert sie und setzt Zahlungshinweise. Sie löscht und sperrt nichts und nennt keine Server.',
+        'text' => 'Die API liest Kunden, Pakete und Webseiten, legt Kunden an, ändert sie und setzt Zahlungshinweise. Sie löscht und sperrt nichts und nennt keine Server, außer mit dem Recht „Status aller Server lesen“.',
         'base' => 'Adresse',
         'header_only' => 'Das Token steht nur im Kopf „Authorization: Bearer“, nie in der Adresse.',
         'server_side' => 'Aufrufe nur vom Server des anderen Systems über HTTPS; die API sendet keine CORS-Kopfzeilen.',
@@ -128,6 +132,9 @@ return [
             ],
             'packages_show' => [
                 'text' => 'Ein Paket.',
+            ],
+            'status' => [
+                'text' => 'Zustand aller Server mit Auslastung und Updates, dazu offene Warnungen und die Version des Panels.',
             ],
             'customers_store' => [
                 'text' => 'Legt einen Kunden an. Gibt es die Nummer schon, kommt 409 mit seiner ID.',

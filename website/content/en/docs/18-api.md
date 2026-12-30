@@ -8,7 +8,7 @@ slug: api
 
 Through the API another system connects to the panel, for example your own homepage with customer portal and invoices. The homepage reads customers, packages and websites and shows them to its customers; if you like, it creates new customers in the panel itself. Its accounting sets a **payment notice** when an invoice is open. Billing and customer master data are kept in the other system; the panel stores only name, company, email address, language and customer number.
 
-The API creates no websites, deletes and suspends nothing and names no servers. It is always called from the other system's server, never from a browser.
+The API creates no websites, deletes and suspends nothing and names no servers, except with the separate right "Read the status of all servers". It is always called from the other system's server, never from a browser.
 
 ```
 Homepage (server) ──HTTPS, token──▶ Panel /api/v1
@@ -23,6 +23,7 @@ Customer's browser ──"Manage"──▶ Panel /my/sites/… (login with Pocke
    - **Read customers** (`customers:read`): customer number, external customer number, package, usage and payment notice, without names and e-mail addresses.
    - **Read websites** (`sites:read`): customers' websites with state, certificate and usage.
    - **Read packages** (`packages:read`): packages with their limits.
+   - **Read the status of all servers** (`status:read`): state of the servers and open alerts for your own displays. Not for the homepage; create a separate token for it.
    - **Create and change customers** (`customers:write`): create and change customers with number, name, email address and package.
    - **Set payment notices** (`payment-notices:write`): set and remove one notice per customer.
 3. **Valid for** 3, 6 or 12 months (default) or without expiry. 14 days before it expires, the panel says so in the [notifications](docs:notifications).
@@ -163,6 +164,40 @@ Before the first use, enter the "Customer number of the homepage" for all existi
 ## Packages
 
 `GET /packages` and `GET /packages/{id}` with the right `packages:read` return `id`, `name` and under `limits` every limit of the package; `null` means unlimited.
+
+## Status of the servers
+
+`GET /status` with the right `status:read` shows at a glance how all servers are doing, for example for a display on your own computer. The request only reads and changes nothing.
+
+```json
+{
+  "data": {
+    "state": "warning",
+    "checked_at": "2026-12-30T12:00:00Z",
+    "panel": {"version": "0.13.0", "latest_version": "0.13.0", "update_available": false, "url": "https://panel.example.com/dashboard"},
+    "servers": [{
+      "id": "01kdq8m4x2v7c9r5t1n3b6h0fz",
+      "name": "web1.example.com",
+      "role": "website",
+      "state": "online",
+      "last_seen_at": "2026-12-30T11:59:40Z",
+      "booted_at": "2026-12-12T03:10:00Z",
+      "reboot_required": false,
+      "updates": {"pending": 4, "security": 1},
+      "load": {"cpu_percent": 12.3, "memory_percent": 41.0, "disk_percent": 58.2, "measured_at": "2026-12-30T11:59:40Z"},
+      "panel_url": "https://panel.example.com/servers/01kdq8m4x2v7c9r5t1n3b6h0fz"
+    }],
+    "alerts": [{"id": "01kdq9…", "type": "certificate_expiring", "title": "Certificate expires", "opened_at": "2026-12-30T09:12:00Z"}]
+  }
+}
+```
+
+- `data.state`: `critical` if a server does not answer; `warning` for open alerts, security updates, a restart that is needed or a server not checked yet; otherwise `ok`.
+- `role`: `gateway`, `website`, `application` or `observed`. `state` per server: `online`, `offline` or `unknown`.
+- `load` is the latest measurement and `null` if the server does not answer. `updates` is `null` before the first check.
+- Alerts only name their kind, in the language from `Accept-Language` (`de` or `en`). What exactly it is about is in the panel. The answer holds no IP addresses.
+
+The panel checks the servers every minute; asking more often gains nothing. Whoever has this token knows your servers: keep it like a password, and give it to no other system.
 
 ## Payment notice
 

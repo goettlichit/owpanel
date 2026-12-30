@@ -8,7 +8,7 @@ slug: api
 
 Über die API bindet ein anderes System das Panel an, zum Beispiel die eigene Homepage mit Kundenportal und Rechnungen. Die Homepage liest Kunden, Pakete und Webseiten und zeigt sie ihren Kunden; auf Wunsch legt sie neue Kunden selbst im Panel an. Ihre Buchhaltung setzt einen **Zahlungshinweis**, wenn eine Rechnung offen ist. Abrechnung und Kundenstammdaten führt das andere System; das Panel speichert vom Kunden nur Name, Firma, E-Mail-Adresse, Sprache und Kundennummer.
 
-Die API legt keine Webseiten an, löscht und sperrt nichts und nennt keine Server. Gerufen wird sie immer vom Server des anderen Systems, nie aus einem Browser.
+Die API legt keine Webseiten an, löscht und sperrt nichts und nennt keine Server, außer mit dem eigenen Recht „Status aller Server lesen“. Gerufen wird sie immer vom Server des anderen Systems, nie aus einem Browser.
 
 ```
 Homepage (Server) ──HTTPS, Token──▶ Panel /api/v1
@@ -23,6 +23,7 @@ Browser des Kunden ──„Verwalten“──▶ Panel /my/sites/… (Anmeldung
    - **Kunden lesen** (`customers:read`): Kundennummer, externe Kundennummer, Paket, Verbrauch und Zahlungshinweis, ohne Namen und E-Mail-Adressen.
    - **Webseiten lesen** (`sites:read`): Webseiten von Kunden mit Status, Zertifikat und Verbrauch.
    - **Pakete lesen** (`packages:read`): Pakete mit ihren Grenzen.
+   - **Status aller Server lesen** (`status:read`): Zustand der Server und offene Warnungen für eigene Anzeigen. Nicht für die Homepage; dafür ein eigenes Token anlegen.
    - **Kunden anlegen und ändern** (`customers:write`): Kunden mit Nummer, Name, E-Mail-Adresse und Paket anlegen und ändern.
    - **Zahlungshinweise setzen** (`payment-notices:write`): einen Hinweis je Kunde setzen und entfernen.
 3. **Gültig für** 3, 6 oder 12 Monate (Vorgabe) oder ohne Ablauf. 14 Tage vor dem Ablauf meldet das Panel das über die [Benachrichtigungen](docs:notifications).
@@ -163,6 +164,40 @@ Trag vor dem ersten Einsatz bei allen vorhandenen Kunden die „Kundennummer der
 ## Pakete
 
 `GET /packages` und `GET /packages/{id}` mit dem Recht `packages:read` liefern `id`, `name` und unter `limits` alle Grenzen des Pakets; `null` heißt unbegrenzt.
+
+## Status der Server
+
+`GET /status` mit dem Recht `status:read` zeigt auf einen Blick, wie es allen Servern geht, etwa für eine Anzeige auf dem eigenen Rechner. Der Aufruf liest nur und ändert nichts.
+
+```json
+{
+  "data": {
+    "state": "warning",
+    "checked_at": "2026-12-30T12:00:00Z",
+    "panel": {"version": "0.13.0", "latest_version": "0.13.0", "update_available": false, "url": "https://panel.example.com/dashboard"},
+    "servers": [{
+      "id": "01kdq8m4x2v7c9r5t1n3b6h0fz",
+      "name": "web1.example.com",
+      "role": "website",
+      "state": "online",
+      "last_seen_at": "2026-12-30T11:59:40Z",
+      "booted_at": "2026-12-12T03:10:00Z",
+      "reboot_required": false,
+      "updates": {"pending": 4, "security": 1},
+      "load": {"cpu_percent": 12.3, "memory_percent": 41.0, "disk_percent": 58.2, "measured_at": "2026-12-30T11:59:40Z"},
+      "panel_url": "https://panel.example.com/servers/01kdq8m4x2v7c9r5t1n3b6h0fz"
+    }],
+    "alerts": [{"id": "01kdq9…", "type": "certificate_expiring", "title": "Zertifikat läuft ab", "opened_at": "2026-12-30T09:12:00Z"}]
+  }
+}
+```
+
+- `data.state`: `critical`, wenn ein Server nicht antwortet; `warning` bei offenen Warnungen, Sicherheitsupdates, einem nötigen Neustart oder einem noch nicht geprüften Server; sonst `ok`.
+- `role`: `gateway`, `website`, `application` oder `observed`. `state` je Server: `online`, `offline` oder `unknown`.
+- `load` ist die letzte Messung und `null`, wenn der Server nicht antwortet. `updates` ist `null` vor der ersten Prüfung.
+- Warnungen nennen nur ihre Art, in der Sprache aus `Accept-Language` (`de` oder `en`). Worum es genau geht, steht im Panel. IP-Adressen stehen nicht in der Antwort.
+
+Das Panel prüft die Server jede Minute; öfter abzufragen bringt nichts. Wer dieses Token hat, kennt deine Server: Bewahre es wie ein Passwort auf, und gib es keinem anderen System.
 
 ## Zahlungshinweis
 

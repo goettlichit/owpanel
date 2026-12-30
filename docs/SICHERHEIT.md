@@ -83,12 +83,13 @@ Grundlage ist Entscheidung E-024.
 6. Webhooks werden nur an HTTPS-Adressen gesendet und mit HMAC und Zeitstempel signiert, damit der Empfänger Echtheit und Aktualität prüfen kann.
 7. Webhook-Ziele dürfen nicht auf interne Adressen wie `127.0.0.1` oder private Netze zeigen.
 8. Dasselbe gilt für jede andere Adresse, die das Panel im Auftrag eines Administrators aufruft, etwa den Heartbeat (E-160): nur HTTPS, Prüfung der aufgelösten IP vor jedem Aufruf und Bindung des Aufrufs an diese IP, keine Weiterleitungen.
-9. Die API schreibt nur den Zahlungshinweis (E-165, E-263) und mit eigenem Recht den Datensatz eines Kunden (E-266). Personendaten nimmt sie nur an und gibt sie nie aus, auch nicht in Fehlern oder im Audit-Log. Zugänge und Pocket ID ändert sie nicht. Sie löscht keine Kunden, legt keine Websites an, sperrt keine und nennt keine Server.
+9. Die API schreibt nur den Zahlungshinweis (E-165, E-263) und mit eigenem Recht den Datensatz eines Kunden (E-266). Personendaten nimmt sie nur an und gibt sie nie aus, auch nicht in Fehlern oder im Audit-Log. Zugänge und Pocket ID ändert sie nicht. Sie löscht keine Kunden, legt keine Websites an, sperrt keine und nennt keine Server; einzige Ausnahme ist Regel 15.
 10. Tokens (E-261) beginnen mit `owp_` und haben 48 zufällige Zeichen; gespeichert werden nur ihr SHA-256 und die letzten vier Zeichen. Die API nimmt ein Token nur im Kopf `Authorization: Bearer` an und lehnt eines in der Adresse ab, damit es nie in Logs steht. Auf Port 80 antwortet `/api/` mit 403 statt mit einer Umleitung.
 11. Je IP sind höchstens 10 abgewiesene Anfragen je Minute möglich; danach antwortet die API mit 429 und schreibt `api.lockout` ins Audit-Log. Abgelaufene, unbekannte und widerrufene Tokens erhalten dieselbe Antwort.
 12. Die API setzt keine CORS-Kopfzeilen und hat weder Sitzung noch Cookies; ein Token gehört nie in einen Browser.
 13. Webhooks (E-269) melden nur Websites mit Kunden und nennen IDs, externe Kundennummer und Domain, nie Namen, E-Mail-Adressen, Notizen, Server oder Fehlertexte. Adresse und Schlüssel liegen verschlüsselt in den Einstellungen; der Schlüssel wird einmal angezeigt. Gehasht werden kann er nicht, weil das Panel damit signiert.
 14. Für jeden Versuch gelten Regel 7 und 8: Prüfung der aufgelösten IP, Bindung an sie, keine Weiterleitungen. Das Protokoll enthält Status, Dauer und Fehlerart, nie Schlüssel, Signatur, Adresse oder die Antwort des Ziels.
+15. Den Zustand der Server gibt die API nur unter `/status` und nur mit dem Recht `status:read` heraus (E-272), nur lesend: Name, Rolle, Zustand, Auslastung und Zahl der Updates, von Warnungen nur die Art. IP-Adressen, Benutzer, Websites und Namen von Kunden stehen nicht darin. Das Recht ist für Anzeigen des Betreibers gedacht, nie für das Token der Homepage.
 
 ## Geheimnisse
 

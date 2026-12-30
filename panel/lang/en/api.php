@@ -67,6 +67,10 @@ return [
             'label' => 'Read packages',
             'hint' => 'Packages with their limits.',
         ],
+        'status_read' => [
+            'label' => 'Read the status of all servers',
+            'hint' => 'State, load and updates of all servers and the open alerts, for example for the menu bar app. Not meant for the homepage.',
+        ],
         'customers_write' => [
             'label' => 'Create and change customers',
             'hint' => 'Create and change customers with number, name, email address and package. Answers contain no names; the API does not change accesses.',
@@ -79,7 +83,7 @@ return [
 
     'usage' => [
         'title' => 'How another system uses the API',
-        'text' => 'The API reads customers, packages and websites, creates and changes customers and sets payment notices. It deletes and suspends nothing and names no servers.',
+        'text' => 'The API reads customers, packages and websites, creates and changes customers and sets payment notices. It deletes and suspends nothing and names no servers, except with the right "Read the status of all servers".',
         'base' => 'Address',
         'header_only' => 'The token goes only into the "Authorization: Bearer" header, never into the address.',
         'server_side' => 'Calls only from the other system\'s server over HTTPS; the API sends no CORS headers.',
@@ -128,6 +132,9 @@ return [
             ],
             'packages_show' => [
                 'text' => 'One package.',
+            ],
+            'status' => [
+                'text' => 'State of all servers with load and updates, plus open alerts and the version of the panel.',
             ],
             'customers_store' => [
                 'text' => 'Creates a customer. If the number exists already, the answer is 409 with its ID.',
