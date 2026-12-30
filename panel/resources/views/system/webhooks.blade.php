@@ -108,8 +108,8 @@
                                     <tr>
                                         <td>
                                             <code>{{ $delivery->type }}</code>
-                                            @if ($delivery->domain())
-                                                <div class="small text-secondary">{{ $delivery->domain() }}</div>
+                                            @if ($delivery->subject())
+                                                <div class="small text-secondary">{{ $delivery->subject() }}</div>
                                             @endif
                                         </td>
                                         <td><x-time :value="$delivery->created_at" /></td>

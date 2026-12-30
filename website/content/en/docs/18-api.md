@@ -213,7 +213,7 @@ For each event the panel sends a `POST` with JSON:
 }
 ```
 
-Only websites that belong to a customer are reported. `external_id` is `null` while the customer has no external customer number. Names, email addresses, notes on a suspension and servers are never included. New events and fields may be added; skip unknown ones.
+Only what belongs to a customer is reported. `external_id` is `null` while the customer has no external customer number. Names, email addresses, notes on a suspension and servers are never included. New events and fields may be added; skip unknown ones.
 
 | Event | Meaning |
 |---|---|
@@ -226,9 +226,15 @@ Only websites that belong to a customer are reported. `external_id` is `null` wh
 | `site.assigned` | Website belongs to this customer now |
 | `site.unassigned` | Website no longer belongs to this customer |
 | `site.deleted` | Website deleted |
+| `certificate.expiring` | Certificate expires in fewer than 20 days; `expires_at` names the time |
+| `certificate.expired` | Certificate has expired; with `expires_at` |
+| `storage.threshold` | All websites of the customer together use 80 % or 100 % of the package; `percent` is `80` or `100`, without `site_id` and `domain` |
+| `backup.failed` | Scheduled backup failed; `last_success_at` names the last successful one or is `null` |
 | `webhook.test` | Button "Send test"; `data` only holds `"test": true` |
 
 If a website moves from one customer to another, two messages arrive: `site.unassigned` with the previous customer and `site.assigned` with the new one.
+
+Certificate, storage and backup are reported once per state, not every day again: storage only after the usage had fallen 5 percentage points below the threshold, a backup after the next successful one. Backups started by hand do not count. What is already so when you turn webhooks on is not reported afterwards; read the present state through the API once.
 
 ### Checking the signature
 

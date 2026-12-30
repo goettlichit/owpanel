@@ -11,6 +11,7 @@ use App\Webhooks\WebhookEvent;
 use App\Webhooks\Webhooks;
 use App\Webhooks\WebhookSender;
 use App\Webhooks\WebhookSettings;
+use App\Webhooks\WebhookStates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -58,6 +59,9 @@ class WebhookController extends Controller
         $events = array_values(array_intersect(array_column(WebhookEvent::cases(), 'value'), $validated['events']));
         $first = ! WebhookSettings::configured();
         WebhookSettings::save($validated['url'], $events);
+        if ($first) {
+            WebhookStates::remember();
+        }
         // Only the host: the address may hold a secret.
         Audit::record($first ? 'webhook.created' : 'webhook.updated', null, [
             'host' => (string) parse_url($validated['url'], PHP_URL_HOST),

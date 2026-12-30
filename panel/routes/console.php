@@ -12,6 +12,7 @@ use App\Models\SiteVisit;
 use App\Models\WebhookDelivery;
 use App\Support\Heartbeat;
 use App\Webhooks\WebhookSettings;
+use App\Webhooks\WebhookStates;
 use App\Workers\PanelWorkers;
 use Illuminate\Support\Facades\Schedule;
 
@@ -37,9 +38,13 @@ Schedule::call(function () {
     }
 })->name('owpanel:outside-heartbeat')->everyFiveMinutes();
 
-// Webhooks that are due again (E-269).
+// Webhooks for certificates and storage, and those due again (E-269).
 Schedule::call(function () {
-    if (WebhookSettings::configured() && WebhookDelivery::query()->due()->exists()) {
+    if (! WebhookSettings::configured()) {
+        return;
+    }
+    rescue(fn () => WebhookStates::check());
+    if (WebhookDelivery::query()->due()->exists()) {
         DeliverWebhooks::dispatch();
     }
 })->name('owpanel:webhooks')->everyMinute();

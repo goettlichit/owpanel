@@ -64,13 +64,15 @@ class WebhookDelivery extends Model
     }
 
     /**
-     * The domain in the event, for the log.
+     * What the event is about, for the log: the domain, or the customer
+     * number of the external system.
      */
-    public function domain(): ?string
+    public function subject(): ?string
     {
-        $domain = json_decode($this->payload, true)['data']['domain'] ?? null;
+        $data = json_decode($this->payload, true)['data'] ?? [];
+        $subject = $data['domain'] ?? $data['external_id'] ?? null;
 
-        return is_string($domain) ? $domain : null;
+        return is_string($subject) ? $subject : null;
     }
 
     public function canResend(): bool

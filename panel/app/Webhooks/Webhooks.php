@@ -7,6 +7,7 @@ use App\Jobs\DeliverWebhooks;
 use App\Models\Customer;
 use App\Models\Site;
 use App\Models\WebhookDelivery;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -29,20 +30,34 @@ final class Webhooks
      */
     public static function site(WebhookEvent $event, Site $site, array $data = [], ?Customer $customer = null): void
     {
+        self::report($event, fn () => $customer ?? ($site->customer_id === null ? null : Customer::find($site->customer_id)), [
+            'site_id' => $site->id,
+            'domain' => $site->domain,
+        ] + $data);
+    }
+
+    /**
+     * An event about all websites of a customer together.
+     *
+     * @param  array<string, scalar|null>  $data
+     */
+    public static function customer(WebhookEvent $event, Customer $customer, array $data = []): void
+    {
+        self::report($event, fn () => $customer, $data);
+    }
+
+    /**
+     * @param  Closure(): (Customer|null)  $customer
+     * @param  array<string, scalar|null>  $data
+     */
+    private static function report(WebhookEvent $event, Closure $customer, array $data): void
+    {
         try {
-            if (! WebhookSettings::configured() || ! in_array($event->value, WebhookSettings::events(), true)) {
+            if (! WebhookSettings::configured() || ! in_array($event->value, WebhookSettings::events(), true)
+                || ($owner = $customer()) === null) {
                 return;
             }
-            $customer ??= $site->customer_id === null ? null : Customer::find($site->customer_id);
-            if ($customer === null) {
-                return;
-            }
-            self::store($event->value, [
-                'customer_id' => $customer->id,
-                'external_id' => $customer->external_id,
-                'site_id' => $site->id,
-                'domain' => $site->domain,
-            ] + $data);
+            self::store($event->value, ['customer_id' => $owner->id, 'external_id' => $owner->external_id] + $data);
             DB::afterCommit(fn () => DeliverWebhooks::dispatch());
         } catch (Throwable $e) {
             report($e);

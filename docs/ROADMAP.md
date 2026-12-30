@@ -308,7 +308,7 @@ Auf Wunsch des Entwicklers vom 2026-12-29. Gesperrt wird weiter nur von Hand; de
 - [x] Release 0.12.0 am 2026-12-29 mit diesem Teil und dem stündlichen Mailcow-Abgleich (E-267, PR #127); Webhooks folgen mit einem späteren Release
 - [x] Sicherungsstand je Website in der API (E-270, PR #130), Release 0.12.1 am 2026-12-30
 - [x] Webhooks unter System → API: Ziel, Schlüssel, Signatur, Wiederholungen, Test und Protokoll (30 Tage), Ereignisse der Websites einschließlich Zuordnung und Domainwechsel (E-269)
-- [ ] Webhooks für Zertifikate, Speicherplatz (80 % und 100 %) und fehlgeschlagene Sicherungen
+- [x] Webhooks für Zertifikate, Speicherplatz (80 % und 100 %) und fehlgeschlagene Sicherungen (E-269)
 - [ ] Anbindung der goettlichIT-Homepage als Praxistest
 
 **Fertig, wenn:** Die Homepage legt beim Aktivieren eines Webhostings den Kunden im Panel an und erfährt über Webhooks, wenn sich an seinen Websites etwas ändert.

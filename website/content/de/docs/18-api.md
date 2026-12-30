@@ -213,7 +213,7 @@ Das Panel sendet je Ereignis ein `POST` mit JSON:
 }
 ```
 
-Gemeldet werden nur Webseiten, die einem Kunden gehören. `external_id` ist `null`, solange der Kunde keine externe Kundennummer hat. Namen, E-Mail-Adressen, Notizen zur Sperre und Server stehen nie darin. Neue Ereignisse und Felder können hinzukommen; unbekannte übergehst du.
+Gemeldet wird nur, was einem Kunden gehört. `external_id` ist `null`, solange der Kunde keine externe Kundennummer hat. Namen, E-Mail-Adressen, Notizen zur Sperre und Server stehen nie darin. Neue Ereignisse und Felder können hinzukommen; unbekannte übergehst du.
 
 | Ereignis | Bedeutung |
 |---|---|
@@ -226,9 +226,15 @@ Gemeldet werden nur Webseiten, die einem Kunden gehören. `external_id` ist `nul
 | `site.assigned` | Webseite gehört jetzt diesem Kunden |
 | `site.unassigned` | Webseite gehört diesem Kunden nicht mehr |
 | `site.deleted` | Webseite gelöscht |
+| `certificate.expiring` | Zertifikat läuft in weniger als 20 Tagen ab; `expires_at` nennt den Zeitpunkt |
+| `certificate.expired` | Zertifikat ist abgelaufen; mit `expires_at` |
+| `storage.threshold` | Alle Webseiten des Kunden belegen zusammen 80 % oder 100 % des Pakets; `percent` ist `80` oder `100`, ohne `site_id` und `domain` |
+| `backup.failed` | Geplante Sicherung fehlgeschlagen; `last_success_at` nennt die letzte gelungene oder ist `null` |
 | `webhook.test` | Knopf „Test senden“; `data` enthält nur `"test": true` |
 
 Wechselt eine Webseite von einem Kunden zu einem anderen, kommen zwei Nachrichten: `site.unassigned` mit dem bisherigen und `site.assigned` mit dem neuen Kunden.
+
+Zertifikat, Speicher und Sicherung meldet das Panel je Zustand einmal, nicht jeden Tag erneut: beim Speicher erst wieder, nachdem der Verbrauch 5 Prozentpunkte unter die Schwelle gefallen war, bei der Sicherung nach der nächsten gelungenen. Von Hand gestartete Sicherungen zählen nicht. Was beim Einschalten der Webhooks schon so ist, meldet das Panel nicht nachträglich; lies den Stand dafür einmal über die API.
 
 ### Signatur prüfen
 

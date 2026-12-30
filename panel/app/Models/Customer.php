@@ -65,6 +65,7 @@ class Customer extends Model
     protected function casts(): array
     {
         return [
+            'webhook_storage' => 'integer',
             'number' => 'integer',
             'payment_notice_at' => 'datetime',
             'payment_notice_since' => 'date',
