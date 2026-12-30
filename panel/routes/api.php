@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\CustomerWriteController;
 use App\Http\Controllers\Api\PackageController;
 use App\Http\Controllers\Api\PaymentNoticeController;
 use App\Http\Controllers\Api\SiteController;
+use App\Http\Controllers\Api\StatusController;
 use App\Http\Controllers\Api\TokenController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +36,8 @@ Route::middleware('api.token')->name('api.')->group(function () {
             Route::get('/packages', [PackageController::class, 'index'])->name('packages.index');
             Route::get('/packages/{package}', [PackageController::class, 'show'])->whereUlid('package')->name('packages.show');
         });
+        // Servers and alerts for the operator's own displays (E-272).
+        Route::get('/status', StatusController::class)->middleware('api.ability:status:read')->name('status');
     });
 
     // Creating and changing customers (E-266); deleting stays in the panel.
