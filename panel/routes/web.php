@@ -48,6 +48,7 @@ use App\Http\Controllers\SiteSuspensionController;
 use App\Http\Controllers\SiteWebserverController;
 use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WebhookController;
 use App\Oidc\OidcSettings;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
@@ -192,6 +193,15 @@ Route::middleware('auth')->group(function () {
             Route::put('/settings/api/tokens/{apiToken}', [ApiTokenController::class, 'update'])->name('settings.api.tokens.update');
             Route::delete('/settings/api/tokens/{apiToken}', [ApiTokenController::class, 'destroy'])->name('settings.api.tokens.destroy');
         });
+        // Webhooks to the external system (E-269).
+        Route::get('/settings/api/webhooks', [WebhookController::class, 'edit'])->name('settings.api.webhooks');
+        Route::middleware('throttle:10,1')->group(function () {
+            Route::put('/settings/api/webhooks', [WebhookController::class, 'update'])->name('settings.api.webhooks.update');
+            Route::post('/settings/api/webhooks/secret', [WebhookController::class, 'renewSecret'])->name('settings.api.webhooks.secret');
+            Route::post('/settings/api/webhooks/test', [WebhookController::class, 'test'])->name('settings.api.webhooks.test');
+            Route::delete('/settings/api/webhooks', [WebhookController::class, 'destroy'])->name('settings.api.webhooks.destroy');
+        });
+        Route::post('/settings/api/webhooks/{delivery}/resend', [WebhookController::class, 'resend'])->middleware('throttle:60,1')->name('settings.api.webhooks.resend');
         Route::put('/settings/mail', [SettingController::class, 'updateMail'])->middleware('throttle:30,1')->name('settings.mail.update');
         Route::post('/settings/mail/test', [SettingController::class, 'testMail'])->name('settings.mail.test');
         // Login with Pocket ID (E-114); saving checks the provider first.

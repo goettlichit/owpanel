@@ -17,10 +17,12 @@ use App\Models\Server;
 use App\Models\ServerSnapshot;
 use App\Models\ServerTask;
 use App\Models\Site;
+use App\Models\WebhookDelivery;
 use App\Servers\Leftovers;
 use App\Support\Heartbeat;
 use App\Support\PanelRelease;
 use App\Support\Units;
+use App\Webhooks\WebhookSettings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -71,6 +73,7 @@ final class AlertChecker
         $this->checkPanelRelease();
         $this->checkStorageBoxes();
         $this->checkHeartbeat();
+        $this->checkWebhooks();
         Blocklist::with('server')->each(fn (Blocklist $list) => $this->checkBlocklist($list));
         ApiToken::whereNotNull('expires_at')->each(fn (ApiToken $token) => $this->checkApiToken($token));
 
@@ -290,6 +293,30 @@ final class AlertChecker
                 'error' => $list->errorText(),
             ],
             route('servers.firewall', $list->server),
+        );
+    }
+
+    /**
+     * An event that did not reach the external system after all attempts
+     * (E-269); gone once a later one gets through. While one is on its way
+     * again, the alert stays as it is. Tests do not count.
+     */
+    private function checkWebhooks(): void
+    {
+        if (! WebhookSettings::configured()) {
+            return;
+        }
+        $last = fn (string $status) => (string) WebhookDelivery::where('type', '!=', WebhookDelivery::TEST)
+            ->where('status', $status)->max('last_attempt_at');
+        $delivered = $last(WebhookDelivery::DELIVERED);
+        $this->apply(
+            NotificationEvent::WebhookFailed, 'webhook_failed',
+            match (true) {
+                $last(WebhookDelivery::FAILED) > $delivered => true,
+                $last(WebhookDelivery::PENDING) > $delivered => null,
+                default => false,
+            },
+            [], route('settings.api.webhooks'),
         );
     }
 

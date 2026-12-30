@@ -196,6 +196,14 @@ return [
             'resolved' => 'Payment notice for :customer removed',
             'resolved_body' => 'Customer :number.',
         ],
+        'webhook_failed' => [
+            'label' => 'Webhook not delivered',
+            'hint' => 'After six attempts in about 15 hours',
+            'raised' => 'Webhook to the homepage not delivered',
+            'raised_body' => 'All attempts failed. System → API → Webhooks shows the reason, and you can send the message again there.',
+            'resolved' => 'Webhooks arrive again',
+            'resolved_body' => 'The homepage accepts messages again. You can send failed ones again under System → API → Webhooks.',
+        ],
         'heartbeat_failed' => [
             'label' => 'Monitoring not reached',
             'hint' => 'The panel could not call the heartbeat address',

@@ -23,6 +23,7 @@ The panel reaches you by e-mail and as a push message on phone or desktop when s
 - A service is not running: nginx, MariaDB, fail2ban, Docker (on a Mailcow server), nftables or PHP-FPM, if it is enabled on the server
 - Storage Box of the backups almost full (from 90 %, all-clear below 85 %)
 - The heartbeat to the outside monitoring has failed for 15 minutes
+- A webhook to the homepage did not arrive after all repetitions
 - A project of the [Docker apps](docs:apps) is not fully running, or the DNS of one of its domains still does not point to the gateway after 30 minutes
 - Newer images exist for a project that does not install them itself, or an automatic update failed
 

@@ -8,6 +8,8 @@ use App\Enums\SiteStatus;
 use App\Models\Site;
 use App\Sites\SiteDeploy;
 use App\Support\Audit;
+use App\Webhooks\WebhookEvent;
+use App\Webhooks\Webhooks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +60,7 @@ class SiteSuspensionController extends Controller
                     'suspend_note' => ($validated['note'] ?? '') !== '' ? $validated['note'] : null,
                 ])->save();
                 Audit::record('site.suspended', $site, ['domain' => $site->domain], $request->user());
+                Webhooks::site(WebhookEvent::SiteSuspended, $site);
             }
             $account = $site->customer?->users()->first();
             if ($request->boolean('lock_access') && $account !== null && ! $account->isLocked()) {
@@ -87,6 +90,7 @@ class SiteSuspensionController extends Controller
         $task = DB::transaction(function () use ($request, $site) {
             Audit::record('site.unsuspended', $site, ['domain' => $site->domain, 'by' => $site->suspended_by], $request->user());
             $site->forceFill(['suspended_at' => null, 'suspended_by' => null, 'suspend_note' => null])->save();
+            Webhooks::site(WebhookEvent::SiteUnsuspended, $site);
 
             return SiteDeploy::suspend($site, $request->user(), false);
         });

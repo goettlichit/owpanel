@@ -112,6 +112,14 @@ class Setting extends Model
 
     public const APP_UPDATE_HOUR = 'app_update_hour';
 
+    // Webhooks to the external system (E-269): address and secret are
+    // stored encrypted, the chosen events as a JSON list.
+    public const WEBHOOK_URL = 'webhook_url';
+
+    public const WEBHOOK_SECRET = 'webhook_secret';
+
+    public const WEBHOOK_EVENTS = 'webhook_events';
+
     public const KEYS = [
         self::IMPRINT_URL, self::PRIVACY_URL, self::HELP_URL, self::PORTAL_URL,
         self::MAIL_HOST, self::MAIL_PORT, self::MAIL_ENCRYPTION, self::MAIL_USERNAME,
@@ -121,6 +129,7 @@ class Setting extends Model
         self::INGRESS_IPV4, self::INGRESS_IPV6,
         self::SITE_IPV6, self::SITE_IPV6_PREFIX, self::SITE_IPV6_ACTIVE,
         self::APP_IMAGE_INTERVAL, self::APP_UPDATE_HOUR,
+        self::WEBHOOK_URL, self::WEBHOOK_SECRET, self::WEBHOOK_EVENTS,
     ];
 
     private const CACHE_KEY = 'owpanel.settings';

@@ -139,6 +139,17 @@
             </x-card>
         </div>
 
+        {{-- The other direction: the panel reports changes (E-269). --}}
+        <div class="col-12">
+            <x-card :title="__('webhooks.title')" :accent="$webhooksOn ? 'green' : 'blue'">
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <x-badge :tone="$webhooksOn ? 'ok' : 'neutral'">{{ __($webhooksOn ? 'webhooks.on' : 'webhooks.off') }}</x-badge>
+                    <div class="flex-fill">{{ __('webhooks.open_text') }}</div>
+                    <a href="{{ route('settings.api.webhooks') }}" class="btn btn-outline-primary"><x-icon name="settings" class="me-1" />{{ __($webhooksOn ? 'webhooks.open_on' : 'webhooks.open') }}</a>
+                </div>
+            </x-card>
+        </div>
+
         {{-- Every request of the API, read from its routes (E-271). --}}
         <div class="col-12">
             <x-card :title="__('api.endpoints.title')" :flush="true">

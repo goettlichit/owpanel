@@ -10,6 +10,8 @@ use App\Servers\ScriptCall;
 use App\Sites\Domain;
 use App\Sites\SiteDeploy;
 use App\Support\Audit;
+use App\Webhooks\WebhookEvent;
+use App\Webhooks\Webhooks;
 use Database\Factories\SiteFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -403,13 +405,13 @@ class Site extends Model
             ServerScript::GatewaySite => match (true) {
                 in_array('--remove', (array) $task->arguments, true) => $succeeded
                     ? null
-                    : $this->forceFill(['status' => SiteStatus::Failed])->save(),
+                    : $this->deleteFailed(),
                 $succeeded => $this->activated($task),
                 default => $this->createFailed(),
             },
             ServerScript::SiteDelete => $succeeded
                 ? $this->deleteAfterScript($task)
-                : $this->forceFill(['status' => SiteStatus::Failed])->save(),
+                : $this->deleteFailed(),
             default => null,
         };
     }
@@ -453,6 +455,9 @@ class Site extends Model
             'www_tls' => ($task->result['www_tls'] ?? false) === true,
             'certificate_expires_at' => $this->reportedExpiry($task),
         ])->save();
+        if (! $wasActive) {
+            Webhooks::site(WebhookEvent::SiteActive, $this);
+        }
         // Session cookies follow a new or lost certificate (E-176), and the
         // backend lets go of a previous domain (E-112).
         SiteDeploy::followGateway($this, $task);
@@ -519,6 +524,7 @@ class Site extends Model
         $from = $this->domain;
         $this->forceFill(['domain' => $domain, 'www' => in_array('--www', $arguments, true)])->save();
         Audit::record('site.domain_changed', $this, ['from' => $from, 'to' => $domain], $task->user);
+        Webhooks::site(WebhookEvent::SiteDomainChanged, $this, ['previous_domain' => $from]);
     }
 
     /**
@@ -534,6 +540,13 @@ class Site extends Model
         }
 
         $this->forceFill(['status' => SiteStatus::Failed])->save();
+        Webhooks::site(WebhookEvent::SiteFailed, $this, ['operation' => 'create']);
+    }
+
+    private function deleteFailed(): void
+    {
+        $this->forceFill(['status' => SiteStatus::Failed])->save();
+        Webhooks::site(WebhookEvent::SiteFailed, $this, ['operation' => 'delete']);
     }
 
     private function reportedExpiry(ServerTask $task): ?Carbon
@@ -573,6 +586,7 @@ class Site extends Model
         ], $task->user);
 
         $this->delete();
+        Webhooks::site(WebhookEvent::SiteDeleted, $this);
     }
 
     /**

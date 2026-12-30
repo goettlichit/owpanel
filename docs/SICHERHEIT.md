@@ -87,6 +87,8 @@ Grundlage ist Entscheidung E-024.
 10. Tokens (E-261) beginnen mit `owp_` und haben 48 zufällige Zeichen; gespeichert werden nur ihr SHA-256 und die letzten vier Zeichen. Die API nimmt ein Token nur im Kopf `Authorization: Bearer` an und lehnt eines in der Adresse ab, damit es nie in Logs steht. Auf Port 80 antwortet `/api/` mit 403 statt mit einer Umleitung.
 11. Je IP sind höchstens 10 abgewiesene Anfragen je Minute möglich; danach antwortet die API mit 429 und schreibt `api.lockout` ins Audit-Log. Abgelaufene, unbekannte und widerrufene Tokens erhalten dieselbe Antwort.
 12. Die API setzt keine CORS-Kopfzeilen und hat weder Sitzung noch Cookies; ein Token gehört nie in einen Browser.
+13. Webhooks (E-269) melden nur Websites mit Kunden und nennen IDs, externe Kundennummer und Domain, nie Namen, E-Mail-Adressen, Notizen, Server oder Fehlertexte. Adresse und Schlüssel liegen verschlüsselt in den Einstellungen; der Schlüssel wird einmal angezeigt. Gehasht werden kann er nicht, weil das Panel damit signiert.
+14. Für jeden Versuch gelten Regel 7 und 8: Prüfung der aufgelösten IP, Bindung an sie, keine Weiterleitungen. Das Protokoll enthält Status, Dauer und Fehlerart, nie Schlüssel, Signatur, Adresse oder die Antwort des Ziels.
 
 ## Geheimnisse
 
@@ -232,6 +234,7 @@ Grundlage ist Entscheidung E-092.
 4. fail2ban hält eine Adresse nur für die Dauer der Sperre.
 5. Abgeschlossene Aufgaben samt Ausgabe: 90 Tage (E-093).
 6. Besucherzahlen je Website und Tag: 14 Monate (E-148).
+7. Protokoll der Webhooks: 30 Tage (E-269).
 
 ## Hetzner Cloud API
 

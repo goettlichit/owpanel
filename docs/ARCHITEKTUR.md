@@ -369,7 +369,7 @@ Externes System (Kunden, Verträge, Rechnungen)
 OWPanel (Konten, Websites, Datenbanken, Backups)
 ```
 
-Erste Stufe (E-165, Meilenstein 7.1): Die API dient nur der eigenen Homepage. Sie liest Kunden, Pakete sowie Websites mit Status und Verbrauch und setzt oder entfernt einen Zahlungshinweis je Kunde; seit Meilenstein 7.2 legt sie auch Kunden an und ändert sie (E-266). Websites legt nur das Panel an, gesperrt wird von Hand, Webhooks gibt es zunächst nicht, und die API nennt keine Server.
+Erste Stufe (E-165, Meilenstein 7.1): Die API dient nur der eigenen Homepage. Sie liest Kunden, Pakete sowie Websites mit Status und Verbrauch und setzt oder entfernt einen Zahlungshinweis je Kunde; seit Meilenstein 7.2 legt sie auch Kunden an und ändert sie (E-266). Websites legt nur das Panel an, gesperrt wird von Hand, und die API nennt keine Server.
 
 Umsetzung der ersten Stufe (E-261 bis E-263):
 
@@ -379,6 +379,7 @@ Umsetzung der ersten Stufe (E-261 bis E-263):
 - `panel_url` einer Website führt in den Kundenbereich; ist Pocket ID eingerichtet, trägt sie `?login=pocket-id`, und ein Gast geht damit direkt zur Anmeldung bei Pocket ID und zurück auf die Seite.
 - Kunden schreibt `CustomerWriteController` (E-266): `POST /customers` und `PATCH /customers/{id}`, nur der Datensatz in `customers`, nie `users` oder Pocket ID. Ist die `external_id` vergeben, folgt 409 mit der `id`; abweichende Feldnamen stehen in `customers.api_conflict_fields` und als Hinweis in Kundenliste und Kundenseite.
 - Den Zahlungshinweis zeigt das Panel in Kundenliste, Kundenseite und Übersicht, meldet ihn unter Nachrichten (anfangs ohne Push) und dem Kunden mit eigenem Text und Link zum Kundenportal (System → Einstellungen).
+- Webhooks (E-269) liegen in `app/Webhooks`: `Webhooks::site()` schreibt das Ereignis in der Transaktion der Änderung nach `webhook_deliveries`; der Job `DeliverWebhooks` in der Queue `queries` sendet nach dem Commit, und der Scheduler startet ihn jede Minute für fällige Wiederholungen. Er endet beim ersten Fehlschlag, damit ein totes Ziel die Queue nicht aufhält.
 - Dokumentation für Betreiber: Seite „API“ auf owpanel.org.
 
 Die folgenden Abläufe beschreiben das spätere Ziel.
@@ -405,7 +406,7 @@ Regeln für die Schnittstelle:
 - REST-API unter `/api/v1`, Antworten als JSON
 - Anlegende Aufrufe akzeptieren einen Idempotenzschlüssel, damit ein wiederholter Aufruf keine doppelte Website erzeugt
 - Lange Aktionen liefern sofort eine Aufgaben-ID und laufen als Queue-Job
-- Webhooks melden Ereignisse wie `site.created`, `site.suspended` oder `certificate.expiring`
+- Webhooks melden Ereignisse wie `site.created` oder `site.suspended` (E-269); Zertifikate, Speicherplatz und Sicherungen folgen
 - Da Webhooks verloren gehen können, ruft das externe System den Stand zusätzlich regelmäßig ab
 - Websites ohne Kundenzuordnung sind für API-Tokens nicht erreichbar, damit sich zum Beispiel die Homepage nicht selbst sperren kann
 
@@ -633,8 +634,7 @@ Erster Entwurf:
 | `alerts` | Gemeldete Probleme mit Zeitpunkt der Meldung und Entwarnung (E-101) |
 | `pending_notifications` | Nachrichten, die bis zum Ende der Ruhezeit warten (E-101) |
 | `api_tokens` | Gehashte Tokens, Rechte, Ablauf, letzte Nutzung |
-| `webhooks` | Ziel-URL, Ereignisse, Signaturschlüssel |
-| `webhook_deliveries` | Zustellversuche und Ergebnis |
+| `webhook_deliveries` | Ereignisse für das externe System mit Inhalt, Status, Versuchen und nächstem Versuch, 30 Tage; Ziel, Schlüssel und Auswahl stehen in `settings` (E-269) |
 
 ## Mehrsprachigkeit
 

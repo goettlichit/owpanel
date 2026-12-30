@@ -7,6 +7,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ## [Unreleased]
 
 ### Added
+- Webhooks under System → API (E-269): the panel reports to one HTTPS address, for example your homepage, when a customer's website is created, ready, failed, suspended, unsuspended, assigned, detached, moved to another domain or deleted. Messages are signed, contain no personal data and are repeated up to five times over about 15 hours; after that administrators get a message. The page has a test button and a log of the last 30 days from which a message can be sent again.
 - System → API lists every request of the API with its purpose, the right it needs and the tokens that may use it (E-271).
 
 ### Fixed
