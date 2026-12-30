@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Api\Endpoints;
 use App\Models\ApiToken;
 use App\Support\Audit;
 use App\Support\IpNetwork;
@@ -16,7 +17,8 @@ use Illuminate\Validation\ValidationException;
  * System -> API: tokens with which external systems such as the own
  * homepage use the panel's API (E-123, E-261). A token is shown once,
  * right after it was created. Name, rights and allowed addresses can be
- * changed later without a new token; the expiry cannot (E-264).
+ * changed later without a new token; the expiry cannot (E-264). Below, the
+ * page lists every request the API knows (E-271).
  */
 class ApiTokenController extends Controller
 {
@@ -27,6 +29,7 @@ class ApiTokenController extends Controller
         // No copy of the page with a fresh token in any cache.
         return response()->view('system.api', [
             'tokens' => ApiToken::with('creator')->orderBy('name')->get(),
+            'endpoints' => Endpoints::all(),
             'plain' => $request->session()->get('api_token_plain'),
             'plainName' => $request->session()->get('api_token_name'),
         ])->header('Cache-Control', 'no-store, private');

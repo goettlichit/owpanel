@@ -86,6 +86,67 @@ return [
         'limits' => 'Je Token :read lesende und :write ändernde Anfragen je Minute.',
     ],
 
+    // Overview of all requests (E-271); keys are the names of the routes.
+    'endpoints' => [
+        'title' => 'Alle API-Aufrufe',
+        'docs' => 'Dokumentation',
+        'docs_path' => '/docs/api/',
+        'hint' => '{id} ist die ID des Kunden, der Webseite oder des Pakets aus der jeweiligen Liste. Beispiele mit Antworten stehen in der Dokumentation.',
+        'any_token' => 'jedes Token',
+        'no_token' => 'keins',
+        'columns' => [
+            'request' => 'Aufruf',
+            'purpose' => 'Zweck',
+            'ability' => 'Nötiges Recht',
+            'tokens' => 'Erlaubt für',
+        ],
+        'list' => [
+            'token' => [
+                'text' => 'Zeigt Name, Rechte und Ablauf des eigenen Tokens. Gut als Verbindungstest.',
+            ],
+            'customers_index' => [
+                'text' => 'Liste der Kunden mit Paket, Verbrauch und Zahlungshinweis.',
+                'fields' => 'Filter: external_id, number. Seiten: page, per_page.',
+            ],
+            'customers_show' => [
+                'text' => 'Ein Kunde.',
+            ],
+            'customers_sites' => [
+                'text' => 'Webseiten eines Kunden.',
+                'fields' => 'Seiten: page, per_page.',
+            ],
+            'sites_index' => [
+                'text' => 'Alle Webseiten, die Kunden gehören.',
+                'fields' => 'Filter: customer. Seiten: page, per_page.',
+            ],
+            'sites_show' => [
+                'text' => 'Eine Webseite mit Status, Zertifikat, Verbrauch und letzter Sicherung.',
+            ],
+            'packages_index' => [
+                'text' => 'Liste der Pakete mit ihren Grenzen.',
+                'fields' => 'Seiten: page, per_page.',
+            ],
+            'packages_show' => [
+                'text' => 'Ein Paket.',
+            ],
+            'customers_store' => [
+                'text' => 'Legt einen Kunden an. Gibt es die Nummer schon, kommt 409 mit seiner ID.',
+                'fields' => 'Pflicht: external_id, first_name, last_name, email. Optional: company, locale, package_id.',
+            ],
+            'customers_update' => [
+                'text' => 'Ändert einen Kunden, nur die gesendeten Felder.',
+                'fields' => 'Felder: first_name, last_name, company, email, locale, package_id.',
+            ],
+            'customers_payment_notice_update' => [
+                'text' => 'Setzt den Zahlungshinweis eines Kunden oder ändert ihn.',
+                'fields' => 'Optional: since, reference.',
+            ],
+            'customers_payment_notice_destroy' => [
+                'text' => 'Entfernt den Zahlungshinweis.',
+            ],
+        ],
+    ],
+
     // Answers of the API (E-261). The code next to each message is stable.
     'errors' => [
         'bad_request' => 'Die Anfrage ist ungültig.',

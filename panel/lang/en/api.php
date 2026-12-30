@@ -86,6 +86,67 @@ return [
         'limits' => 'Per token :read reading and :write changing requests per minute.',
     ],
 
+    // Overview of all requests (E-271); keys are the names of the routes.
+    'endpoints' => [
+        'title' => 'All API requests',
+        'docs' => 'Documentation',
+        'docs_path' => '/en/docs/api/',
+        'hint' => '{id} is the ID of the customer, website or package from the respective list. The documentation has examples with answers.',
+        'any_token' => 'any token',
+        'no_token' => 'none',
+        'columns' => [
+            'request' => 'Request',
+            'purpose' => 'Purpose',
+            'ability' => 'Right needed',
+            'tokens' => 'Allowed for',
+        ],
+        'list' => [
+            'token' => [
+                'text' => 'Shows name, rights and expiry of the token itself. Good as a connection test.',
+            ],
+            'customers_index' => [
+                'text' => 'List of customers with package, usage and payment notice.',
+                'fields' => 'Filters: external_id, number. Pages: page, per_page.',
+            ],
+            'customers_show' => [
+                'text' => 'One customer.',
+            ],
+            'customers_sites' => [
+                'text' => 'Websites of a customer.',
+                'fields' => 'Pages: page, per_page.',
+            ],
+            'sites_index' => [
+                'text' => 'All websites that belong to customers.',
+                'fields' => 'Filter: customer. Pages: page, per_page.',
+            ],
+            'sites_show' => [
+                'text' => 'One website with state, certificate, usage and last backup.',
+            ],
+            'packages_index' => [
+                'text' => 'List of packages with their limits.',
+                'fields' => 'Pages: page, per_page.',
+            ],
+            'packages_show' => [
+                'text' => 'One package.',
+            ],
+            'customers_store' => [
+                'text' => 'Creates a customer. If the number exists already, the answer is 409 with its ID.',
+                'fields' => 'Required: external_id, first_name, last_name, email. Optional: company, locale, package_id.',
+            ],
+            'customers_update' => [
+                'text' => 'Changes a customer, only the fields sent.',
+                'fields' => 'Fields: first_name, last_name, company, email, locale, package_id.',
+            ],
+            'customers_payment_notice_update' => [
+                'text' => 'Sets or changes the payment notice of a customer.',
+                'fields' => 'Optional: since, reference.',
+            ],
+            'customers_payment_notice_destroy' => [
+                'text' => 'Removes the payment notice.',
+            ],
+        ],
+    ],
+
     // Answers of the API (E-261). The code next to each message is stable.
     'errors' => [
         'bad_request' => 'The request is invalid.',

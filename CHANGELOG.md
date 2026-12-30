@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- System → API lists every request of the API with its purpose, the right it needs and the tokens that may use it (E-271).
+
 ### Fixed
 - Tables such as the list of websites no longer show needless scrollbars and a cut off last row in Safari; the table box grows with its rows.
 

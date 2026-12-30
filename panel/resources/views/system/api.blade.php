@@ -138,5 +138,66 @@
                 </ul>
             </x-card>
         </div>
+
+        {{-- Every request of the API, read from its routes (E-271). --}}
+        <div class="col-12">
+            <x-card :title="__('api.endpoints.title')" :flush="true">
+                @if (config('owpanel.homepage_url'))
+                    <x-slot:actions>
+                        <a href="{{ rtrim((string) config('owpanel.homepage_url'), '/').__('api.endpoints.docs_path') }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
+                            <x-icon name="book" class="me-1" />{{ __('api.endpoints.docs') }}
+                        </a>
+                    </x-slot:actions>
+                @endif
+                <div class="table-responsive">
+                    <table class="table table-vcenter card-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ __('api.endpoints.columns.request') }}</th>
+                                <th scope="col">{{ __('api.endpoints.columns.purpose') }}</th>
+                                <th scope="col">{{ __('api.endpoints.columns.ability') }}</th>
+                                <th scope="col">{{ __('api.endpoints.columns.tokens') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($endpoints as $endpoint)
+                                <tr>
+                                    <td>
+                                        <x-badge :tone="$endpoint['write'] ? 'warning' : 'info'">{{ $endpoint['method'] }}</x-badge>
+                                        <div class="mt-1 text-nowrap"><code>{{ $endpoint['path'] }}</code><x-copy-button :value="url('/api/v1').$endpoint['path']" /></div>
+                                    </td>
+                                    <td>
+                                        <div>{{ __('api.endpoints.list.'.$endpoint['key'].'.text') }}</div>
+                                        @if (\Illuminate\Support\Facades\Lang::has('api.endpoints.list.'.$endpoint['key'].'.fields'))
+                                            <div class="small text-secondary">{{ __('api.endpoints.list.'.$endpoint['key'].'.fields') }}</div>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if ($endpoint['ability'] === null)
+                                            <span class="text-secondary">{{ __('api.endpoints.any_token') }}</span>
+                                        @else
+                                            <div>{{ __('api.abilities.'.str_replace([':', '-'], '_', $endpoint['ability']).'.label') }}</div>
+                                            <div class="small text-secondary font-monospace">{{ $endpoint['ability'] }}</div>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        {{-- Which valid tokens may do this. --}}
+                                        @php($allowed = $tokens->filter(fn ($token) => ! $token->isExpired() && ($endpoint['ability'] === null || in_array($endpoint['ability'], (array) $token->abilities, true))))
+                                        @forelse ($allowed as $token)
+                                            <div>{{ $token->name }}</div>
+                                        @empty
+                                            <span class="text-secondary">{{ __('api.endpoints.no_token') }}</span>
+                                        @endforelse
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <x-slot:footer>
+                    <div class="small text-secondary">{{ __('api.endpoints.hint') }}</div>
+                </x-slot:footer>
+            </x-card>
+        </div>
     </div>
 </x-layouts.app>
