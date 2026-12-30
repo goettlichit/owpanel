@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-30
+
+Update from 0.13.0 from within the panel. No server scripts change.
+
 ### Added
 - `GET /api/v1/status` shows the state, load and updates of all servers and the open alerts, for your own displays (E-272). It only reads and needs its own right, "Read the status of all servers"; existing tokens do not get it.
 

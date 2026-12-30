@@ -310,7 +310,8 @@ Auf Wunsch des Entwicklers vom 2026-12-29. Gesperrt wird weiter nur von Hand; de
 - [x] Webhooks unter System → API: Ziel, Schlüssel, Signatur, Wiederholungen, Test und Protokoll (30 Tage), Ereignisse der Websites einschließlich Zuordnung und Domainwechsel (E-269, PR #134)
 - [x] Webhooks für Zertifikate, Speicherplatz (80 % und 100 %) und fehlgeschlagene Sicherungen (E-269, PR #135)
 - [x] Release 0.13.0 am 2026-12-30 mit den Webhooks und der Übersicht aller API-Aufrufe (E-271, PR #133)
-- [x] Status aller Server über die API mit eigenem Recht `status:read` (E-272)
+- [x] Status aller Server über die API mit eigenem Recht `status:read` (E-272, PR #137)
+- [x] Release 0.14.0 am 2026-12-30 mit dem Status aller Server über die API
 - [ ] App für die Menüleiste des Mac, die diesen Status anzeigt
 - [ ] Anbindung der goettlichIT-Homepage als Praxistest
 

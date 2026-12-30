@@ -101,6 +101,8 @@ class OidcProviderTest extends TestCase
 
     public function test_rejects_expired_tokens_beyond_the_leeway(): void
     {
+        // One second before the limit: the real clock must not run on.
+        $this->freezeSecond();
         $this->idp->fake();
         $token = $this->idp->token();
 
