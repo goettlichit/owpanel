@@ -7,7 +7,9 @@ struct OWPanelBarApp: App {
     @StateObject private var store = StatusStore()
 
     var body: some Scene {
-        MenuBarExtra {
+        // Xcode starts the app a second time for its previews; that copy must
+        // not put another symbol into the menu bar.
+        MenuBarExtra(isInserted: .constant(!StatusStore.isPreview)) {
             StatusView(store: store)
         } label: {
             MenuBarLabel(store: store)

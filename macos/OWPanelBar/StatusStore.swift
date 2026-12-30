@@ -31,7 +31,7 @@ final class StatusStore: ObservableObject {
     private var timer: Task<Void, Never>?
     private var wake: NSObjectProtocol?
 
-    init(defaults: UserDefaults = .standard, tokens: TokenStore = TokenStore(), polls: Bool = !StatusStore.isTesting) {
+    init(defaults: UserDefaults = .standard, tokens: TokenStore = TokenStore(), polls: Bool = !StatusStore.isTesting && !StatusStore.isPreview) {
         self.defaults = defaults
         self.tokens = tokens
         address = defaults.string(forKey: "address") ?? ""
@@ -49,6 +49,10 @@ final class StatusStore: ObservableObject {
     /// The tests run inside the app; it must not ask a real panel then.
     nonisolated static var isTesting: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    nonisolated static var isPreview: Bool {
+        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
     }
 
     var isConfigured: Bool { StatusClient.normalize(address) != nil && hasToken }
