@@ -17,6 +17,10 @@ enum WebhookEvent: string
     case SiteAssigned = 'site.assigned';
     case SiteUnassigned = 'site.unassigned';
     case SiteDeleted = 'site.deleted';
+    case CertificateExpiring = 'certificate.expiring';
+    case CertificateExpired = 'certificate.expired';
+    case StorageThreshold = 'storage.threshold';
+    case BackupFailed = 'backup.failed';
 
     public function label(): string
     {

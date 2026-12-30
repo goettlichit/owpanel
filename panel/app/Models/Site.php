@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Api\Format;
 use App\Dns\SiteDnsWriter;
 use App\Enums\ServerScript;
 use App\Enums\SiteStatus;
@@ -427,7 +428,12 @@ class Site extends Model
             $this->forceFill(['backup_succeeded_at' => $task->finished_at, 'backup_failed_at' => null])->save();
         } elseif ($task->status === TaskStatus::Failed && ! $task->isMoveTask()
             && ! in_array('--manual', (array) $task->arguments, true)) {
+            $first = $this->backup_failed_at === null;
             $this->forceFill(['backup_failed_at' => $task->finished_at])->save();
+            // Once until a backup works out again.
+            if ($first) {
+                Webhooks::site(WebhookEvent::BackupFailed, $this, ['last_success_at' => Format::time($this->backup_succeeded_at)]);
+            }
         }
     }
 

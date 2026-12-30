@@ -8,18 +8,22 @@ use App\Jobs\DeliverWebhooks;
 use App\Models\Alert;
 use App\Models\AuditLog;
 use App\Models\Customer;
+use App\Models\Package;
 use App\Models\Server;
+use App\Models\ServerTask;
 use App\Models\Setting;
 use App\Models\Site;
 use App\Models\User;
 use App\Models\WebhookDelivery;
 use App\Notify\AlertChecker;
+use App\Servers\ScriptCall;
 use App\Servers\ScriptRunner;
 use App\Support\PublicUrl;
 use App\Webhooks\WebhookEvent;
 use App\Webhooks\Webhooks;
 use App\Webhooks\WebhookSender;
 use App\Webhooks\WebhookSettings;
+use App\Webhooks\WebhookStates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
@@ -360,5 +364,96 @@ class WebhookTest extends TestCase
         $this->travel(WebhookDelivery::KEEP_DAYS + 1)->days();
         $this->artisan('model:prune', ['--model' => [WebhookDelivery::class]]);
         $this->assertSame(0, WebhookDelivery::count());
+    }
+
+    /**
+     * @return list<array{string, mixed}>
+     */
+    private function states(string $field): array
+    {
+        return WebhookDelivery::orderBy('id')->get()->map(fn (WebhookDelivery $delivery) => [$delivery->type, json_decode($delivery->payload, true)['data'][$field] ?? null])->all();
+    }
+
+    public function test_a_certificate_is_reported_once_per_state(): void
+    {
+        $this->travelTo('2026-12-30 10:00:00');
+        $this->turnOn();
+        Queue::fake();
+        $site = $this->site(null, ['tls' => true, 'certificate_expires_at' => now()->addDays(60)]);
+        $updated = $site->fresh()->updated_at;
+        Site::factory()->create(['customer_id' => null, 'tls' => true, 'certificate_expires_at' => now()->addDays(5)]);
+        WebhookStates::check();
+        $this->assertSame([], $this->types());
+
+        $this->travel(45)->days();
+        WebhookStates::check();
+        WebhookStates::check();
+        $this->travel(20)->days();
+        WebhookStates::check();
+        WebhookStates::check();
+        $this->assertSame([['certificate.expiring', '2027-02-28T10:00:00Z'], ['certificate.expired', '2027-02-28T10:00:00Z']], $this->states('expires_at'));
+        $this->assertEquals($updated, $site->fresh()->updated_at);
+
+        // Renewed: silent, and reported anew the next time.
+        $site->fresh()->forceFill(['certificate_expires_at' => now()->addDays(90)])->save();
+        WebhookStates::check();
+        $this->travel(80)->days();
+        WebhookStates::check();
+        $this->assertSame(['certificate.expiring', 'certificate.expired', 'certificate.expiring'], $this->types());
+    }
+
+    public function test_storage_is_reported_at_80_and_100_percent_per_customer(): void
+    {
+        $this->turnOn();
+        Queue::fake();
+        $customer = Customer::factory()->create(['external_id' => 'kd1234', 'package_id' => Package::factory()->create(['storage_mb' => 100])->id]);
+        [$a, $b] = [$this->site($customer), $this->site($customer)];
+        $use = function (int $mb) use ($a, $b): void {
+            foreach ([[$a, $mb - 10], [$b, 10]] as [$site, $size]) {
+                $site->forceFill(['usage_files_bytes' => $size * 1024 * 1024, 'usage_db_bytes' => 0, 'usage_measured_at' => now()])->save();
+            }
+            WebhookStates::check();
+        };
+        WebhookStates::check();
+        foreach ([79, 80, 79, 81, 100, 97, 101, 90, 100, 60, 110] as $mb) {
+            $use($mb);
+        }
+        $this->assertSame([80, 100, 100, 100], array_column($this->states('percent'), 1));
+        $this->assertSame(['customer_id' => $customer->id, 'external_id' => 'kd1234', 'percent' => 80], json_decode(WebhookDelivery::orderBy('id')->first()->payload, true)['data']);
+        $this->actingAs(User::factory()->admin()->withTwoFactor()->create())->get('/settings/api/webhooks')->assertOk()->assertSee('kd1234');
+    }
+
+    public function test_what_is_so_when_turned_on_is_not_reported(): void
+    {
+        Queue::fake();
+        $customer = Customer::factory()->create(['package_id' => Package::factory()->create(['storage_mb' => 100])->id]);
+        $site = $this->site($customer, ['tls' => true, 'certificate_expires_at' => now()->addDays(3)]);
+        $site->forceFill(['usage_files_bytes' => 85 * 1024 * 1024, 'usage_db_bytes' => 0, 'usage_measured_at' => now()])->save();
+        $this->actingAs(User::factory()->admin()->withTwoFactor()->create())
+            ->put('/settings/api/webhooks', ['url' => self::URL, 'events' => array_column(WebhookEvent::cases(), 'value')])->assertSessionHasNoErrors();
+        WebhookStates::check();
+        $this->assertSame([], $this->types());
+        $this->travel(4)->days();
+        WebhookStates::check();
+        $this->assertSame(['certificate.expired'], $this->types());
+    }
+
+    public function test_a_failing_backup_is_reported_once_until_it_works_again(): void
+    {
+        $this->travelTo('2026-12-30 01:30:00');
+        $this->turnOn();
+        Queue::fake([DeliverWebhooks::class]);
+        $site = $this->site(null, ['server_id' => Server::factory()->create()->id]);
+        $backUp = function (bool $succeeds, bool $manual = false) use ($site): void {
+            $this->app->instance(ScriptRunner::class, new ScriptedRunner($succeeds ? ['site-backup' => ['snapshot' => '85f2cfc3']] : []));
+            ServerTask::start($site->server, ScriptCall::siteBackup($site->system_user, $manual, ['daily' => 7, 'weekly' => 4, 'monthly' => 6]), null, $site->fresh());
+        };
+        $backUp(false, true);
+        $this->assertSame([], $this->types());
+        $backUp(false);
+        $backUp(false);
+        $backUp(true);
+        $backUp(false);
+        $this->assertSame([['backup.failed', null], ['backup.failed', '2026-12-30T01:30:00Z']], $this->states('last_success_at'));
     }
 }
