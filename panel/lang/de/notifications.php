@@ -196,6 +196,14 @@ return [
             'resolved' => 'Zahlungshinweis für :customer entfernt',
             'resolved_body' => 'Kunde :number.',
         ],
+        'webhook_failed' => [
+            'label' => 'Webhook nicht zugestellt',
+            'hint' => 'Nach sechs Versuchen in etwa 15 Stunden',
+            'raised' => 'Webhook an die Homepage nicht zugestellt',
+            'raised_body' => 'Alle Versuche sind fehlgeschlagen. Unter System → API → Webhooks siehst du den Grund und kannst die Nachricht erneut senden.',
+            'resolved' => 'Webhooks kommen wieder an',
+            'resolved_body' => 'Die Homepage nimmt Nachrichten wieder an. Fehlgeschlagene kannst du unter System → API → Webhooks erneut senden.',
+        ],
         'heartbeat_failed' => [
             'label' => 'Überwachung nicht erreicht',
             'hint' => 'Das Panel konnte die Heartbeat-Adresse nicht aufrufen',

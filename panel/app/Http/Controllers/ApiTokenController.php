@@ -6,6 +6,7 @@ use App\Api\Endpoints;
 use App\Models\ApiToken;
 use App\Support\Audit;
 use App\Support\IpNetwork;
+use App\Webhooks\WebhookSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,6 +30,7 @@ class ApiTokenController extends Controller
         // No copy of the page with a fresh token in any cache.
         return response()->view('system.api', [
             'tokens' => ApiToken::with('creator')->orderBy('name')->get(),
+            'webhooksOn' => WebhookSettings::configured(),
             'endpoints' => Endpoints::all(),
             'plain' => $request->session()->get('api_token_plain'),
             'plainName' => $request->session()->get('api_token_name'),

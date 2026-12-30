@@ -1,6 +1,7 @@
 <?php
 
 use App\Databases\Transfers;
+use App\Jobs\DeliverWebhooks;
 use App\Jobs\SendHeartbeat;
 use App\Models\AuditLog;
 use App\Models\InboxMessage;
@@ -8,7 +9,9 @@ use App\Models\ServerMetric;
 use App\Models\ServerSnapshot;
 use App\Models\ServerTask;
 use App\Models\SiteVisit;
+use App\Models\WebhookDelivery;
 use App\Support\Heartbeat;
+use App\Webhooks\WebhookSettings;
 use App\Workers\PanelWorkers;
 use Illuminate\Support\Facades\Schedule;
 
@@ -33,6 +36,13 @@ Schedule::call(function () {
         SendHeartbeat::dispatch();
     }
 })->name('owpanel:outside-heartbeat')->everyFiveMinutes();
+
+// Webhooks that are due again (E-269).
+Schedule::call(function () {
+    if (WebhookSettings::configured() && WebhookDelivery::query()->due()->exists()) {
+        DeliverWebhooks::dispatch();
+    }
+})->name('owpanel:webhooks')->everyMinute();
 
 // State and load of all servers. Skipped while the previous run still
 // waits for a slow server.
@@ -92,8 +102,9 @@ Schedule::command('owpanel:site-stats')
 
 // Measurements older than seven days, audit entries after 90 days or one
 // year, finished tasks and snapshot runs after 90 days (E-092), visitor
-// numbers after 14 months (E-148), messages after 90 days (E-253).
-Schedule::command('model:prune', ['--model' => [ServerMetric::class, AuditLog::class, ServerTask::class, ServerSnapshot::class, SiteVisit::class, InboxMessage::class]])
+// numbers after 14 months (E-148), messages after 90 days (E-253),
+// webhooks after 30 days (E-269).
+Schedule::command('model:prune', ['--model' => [ServerMetric::class, AuditLog::class, ServerTask::class, ServerSnapshot::class, SiteVisit::class, InboxMessage::class, WebhookDelivery::class]])
     ->dailyAt('03:17');
 
 // Expired sessions, once a night instead of during requests (E-247); a

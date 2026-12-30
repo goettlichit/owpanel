@@ -1,6 +1,6 @@
 ---
 title: API
-description: Die API für die eigene Homepage: Tokens, Rechte, Kunden, Webseiten und Pakete lesen, Kunden anlegen und ändern, Zahlungshinweise setzen, „Verwalten“ mit Pocket ID.
+description: Die API für die eigene Homepage: Tokens, Rechte, Kunden, Webseiten und Pakete lesen, Kunden anlegen und ändern, Zahlungshinweise setzen, „Verwalten“ mit Pocket ID, Webhooks.
 group: Mehr
 icon: api
 slug: api
@@ -12,6 +12,7 @@ Die API legt keine Webseiten an, löscht und sperrt nichts und nennt keine Serve
 
 ```
 Homepage (Server) ──HTTPS, Token──▶ Panel /api/v1
+Panel ──HTTPS, Signatur──▶ Homepage (Webhooks)
 Browser des Kunden ──„Verwalten“──▶ Panel /my/sites/… (Anmeldung mit Pocket ID)
 ```
 
@@ -181,6 +182,91 @@ curl -s -X PUT -H "Authorization: Bearer owp_…" -H "Content-Type: application/
 - Die Antwort ist der Kunde mit `payment_notice`. `PUT` lässt sich wiederholen und ändert dann Datum und Referenz; `DELETE` antwortet immer mit 204.
 
 Das Panel zeigt den Hinweis in der Kundenliste, auf der Kundenseite, in der Übersicht, in der Liste der Webseiten und als Balken auf jeder Seite einer Webseite des Kunden und meldet ihn unter **Nachrichten**, anfangs per E-Mail und ohne Push. Der Kunde sieht im Kundenbereich einen festen Text („Bitte prüfen Sie Ihre offenen Rechnungen“) mit einem Link zum Kundenportal, wenn du dessen Adresse unter **System → Einstellungen** einträgst; die Referenz sieht er nicht. Gesperrt wird nichts. Ein Administrator kann einen Hinweis auf der Kundenseite entfernen, setzen kann ihn nur die API.
+
+## Webhooks
+
+Mit Webhooks meldet das Panel Änderungen an Webseiten von sich aus an deine Homepage, statt dass sie ständig nachfragt.
+
+### Einrichten
+
+1. Unter **System → API → Webhooks einrichten** die Adresse deiner Homepage eintragen, etwa `https://www.example.com/hooks/owpanel.php`. Erlaubt sind nur HTTPS und öffentlich erreichbare Adressen.
+2. Die Ereignisse auswählen und auf **Einschalten** klicken.
+3. Den **Schlüssel** in der Konfiguration der Homepage eintragen. Er wird nur einmal angezeigt; geht er verloren, erzeugst du einen neuen.
+4. Mit **Test senden** prüfen, ob die Nachricht ankommt.
+
+### Nachricht
+
+Das Panel sendet je Ereignis ein `POST` mit JSON:
+
+```json
+{
+  "id": "01kdq8m4x2v7c9r5t1n3b6h0fz",
+  "type": "site.domain_changed",
+  "occurred_at": "2026-12-30T10:15:00Z",
+  "data": {
+    "customer_id": "01kdq7a1b2c3d4e5f6g7h8j9k0",
+    "external_id": "kd1234",
+    "site_id": "01kdq7z9y8x7w6v5t4s3r2q1p0",
+    "domain": "new.example.com",
+    "previous_domain": "old.example.com"
+  }
+}
+```
+
+Gemeldet werden nur Webseiten, die einem Kunden gehören. `external_id` ist `null`, solange der Kunde keine externe Kundennummer hat. Namen, E-Mail-Adressen, Notizen zur Sperre und Server stehen nie darin. Neue Ereignisse und Felder können hinzukommen; unbekannte übergehst du.
+
+| Ereignis | Bedeutung |
+|---|---|
+| `site.created` | Webseite angelegt, sie wird gerade eingerichtet |
+| `site.active` | Webseite ist fertig eingerichtet |
+| `site.failed` | Anlegen oder Löschen ist fehlgeschlagen; `operation` ist `create` oder `delete` |
+| `site.suspended` | Ein Administrator hat die Webseite gesperrt |
+| `site.unsuspended` | Ein Administrator hat die Sperre aufgehoben |
+| `site.domain_changed` | Domain geändert; `previous_domain` nennt die alte |
+| `site.assigned` | Webseite gehört jetzt diesem Kunden |
+| `site.unassigned` | Webseite gehört diesem Kunden nicht mehr |
+| `site.deleted` | Webseite gelöscht |
+| `webhook.test` | Knopf „Test senden“; `data` enthält nur `"test": true` |
+
+Wechselt eine Webseite von einem Kunden zu einem anderen, kommen zwei Nachrichten: `site.unassigned` mit dem bisherigen und `site.assigned` mit dem neuen Kunden.
+
+### Signatur prüfen
+
+Der Kopf `OWPanel-Signature` hat die Form `t=<Unixzeit>,v1=<Signatur>`. Die Signatur ist HMAC-SHA256 über `<t>.<Inhalt>` mit dem Schlüssel. Prüfe sie immer am unveränderten Inhalt, bevor du ihn liest, und verwirf Nachrichten, deren `t` älter als 5 Minuten ist. Die Uhr deines Servers muss dafür stimmen.
+
+```php
+<?php
+// hooks/owpanel.php
+$secret = getenv('OWPANEL_WEBHOOK_SECRET');
+$body = file_get_contents('php://input');
+
+// Signatur und Alter prüfen, erst danach den Inhalt lesen.
+if (! is_string($secret) || $secret === ''
+    || ! preg_match('/^t=(\d+),v1=([0-9a-f]{64})$/', $_SERVER['HTTP_OWPANEL_SIGNATURE'] ?? '', $m)
+    || abs(time() - (int) $m[1]) > 300
+    || ! hash_equals(hash_hmac('sha256', $m[1] . '.' . $body, $secret), $m[2])) {
+    http_response_code(400);
+    exit;
+}
+
+$event = json_decode($body, true);
+
+// Dieselbe Nachricht kann mehrmals kommen: id ist der Primärschlüssel.
+$pdo = new PDO('mysql:host=localhost;dbname=homepage', 'homepage', getenv('DB_PASSWORD'));
+$new = $pdo->prepare('INSERT IGNORE INTO owpanel_events (id, type, body) VALUES (?, ?, ?)');
+$new->execute([$event['id'], $event['type'], $body]);
+
+// Verarbeiten übernimmt ein Cronjob; die Antwort geht sofort zurück.
+http_response_code(204);
+```
+
+### Zustellung
+
+- Jede Antwort mit 2xx innerhalb von 10 Sekunden gilt als zugestellt. Antworte deshalb sofort und verarbeite die Nachricht danach. Weiterleitungen folgt das Panel nicht.
+- Sonst versucht es das Panel nach 1 Minute, 5 Minuten, 30 Minuten, 2 Stunden und 12 Stunden erneut. Danach bekommst du eine [Benachrichtigung](docs:notifications) und kannst die Nachricht im Protokoll **erneut senden**.
+- Bei jedem Versuch sind `t` und Signatur neu; `id` und `occurred_at` bleiben. Prüfe das Alter also an `t`, und erkenne doppelte Nachrichten an der `id`.
+- Die Reihenfolge ist nicht garantiert. Lies nach einer Nachricht den aktuellen Stand über die API, und gleiche ihn zusätzlich einmal am Tag ab.
+- Das Protokoll zeigt die letzten 50 Zustellungen und reicht 30 Tage zurück.
 
 ## Fehler und Grenzen
 

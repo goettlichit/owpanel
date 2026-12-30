@@ -19,6 +19,8 @@ use App\Sites\PhpSettings;
 use App\Sites\SiteDeploy;
 use App\Support\Area;
 use App\Support\Audit;
+use App\Webhooks\WebhookEvent;
+use App\Webhooks\Webhooks;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -169,6 +171,7 @@ class SiteController extends Controller
                 'server' => $server->getKey(),
                 'type' => $type,
             ], $request->user());
+            Webhooks::site(WebhookEvent::SiteCreated, $site);
 
             return $site;
         });
@@ -233,6 +236,7 @@ class SiteController extends Controller
             return $refused;
         }
 
+        $previous = $site->customer_id === null ? null : Customer::find($site->customer_id);
         $site->forceFill(['customer_id' => $customer?->getKey(), 'admin_owned' => $adminOwned])->save();
 
         // Only IDs: names of customers do not belong in the audit log.
@@ -241,6 +245,13 @@ class SiteController extends Controller
             'customer_id' => $site->customer_id,
             'owner' => $site->owner(),
         ], $request->user());
+        // From one customer to another: gone there, new here.
+        if ($previous?->getKey() !== $customer?->getKey()) {
+            if ($previous !== null) {
+                Webhooks::site(WebhookEvent::SiteUnassigned, $site, customer: $previous);
+            }
+            Webhooks::site(WebhookEvent::SiteAssigned, $site);
+        }
 
         return redirect()->route('sites.website.show', $site)->with('status', match ($site->owner()) {
             Site::OWNER_CUSTOMER => __('sites.customer.toast_assigned', ['name' => $customer->display_name]),

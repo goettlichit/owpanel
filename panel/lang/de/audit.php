@@ -49,6 +49,12 @@ return [
             'updated' => 'API-Token geändert',
             'revoked' => 'API-Token widerrufen',
         ],
+        'webhook' => [
+            'created' => 'Webhooks eingeschaltet',
+            'updated' => 'Webhooks geändert',
+            'secret_renewed' => 'Neuer Schlüssel für Webhooks',
+            'removed' => 'Webhooks ausgeschaltet',
+        ],
         'auth' => [
             'password_reset' => 'Passwort per E-Mail-Link zurückgesetzt',
             'login' => 'Angemeldet',

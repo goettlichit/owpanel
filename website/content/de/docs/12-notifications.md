@@ -23,6 +23,7 @@ Das Panel meldet sich per E-Mail und als Push-Nachricht auf Handy oder Desktop, 
 - ein Dienst läuft nicht: nginx, MariaDB, fail2ban, Docker (auf einem Mailcow-Server), nftables oder PHP-FPM, sofern er auf dem Server eingeschaltet ist
 - Storage Box der Backups fast voll (ab 90 %, Entwarnung unter 85 %)
 - der Heartbeat an die Überwachung von außen schlägt seit 15 Minuten fehl
+- ein Webhook an die Homepage kam auch nach allen Wiederholungen nicht an
 - ein Projekt der [Docker-Apps](docs:apps) läuft nicht vollständig, oder das DNS einer seiner Domains zeigt nach 30 Minuten noch nicht auf das Gateway
 - für ein Projekt gibt es neuere Images, die es nicht selbst einspielt, oder ein automatisches Update ist gescheitert
 
