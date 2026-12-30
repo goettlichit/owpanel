@@ -6,7 +6,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
-## [0.13.0] - 2026-12-31
+## [0.13.0] - 2026-12-30
 
 Update from 0.12.1 from within the panel. No server scripts change. Webhooks stay off until you enter an address under System → API → Webhooks.
 
