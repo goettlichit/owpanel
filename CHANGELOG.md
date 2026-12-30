@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- "OWPanel Status", a small app for the menu bar of the Mac that shows the state of all servers (E-273). It is built from the source under `macos/`; the documentation has a page "Mac app".
+
 ## [0.14.0] - 2026-12-30
 
 Update from 0.13.0 from within the panel. No server scripts change.
