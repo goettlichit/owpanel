@@ -13,14 +13,14 @@ OWP_SYSTEMD_DIR="${OWP_SYSTEMD_DIR:-/etc/systemd/system}"
 # Repeatable. Puts back the previous files if systemd does not take the new
 # ones. A stopped timer (paused by the installer) stays stopped.
 owp_updates_schedule() {
-  local templates="$1" work unit source changed=0
+  local from="$1" work unit source changed=0
   local -A sources=(
     [apt-daily.timer]=owpanel-updates-timer.conf
     [apt-daily-upgrade.timer]=owpanel-updates-timer.conf
     [apt-daily-upgrade.service]=owpanel-updates-service.conf
   )
   for unit in "${!sources[@]}"; do
-    cmp -s "${templates}/systemd/${sources[$unit]}" "${OWP_SYSTEMD_DIR}/${unit}.d/owpanel.conf" || changed=1
+    cmp -s "${from}/systemd/${sources[$unit]}" "${OWP_SYSTEMD_DIR}/${unit}.d/owpanel.conf" || changed=1
   done
   if ((changed == 0)); then
     owp_log "unchanged: time of the automatic updates"
@@ -32,7 +32,7 @@ owp_updates_schedule() {
     source="${OWP_SYSTEMD_DIR}/${unit}.d/owpanel.conf"
     [[ ! -f "$source" ]] || cp -p "$source" "${work}/${unit}"
     install -d -m 0755 "${OWP_SYSTEMD_DIR}/${unit}.d"
-    install -m 0644 "${templates}/systemd/${sources[$unit]}" "$source"
+    install -m 0644 "${from}/systemd/${sources[$unit]}" "$source"
   done
 
   if systemctl daemon-reload && owp_updates_scheduled \
