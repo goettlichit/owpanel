@@ -16,13 +16,13 @@ If the server has more than one network card, for example a Hetzner Cloud privat
 
 ## Updates
 
-`unattended-upgrades` installs updates every night by itself: security updates from Debian and all updates from nginx.org and packages.sury.org (PHP). Under **Server → Updates** you see:
+Once a day, at about 5:00 in the time zone of the server, `unattended-upgrades` searches for updates and installs them right away: security updates from Debian and all updates from nginx.org and packages.sury.org (PHP). If the server was off at that time, it catches up after starting. Under **Server → Updates** you see:
 
 - whether automatic updates are active and when they last ran
 - which updates are still pending, with security updates highlighted
 - which packages were installed last, automatically or by hand
 
-The panel checks this every hour. **Check now** first refreshes the package lists of all sources and then reads the list again. **Install all** installs exactly this list (`apt-get dist-upgrade`), including the regular Debian updates that do not come automatically at night. Changed configuration files stay as they are; a restart may be needed afterwards. The panel deliberately does not move to a new Debian release.
+The panel checks this every hour. **Check now** first refreshes the package lists of all sources and then reads the list again. **Install all** installs exactly this list (`apt-get dist-upgrade`), including Debian updates that do not come automatically. Changed configuration files stay as they are; a restart may be needed afterwards. The panel deliberately does not move to a new Debian release.
 
 On the server the panel runs on, the card **OWPanel** shows the installed and the newest published version; the panel asks GitHub once a day. When a newer version is out, **Changes** leads to its release notes. With the box "I have read the changes" and **Update panel** you install it: the server downloads the release, checks checksum and signature, waits up to ten minutes for running tasks and then starts the installer. The panel is briefly unavailable meanwhile; the page reloads once the new version runs. Data and settings are kept. If something fails, the previous version keeps running, and **Last update** shows why.
 

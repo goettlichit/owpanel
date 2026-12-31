@@ -425,7 +425,7 @@ Grundlage ist E-042. Die Grundeinrichtung bindet zwei Paketquellen zusätzlich z
 - Die Quellen stehen als `/etc/apt/sources.list.d/owpanel-*.sources` mit `Signed-By` auf genau diesen Schlüssel.
 - `/etc/apt/preferences.d/owpanel-nginx` gibt Paketen von nginx.org Vorrang vor Debians NGINX.
 - MariaDB, Certbot und Fail2ban kommen weiter aus Debian.
-- `unattended-upgrades` spielt täglich die Sicherheitsupdates von Debian und alle Updates der beiden zusätzlichen Quellen ein (E-047). `server-provision` selbst aktualisiert keine Pakete.
+- `unattended-upgrades` spielt täglich die Sicherheitsupdates von Debian und alle Updates der beiden zusätzlichen Quellen ein (E-047), gegen 5 Uhr direkt nach dem Holen der Paketlisten (E-274, `server/lib/updates.sh`). Schon eingerichtete Server bekommen diese Zeit mit dem Update der Serverskripte über `setup-agent`. `server-provision` selbst aktualisiert keine Pakete.
 
 Die Pakete von nginx.org sind anders aufgebaut als Debians: NGINX läuft als `nginx`, und es gibt weder `sites-enabled` noch `snippets/`. OWPanel ergänzt deshalb eigene Dateien unter `/etc/nginx/conf.d/` und `/etc/nginx/owpanel/` und ersetzt die Begrüßungsseite `conf.d/default.conf`.
 

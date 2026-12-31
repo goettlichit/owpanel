@@ -8,6 +8,8 @@ SOURCE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 readonly SOURCE_ROOT
 # shellcheck source=server/lib/common.sh
 source "${SOURCE_ROOT}/lib/common.sh"
+# shellcheck source=server/lib/updates.sh
+source "${SOURCE_ROOT}/lib/updates.sh"
 
 readonly SUDOERS_FILE="/etc/sudoers.d/owpanel-agent"
 
@@ -97,6 +99,14 @@ install_sudoers() {
   [[ -z "$backup" ]] || rm -f "$backup"
 }
 
+# An update of the scripts does not run the provisioning again, so servers set
+# up earlier get the time of the automatic updates here (E-274). A failure
+# must not stop the update: the previous time then stays.
+update_schedule() {
+  [[ -f /etc/apt/apt.conf.d/21owpanel-auto-upgrades ]] || return 0
+  owp_updates_schedule "${SOURCE_ROOT}/templates" || owp_warn "the automatic updates keep their previous time"
+}
+
 warn_on_ssh_restrictions() {
   if sshd -T 2>/dev/null | grep -Eqi '^(allowusers|allowgroups) '; then
     owp_warn "sshd uses AllowUsers or AllowGroups, ${OWP_AGENT_USER} must be permitted there"
@@ -142,6 +152,7 @@ main() {
   fi
   install_tree
   install_sudoers
+  update_schedule
   warn_on_ssh_restrictions
   owp_result_ok
 }
