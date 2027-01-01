@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- "OWPanel Status", a small app for the menu bar of the Mac that shows the state of all servers (E-273). It is built from the source under `macos/`; the documentation has a page "Mac app".
+
 ### Security
 - `spomky-labs/cbor-php` 3.4.5: a crafted passkey request could use a lot of time and memory (GHSA-g5f9-xc77-6mhq). Data was not at risk.
 

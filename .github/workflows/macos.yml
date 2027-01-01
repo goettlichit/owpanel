@@ -1,0 +1,45 @@
+# Builds and tests the menu bar app for the Mac (E-273). The app is signed
+# only for local use, there is no Apple developer certificate here.
+name: Mac app
+
+on:
+  push:
+    branches: [main]
+    paths: ['macos/**', '.github/workflows/macos.yml']
+  pull_request:
+    paths: ['macos/**', '.github/workflows/macos.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: macos
+    steps:
+      # Pinned to a commit, because tags can be moved.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version
+      - name: Test
+        run: xcodebuild test -project OWPanelBar.xcodeproj -scheme OWPanelBar -destination 'platform=macOS' -derivedDataPath build -resultBundlePath build/tests.xcresult -testLanguage de -testRegion DE
+      - name: Pictures of the app
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/pictures || true
+      - name: Build
+        run: |
+          xcodebuild build -project OWPanelBar.xcodeproj -scheme OWPanelBar -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build
+          codesign --verify --strict build/Build/Products/Release/OWPanelBar.app
+          ditto -c -k --keepParent build/Build/Products/Release/OWPanelBar.app build/OWPanelBar.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: owpanel-mac-app
+          path: |
+            macos/build/OWPanelBar.zip
+            macos/build/pictures
+          retention-days: 7

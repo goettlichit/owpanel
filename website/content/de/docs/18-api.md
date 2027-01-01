@@ -167,7 +167,7 @@ Trag vor dem ersten Einsatz bei allen vorhandenen Kunden die „Kundennummer der
 
 ## Status der Server
 
-`GET /status` mit dem Recht `status:read` zeigt auf einen Blick, wie es allen Servern geht, etwa für eine Anzeige auf dem eigenen Rechner. Der Aufruf liest nur und ändert nichts.
+`GET /status` mit dem Recht `status:read` zeigt auf einen Blick, wie es allen Servern geht, etwa für die [Mac-App](docs:mac-app) in der Menüleiste. Der Aufruf liest nur und ändert nichts.
 
 ```json
 {

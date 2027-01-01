@@ -312,7 +312,7 @@ Auf Wunsch des Entwicklers vom 2026-12-29. Gesperrt wird weiter nur von Hand; de
 - [x] Release 0.13.0 am 2026-12-30 mit den Webhooks und der Übersicht aller API-Aufrufe (E-271, PR #133)
 - [x] Status aller Server über die API mit eigenem Recht `status:read` (E-272, PR #137)
 - [x] Release 0.14.0 am 2026-12-30 mit dem Status aller Server über die API
-- [ ] App für die Menüleiste des Mac, die diesen Status anzeigt
+- [ ] App für die Menüleiste des Mac unter `macos/`, die diesen Status anzeigt (E-273), mit Anleitung auf Deutsch und Englisch
 - [ ] Anbindung der goettlichIT-Homepage als Praxistest
 
 **Fertig, wenn:** Die Homepage legt beim Aktivieren eines Webhostings den Kunden im Panel an und erfährt über Webhooks, wenn sich an seinen Websites etwas ändert.
