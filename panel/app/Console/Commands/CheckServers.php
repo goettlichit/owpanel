@@ -97,6 +97,10 @@ class CheckServers extends Command
                 // The state of the apps more often than the maintenance (E-245).
                 app(MaintenanceCheck::class)->readAppStatus($server);
             }
+            if ($server->check_error === null && $server->application()) {
+                // New images at the set hour, installed right away (E-275).
+                app(MaintenanceCheck::class)->scheduledImages($server);
+            }
         } catch (Throwable $e) {
             report($e);
 

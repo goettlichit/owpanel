@@ -86,8 +86,12 @@
                                                                 {{ __('apps.updates.version_change', ['from' => $image['version'], 'to' => $image['latest']]) }}
                                                             @endif
                                                             <x-badge tone="warning">{{ __('apps.updates.changes.'.$app->imageChange($image['service'])) }}</x-badge>
+                                                            <div class="text-secondary">{{ __('apps.updates.reasons.'.$app->updateReason($image['service'])) }}</div>
                                                         </div>
                                                     @endforeach
+                                                @endif
+                                                @if ($app->server)
+                                                    <div class="text-secondary small">{{ __('apps.updates.next', ['time' => \App\Servers\MaintenanceCheck::nextImages($app->server)->isoFormat('L LT')]) }}</div>
                                                 @endif
                                             </td>
                                             <td>

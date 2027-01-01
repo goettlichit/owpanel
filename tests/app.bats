@@ -504,7 +504,7 @@ fake_update_docker() {
 echo "docker \$*" >>"${BATS_TEST_TMPDIR}/calls"
 state="${BATS_TEST_TMPDIR}/pulled"
 case "\$*" in
-  *" pull --quiet") [ ! -e "${BATS_TEST_TMPDIR}/pull-fails" ] || exit 1; touch "\$state" ;;
+  *" pull --quiet"|*" pull --quiet "*) [ ! -e "${BATS_TEST_TMPDIR}/pull-fails" ] || exit 1; touch "\$state" ;;
   "image inspect --format {{.Id}} nginx:alpine") [ -e "\$state" ] && echo sha256:new || echo sha256:old ;;
   "image inspect --format {{.Id}} busybox:1") echo sha256:box ;;
   *" ps --all --quiet") printf 'aaaaaaaaaaaa\\nbbbbbbbbbbbb\\n' ;;
@@ -535,6 +535,27 @@ STUB
   OWP_APP_SETTLE=0 OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-update" --name demo
   [ "$(jq -c '.updated' <<<"${lines[-1]}")" = '[]' ]
   ! grep -q ' up ' "${BATS_TEST_TMPDIR}/calls"
+}
+
+@test "app-update takes only the named services (E-275)" {
+  export OWP_APPS_DIR="${BATS_TEST_TMPDIR}/apps"
+  fake_update_docker
+  app_script app-update
+  sed -i 's/^  owp_check_os$/  :/' "${BATS_TEST_TMPDIR}/app-update"
+  OWP_APP_SETTLE=0 OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-update" --name demo --service web
+  [ "$status" -eq 0 ]
+  [ "$(jq -c '.updated' <<<"${lines[-1]}")" = '["web"]' ]
+  grep -q 'compose .* pull --quiet web$' "${BATS_TEST_TMPDIR}/calls"
+  grep -q 'compose .* up --detach --no-deps --quiet-pull --pull missing web$' "${BATS_TEST_TMPDIR}/calls"
+
+  : >"${BATS_TEST_TMPDIR}/calls"
+  OWP_APP_SETTLE=0 OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-update" --name demo --service gone
+  [ "${lines[-1]}" = '{"ok":false,"script":"app-update","error":"service_not_found"}' ]
+  ! grep -q ' pull ' "${BATS_TEST_TMPDIR}/calls"
+  for bad in '--quiet' 'a b' '$(id)'; do
+    OWP_DOCKER="${BATS_TEST_TMPDIR}/bin/docker" run bash "${BATS_TEST_TMPDIR}/app-update" --name demo --service "$bad"
+    [[ "${lines[-1]}" == *'"error":"invalid_arguments"'* ]]
+  done
 }
 
 @test "app-update puts the previous image back when the app does not run with the new one" {
