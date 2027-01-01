@@ -23,3 +23,7 @@ panel/storage/framework/views/*
 .vscode/
 .DS_Store
 *.log
+
+# Mac app
+macos/build/
+xcuserdata/
