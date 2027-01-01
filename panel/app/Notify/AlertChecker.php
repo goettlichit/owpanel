@@ -537,12 +537,12 @@ final class AlertChecker
             route('apps.show', $app),
         );
 
-        // Newer images in the registries (E-237); none to report when the
-        // update mode installs them at night by itself (E-255).
-        $updates = $app->imageUpdates();
+        // Newer images in the registries (E-237) that wait for the
+        // administrator; not those the project installs by itself (E-275).
+        $updates = $app->waitingUpdates();
         $this->apply(
             NotificationEvent::AppImageUpdate, "app_image_update:{$app->getKey()}",
-            is_array($app->images) && $app->status !== DockerApp::STATUS_REMOVING ? $updates !== [] && ! ($app->updatesAutomatically() && ($app->auto_update_tried !== $app->updateSignature() || $app->busy())) : null,
+            is_array($app->images) && $app->status !== DockerApp::STATUS_REMOVING ? $updates !== [] : null,
             ['app' => $app->name, 'server' => (string) $app->server?->name, 'services' => implode(', ', $updates)],
             route('apps.show', $app),
         );

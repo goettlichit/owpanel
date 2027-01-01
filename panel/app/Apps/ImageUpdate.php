@@ -7,7 +7,6 @@ use App\Models\ServerTask;
 use App\Models\User;
 use App\Servers\ScriptCall;
 use App\Support\Audit;
-use Carbon\CarbonInterface;
 
 /**
  * Updates the images of an app (E-237, E-255): a backup first, as its own
@@ -27,41 +26,39 @@ final class ImageUpdate
         if ($app->server->backupActive()) {
             $backup = ServerTask::start($app->server, ScriptCall::appBackupBeforeUpdate($app->name, ! $app->backup_stop), $user, app: $app);
         }
+        // By hand all images, by itself only those it may (E-275).
+        $services = $automatic ? $app->automaticUpdates() : [];
         Audit::record($automatic ? 'app.auto_update' : 'app.update', $app, [
             'name' => $app->name,
-            'services' => $app->imageUpdates(),
-            'change' => $app->updateChange(),
+            'services' => $automatic ? $services : $app->imageUpdates(),
+            'change' => $app->updateChange($automatic ? $services : null),
             'backup' => $backup !== null,
         ], $user);
-        ServerTask::start($app->server, ScriptCall::appUpdate($app->name), $user, after: $backup, app: $app);
+        ServerTask::start($app->server, ScriptCall::appUpdate($app->name, $services), $user, after: $backup, app: $app);
 
         return $backup !== null;
     }
 
     /**
-     * The automatic updates of one application server (E-255), in the hour
-     * set for them: apps whose update mode covers the waiting images, that are idle and whose images were not tried before. Images that failed
+     * The automatic updates of one application server, right after the
+     * scheduled check found newer images (E-275): idle apps with images they
+     * may install by themselves and did not try before. Images that failed
      * once wait for a newer one or for an update by hand.
      *
      * @return int how many updates started
      */
-    public static function runDue(string $serverId, ?CarbonInterface $now = null): int
+    public static function runDue(string $serverId): int
     {
-        $now = ($now ?? now())->copy()->setTimezone((string) config('owpanel.timezone'));
-        if ((int) $now->format('G') !== DockerApp::updateHour()) {
-            return 0;
-        }
         $started = 0;
         DockerApp::with('server')->where('server_id', $serverId)
-            ->where('update_mode', '!=', DockerApp::UPDATE_MANUAL)
+            ->where('update_mode', DockerApp::UPDATE_SAFE)
             ->whereIn('status', [DockerApp::STATUS_RUNNING, DockerApp::STATUS_STOPPED])
             ->get()
             ->each(function (DockerApp $app) use (&$started): void {
-                $signature = $app->updateSignature();
-                if (! $app->updatesAutomatically() || $app->auto_update_tried === $signature || $app->busy()) {
+                if ($app->automaticUpdates() === [] || $app->automaticTried() || $app->busy()) {
                     return;
                 }
-                $app->forceFill(['auto_update_tried' => $signature])->save();
+                $app->forceFill(['auto_update_tried' => $app->updateSignature()])->save();
                 self::start($app, null, automatic: true);
                 $started++;
             });

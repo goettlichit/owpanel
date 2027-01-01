@@ -142,6 +142,7 @@
                                             {{ $service['image'] }}
                                             @if ($dockerApp->imageState($service['service']) === 'update')
                                                 <x-badge tone="warning">{{ __('apps.show.images_states.update') }} · {{ __('apps.updates.changes.'.$dockerApp->imageChange($service['service'])) }}</x-badge>
+                                                <div>{{ __('apps.updates.reasons.'.$dockerApp->updateReason($service['service'])) }}</div>
                                             @endif
                                         </td>
                                         @can('update', $dockerApp)

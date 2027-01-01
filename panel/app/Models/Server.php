@@ -115,6 +115,7 @@ class Server extends Model
             // Update state of an application on an observed server (E-215).
             'app_updates' => 'array',
             'app_updates_checked_at' => 'datetime',
+            'images_scheduled_at' => 'datetime',
             // Ports that Docker publishes past the firewall (E-216).
             'published_ports' => 'array',
             // Docker's version and containers (E-219).

@@ -28,6 +28,9 @@ class MaintenanceCheck
     /** Minutes between two readings of the apps' state (E-245). */
     public const APP_STATUS_MINUTES = 5;
 
+    /** Apps whose containers and images are read. */
+    private const APP_STATES = [DockerApp::STATUS_RUNNING, DockerApp::STATUS_STOPPED, DockerApp::STATUS_FAILED];
+
     private const COMMIT = '/^[0-9a-f]{12}$/';
 
     private const LATEST = '/^[0-9a-f]{40}$/';
@@ -46,9 +49,6 @@ class MaintenanceCheck
 
     public function run(Server $server): void
     {
-        // "Check now" and the first check clear the time; the images of the
-        // apps then follow at once instead of after hours.
-        $forced = $server->updates_checked_at === null;
         $updates = $this->call($server, ScriptCall::serverUpdates());
         $error = is_string($updates) ? $updates : null;
         $parsed = is_array($updates) ? $this->parseUpdates($updates) : null;
@@ -99,7 +99,7 @@ class MaintenanceCheck
         // An application server has no websites or certificates (E-219);
         // the state of its apps is read instead (E-223).
         if ($server->application()) {
-            $this->readApps($server, $forced);
+            $this->readApps($server);
 
             return;
         }
@@ -341,10 +341,10 @@ class MaintenanceCheck
 
     /**
      * Reads the state of all apps of an application server (app-status),
-     * every few hours their images (E-237), and once a day compares the
+     * the images once after a deploy (E-275), and once a day compares the
      * directories and Compose projects with the panel (E-214).
      */
-    private function readApps(Server $server, bool $forced): void
+    private function readApps(Server $server): void
     {
         $hasApps = DockerApp::where('server_id', $server->getKey())->exists();
         $compare = Leftovers::isDue($server) && ! Leftovers::busy($server);
@@ -363,16 +363,81 @@ class MaintenanceCheck
         }
         $this->storeAppStatus($server, $answer);
 
-        // A script of this version; outdated scripts are brought up to date first.
-        if (! $server->scriptsOutdated() && ($forced || DockerApp::where('server_id', $server->getKey())
-            ->where(fn ($query) => $query->whereNull('images_checked_at')->orWhere('images_checked_at', '<', now()->subHours(DockerApp::imageIntervalHours())))
-            ->exists())) {
-            $this->checkImages($server);
-        }
-        // Automatic updates in their hour, after a fresh look (E-255).
+        // Once after a deploy, which may have brought other images; otherwise
+        // only at the set time (E-275). Needs a script of this version.
         if (! $server->scriptsOutdated()) {
+            DockerApp::where('server_id', $server->getKey())->whereNull('images_checked_at')
+                ->whereIn('status', self::APP_STATES)->pluck('name')
+                ->each(fn (string $name) => $this->checkImages($server, $name));
+        }
+    }
+
+    /**
+     * Whether the scheduled look for new images is due (E-275): in the set
+     * hour, in the panel's time zone, and a day, a week or 30 days after the
+     * last one. Missed, for example because the server was off, it follows
+     * at that hour of the next day.
+     */
+    public static function imagesDue(Server $server): bool
+    {
+        if (! self::imagesHour($server)) {
+            return false;
+        }
+        $last = $server->images_scheduled_at?->copy()->setTimezone(self::zone());
+
+        return ($last === null || $last->toDateString() <= now()->setTimezone(self::zone())->subDays(self::imageDays())->toDateString())
+            && DockerApp::where('server_id', $server->getKey())->exists();
+    }
+
+    /**
+     * Whether this is the hour of the images on a server that can take it.
+     */
+    private static function imagesHour(Server $server): bool
+    {
+        return $server->application() && ! $server->scriptsOutdated()
+            && (int) now()->setTimezone(self::zone())->format('G') === DockerApp::updateHour();
+    }
+
+    /**
+     * When the next scheduled look comes, for the page.
+     */
+    public static function nextImages(Server $server): Carbon
+    {
+        $now = now()->setTimezone(self::zone());
+        $next = $now->copy()->setTime(DockerApp::updateHour(), 0);
+        if ($server->images_scheduled_at !== null) {
+            $next = $next->max($server->images_scheduled_at->copy()->setTimezone(self::zone())
+                ->addDays(self::imageDays())->setTime(DockerApp::updateHour(), 0));
+        }
+
+        return $next->copy()->endOfHour()->isBefore($now) ? $next->addDay() : $next;
+    }
+
+    /**
+     * Looks for new images at the set time and installs at once what the
+     * projects may install by themselves (E-275). An app that is busy, with
+     * its backup for example, gets its turn within the same hour.
+     */
+    public function scheduledImages(Server $server): void
+    {
+        if (self::imagesDue($server)) {
+            // Failed: again tomorrow, not only after a week or a month.
+            $server->forceFill(['images_scheduled_at' => $this->checkImages($server) ? now() : now()->subDays(self::imageDays() - 1)])->save();
+        }
+        if (self::imagesHour($server) && $server->images_scheduled_at !== null
+            && $server->images_scheduled_at->greaterThan(now()->subHour())) {
             ImageUpdate::runDue($server->getKey());
         }
+    }
+
+    private static function imageDays(): int
+    {
+        return intdiv(DockerApp::imageIntervalHours(), 24);
+    }
+
+    private static function zone(): string
+    {
+        return (string) config('owpanel.timezone');
     }
 
     /**
@@ -431,26 +496,26 @@ class MaintenanceCheck
     }
 
     /**
-     * Whether newer images wait in the registries (app-images, E-237). An
-     * app the answer does not name, or a failed check, keeps its last state.
+     * Whether newer images wait in the registries (app-images, E-237), for
+     * all apps of the server or one. An app the answer does not name keeps
+     * its last state. Returns false if the check failed.
      */
-    private function checkImages(Server $server): void
+    private function checkImages(Server $server, ?string $name = null): bool
     {
-        $answer = $this->call($server, ScriptCall::appImages());
+        $answer = $this->call($server, ScriptCall::appImages($name));
         if (! is_array($answer) || ! is_array($answer['apps'] ?? null)) {
-            return;
+            return false;
         }
         foreach ($answer['apps'] as $entry) {
             if (! is_array($entry) || ! is_string($entry['name'] ?? null)) {
                 continue;
             }
             $images = DockerApp::parseImages($entry['images'] ?? null);
-            if ($images === null) {
-                continue;
-            }
             DockerApp::where('server_id', $server->getKey())->where('name', $entry['name'])
-                ->whereIn('status', [DockerApp::STATUS_RUNNING, DockerApp::STATUS_STOPPED, DockerApp::STATUS_FAILED])
-                ->each(fn (DockerApp $app) => $app->forceFill(['images' => $images, 'images_checked_at' => now()])->save());
+                ->whereIn('status', self::APP_STATES)
+                ->each(fn (DockerApp $app) => $app->forceFill(['images' => $images ?? $app->images, 'images_checked_at' => now()])->save());
         }
+
+        return true;
     }
 }

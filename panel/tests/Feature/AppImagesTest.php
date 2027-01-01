@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Apps\ImageUpdate;
 use App\Enums\ServerScript;
 use App\Enums\TaskStatus;
 use App\Models\DockerApp;
@@ -13,6 +12,7 @@ use App\Models\User;
 use App\Servers\MaintenanceCheck;
 use App\Servers\ScriptRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\Fakes\ScriptedRunner;
 use Tests\TestCase;
 
@@ -70,7 +70,7 @@ class AppImagesTest extends TestCase
         return $runner;
     }
 
-    public function test_the_maintenance_check_looks_for_new_images_every_few_hours_and_compares_once_a_day(): void
+    public function test_the_maintenance_check_looks_for_images_after_a_deploy_and_compares_once_a_day(): void
     {
         $runner = $this->runner();
 
@@ -89,27 +89,6 @@ class AppImagesTest extends TestCase
         $runner->calls = [];
         app(MaintenanceCheck::class)->run($this->server->fresh());
         $this->assertSame(['server-updates', 'app-status'], $runner->scripts());
-
-        // Every 24 hours by default (E-255).
-        $this->travel(6)->hours();
-        $runner->calls = [];
-        app(MaintenanceCheck::class)->run($this->server->fresh());
-        $this->assertSame(['server-updates', 'app-status'], $runner->scripts());
-        $this->travel(18)->hours();
-        $runner->calls = [];
-        app(MaintenanceCheck::class)->run($this->server->fresh());
-        $this->assertSame(['server-updates', 'app-status', 'app-images'], $runner->scripts());
-
-        // Or as set under Apps → Updates, here weekly (E-260).
-        Setting::put(Setting::APP_IMAGE_INTERVAL, '168');
-        $this->travel(25)->hours();
-        $runner->calls = [];
-        app(MaintenanceCheck::class)->run($this->server->fresh());
-        $this->assertSame(['server-updates', 'app-status'], $runner->scripts());
-        $this->travel(144)->hours();
-        $runner->calls = [];
-        app(MaintenanceCheck::class)->run($this->server->fresh());
-        $this->assertSame(['server-updates', 'app-status', 'app-images'], $runner->scripts());
     }
 
     public function test_compare_now_runs_the_comparison_within_the_next_minute(): void
@@ -272,7 +251,7 @@ class AppImagesTest extends TestCase
         $this->assertSame('patch', DockerApp::changeOf('11.4.2', '11.4.3-noble'));
         $this->assertSame('unknown', DockerApp::changeOf('', '2.0.0'));
         $this->assertSame('unknown', DockerApp::changeOf('latest', 'stable'));
-        $this->assertSame('unknown', DockerApp::changeOf('2.4.0', '2.3.9'));
+        $this->assertSame('older', DockerApp::changeOf('2.4.0', '2.3.9'));
 
         $images = DockerApp::parseImages([
             ['service' => 'web', 'image' => 'nginx:1', 'state' => 'update', 'version' => '1.27.0', 'latest' => '1.27.1', 'digest' => 'sha256:'.str_repeat('b', 64)],
@@ -328,42 +307,126 @@ class AppImagesTest extends TestCase
         $this->assertSame('safe', $this->project->fresh()->update_mode);
     }
 
-    public function test_automatic_updates_run_in_their_hour_as_the_mode_allows_and_once_per_image(): void
+    /**
+     * The command that runs every minute, at a time in the panel's time zone.
+     */
+    private function at(string $time): void
     {
-        $runner = $this->runner([
+        $this->travelTo(Carbon::parse($time, (string) config('owpanel.timezone')));
+        $this->server->forceFill(['checked_at' => now(), 'last_seen_at' => now(), 'updates_checked_at' => now()])->save();
+        app(MaintenanceCheck::class)->scheduledImages($this->server->fresh());
+    }
+
+    private const PATCH = ['service' => 'web', 'image' => 'nginx:1', 'state' => 'update', 'version' => '1.27.0', 'latest' => '1.27.1'];
+
+    private const MAJOR = ['service' => 'db', 'image' => 'mariadb:lts', 'state' => 'update', 'version' => '11.4.2', 'latest' => '12.0.1'];
+
+    private const NO_VERSION = ['service' => 'worker', 'image' => 'tool:latest', 'state' => 'update', 'version' => '', 'latest' => ''];
+
+    /**
+     * @param  list<array<string, string>>  $images
+     */
+    private function registry(array $images, array $more = []): ScriptedRunner
+    {
+        return $this->runner($more + [
+            'app-images' => ['apps' => [['name' => 'demo', 'images' => $images]]],
             'app-backup' => ['name' => 'demo', 'snapshot' => '1a2b3c4d', 'kind' => 'update', 'bytes' => 10, 'bytes_added' => 1, 'services' => self::SERVICES],
             'app-update' => ['name' => 'demo', 'updated' => ['web'], 'services' => self::SERVICES],
         ]);
-        $patch = [['service' => 'web', 'image' => 'nginx:1', 'state' => 'update', 'version' => '1.27.0', 'latest' => '1.27.1', 'digest' => 'sha256:'.str_repeat('b', 64)]];
-        $major = [['service' => 'web', 'image' => 'nginx:1', 'state' => 'update', 'version' => '1.27.0', 'latest' => '2.0.0', 'digest' => 'sha256:'.str_repeat('d', 64)]];
-        $four = now()->setTimezone((string) config('owpanel.timezone'))->setTime(4, 10);
+    }
 
-        // By hand: never.
-        $this->project->forceFill(['images' => $patch])->save();
-        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four));
+    public function test_images_are_checked_once_at_the_set_time_and_not_with_the_hourly_maintenance(): void
+    {
+        $runner = $this->registry([self::MAJOR]);
+        $this->project->forceFill(['images_checked_at' => now()->subDays(40)])->save();
+        foreach (['2027-01-04 03:59', '2027-01-04 05:00', '2027-01-04 13:00'] as $time) {
+            $this->at($time);
+            app(MaintenanceCheck::class)->run($this->server->fresh());
+        }
+        $this->assertNotContains('app-images', $runner->scripts());
 
-        // Safe: a bug fix, only in its hour.
-        $this->project->forceFill(['update_mode' => DockerApp::UPDATE_SAFE])->save();
-        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four->copy()->setTime(5, 10)));
-        // A new major version waits for the hand.
-        $this->project->forceFill(['images' => $major])->save();
-        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four));
-        $this->project->forceFill(['images' => $patch])->save();
-        $this->assertSame(1, ImageUpdate::runDue($this->server->id, $four));
-        $this->assertSame(['app-backup', 'app-update'], $runner->scripts());
-        $update = ServerTask::where('script', ServerScript::AppUpdate->value)->sole();
-        $this->assertNull($update->user_id);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'app.auto_update']);
-        $this->assertSame('1.27.1', $this->project->fresh()->images[0]['version']);
-
-        // The same images are tried once: a failed try waits for newer ones.
         $runner->calls = [];
-        $this->project->forceFill(['images' => $patch])->save();
-        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four));
-        $this->assertSame([], $runner->scripts());
+        foreach (['2027-01-05 04:00', '2027-01-05 04:01', '2027-01-05 04:59', '2027-01-06 03:59', '2027-01-06 04:03'] as $time) {
+            $this->at($time);
+        }
+        $this->assertSame(['app-images', 'app-images'], $runner->scripts());
 
-        // A new major version stays a job by hand (E-260).
-        $this->project->forceFill(['images' => $major])->save();
-        $this->assertSame(0, ImageUpdate::runDue($this->server->id, $four));
+        // Weekly, and a check by hand does not move it.
+        Setting::put(Setting::APP_IMAGE_INTERVAL, '168');
+        $runner->calls = [];
+        $this->project->forceFill(['images_checked_at' => now()->addDays(3)])->save();
+        foreach (range(7, 13) as $day) {
+            $this->at(sprintf('2027-01-%02d 04:00', $day));
+        }
+        $this->assertCount(1, $runner->calls);
+        $this->assertSame('2027-01-13', $this->server->fresh()->images_scheduled_at->toDateString());
+        $this->assertSame('2027-01-20 04:00', MaintenanceCheck::nextImages($this->server->fresh())->format('Y-m-d H:i'));
+
+        // After a deploy once, with the next maintenance.
+        $runner->calls = [];
+        $this->project->forceFill(['images_checked_at' => null])->save();
+        app(MaintenanceCheck::class)->run($this->server->fresh());
+        app(MaintenanceCheck::class)->run($this->server->fresh());
+        $this->assertCount(1, array_keys($runner->scripts(), 'app-images', true));
+    }
+
+    public function test_a_failed_weekly_check_is_repeated_the_next_day(): void
+    {
+        Setting::put(Setting::APP_IMAGE_INTERVAL, '168');
+        $this->app->instance(ScriptRunner::class, $runner = new ScriptedRunner([]));
+        $this->at('2027-01-04 04:00');
+        $this->at('2027-01-04 04:01');
+        $this->at('2027-01-05 04:00');
+        $this->assertCount(2, $runner->calls);
+    }
+
+    public function test_what_the_check_finds_is_installed_at_once_each_container_for_itself(): void
+    {
+        $runner = $this->registry([self::PATCH, self::MAJOR, self::NO_VERSION]);
+        $this->at('2027-01-04 04:00');
+        $this->assertSame(['app-images'], $runner->scripts());
+        $this->assertSame('manual', $this->project->fresh()->updateReason('web'));
+
+        $this->project->forceFill(['update_mode' => DockerApp::UPDATE_SAFE])->save();
+        $runner->calls = [];
+        $this->at('2027-01-05 04:00');
+        $this->assertSame(['app-images', 'app-backup', 'app-update'], $runner->scripts());
+        $this->assertSame(['--name', 'demo', '--service', 'web', '--service', 'worker'], $runner->calls[2]->arguments);
+        $this->assertNull(ServerTask::where('script', ServerScript::AppUpdate->value)->sole()->user_id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'app.auto_update']);
+
+        // The major version still waits; the others run now.
+        $project = $this->project->fresh();
+        $this->assertSame(['db'], $project->imageUpdates());
+        $this->assertSame(['db'], $project->waitingUpdates());
+        $this->assertSame('change', $project->updateReason('db'));
+        $this->assertSame('1.27.1', $project->images[0]['version']);
+        $this->at('2027-01-05 04:01');
+        $this->assertCount(3, $runner->calls);
+        $this->actingAs($this->admin())->get('/apps/updates')->assertOk()->assertSee(__('apps.updates.reasons.change'));
+        $this->actingAs($this->admin())->get("/apps/{$project->id}")->assertOk();
+    }
+
+    public function test_a_failed_automatic_update_is_tried_once_and_then_waits_for_the_hand(): void
+    {
+        $runner = $this->registry([self::PATCH]);
+        unset($runner->answers['app-update']);
+        $this->project->forceFill(['update_mode' => DockerApp::UPDATE_SAFE])->save();
+        $this->at('2027-01-04 04:00');
+        $this->at('2027-01-05 04:00');
+        $this->assertCount(1, array_keys($runner->scripts(), 'app-update', true));
+        $this->assertSame(['failed', ['web']], [$this->project->fresh()->updateReason('web'), $this->project->fresh()->waitingUpdates()]);
+    }
+
+    public function test_a_busy_project_gets_its_turn_in_the_same_hour(): void
+    {
+        $runner = $this->registry([self::PATCH]);
+        $this->project->forceFill(['update_mode' => DockerApp::UPDATE_SAFE])->save();
+        $task = ServerTask::factory()->create(['server_id' => $this->server->id, 'app_id' => $this->project->id, 'script' => ServerScript::AppBackup, 'status' => TaskStatus::Running]);
+        $this->at('2027-01-04 04:00');
+        $this->assertSame(['app-images'], $runner->scripts());
+        $task->forceFill(['status' => TaskStatus::Succeeded])->save();
+        $this->at('2027-01-04 04:10');
+        $this->assertSame(['app-images', 'app-backup', 'app-update'], $runner->scripts());
     }
 }

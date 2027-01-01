@@ -79,9 +79,18 @@ class DockerApp extends Model
 
     public const CHANGE_MAJOR = 'major';
 
+    /** The tag points to an older version than the one that runs. */
+    public const CHANGE_OLDER = 'older';
+
     public const CHANGE_UNKNOWN = 'unknown';
 
-    public const CHANGES = [self::CHANGE_REBUILD, self::CHANGE_PATCH, self::CHANGE_MINOR, self::CHANGE_MAJOR, self::CHANGE_UNKNOWN];
+    public const CHANGES = [self::CHANGE_REBUILD, self::CHANGE_PATCH, self::CHANGE_MINOR, self::CHANGE_MAJOR, self::CHANGE_OLDER, self::CHANGE_UNKNOWN];
+
+    /**
+     * What an automatic update takes over (E-260). Images without a version,
+     * mostly on tags like :latest, are included by choice (E-275).
+     */
+    public const AUTOMATIC_CHANGES = [self::CHANGE_REBUILD, self::CHANGE_PATCH, self::CHANGE_UNKNOWN];
 
     /**
      * Lowercase letters, digits and hyphens, 2 to 32 characters, as
@@ -294,9 +303,11 @@ class DockerApp extends Model
         if ($task->script === ServerScript::AppUpdate) {
             $services = $succeeded ? self::parseServices($result['services'] ?? null) : null;
             if ($succeeded) {
+                // Only some services (E-275); others with the same image follow.
+                $chosen = self::updatedServices($task);
                 $this->forceFill([
                     // The newer version runs now (E-255).
-                    'images' => array_map(fn (array $image): array => $image['state'] === 'update'
+                    'images' => array_map(fn (array $image): array => $image['state'] === 'update' && ($chosen === null || in_array($image['service'], $chosen, true))
                         ? [...$image, 'state' => 'current', 'version' => (string) ($image['latest'] ?? '') !== '' ? $image['latest'] : ($image['version'] ?? ''), 'latest' => '', 'digest' => '']
                         : $image, (array) $this->images),
                     'images_checked_at' => now(),
@@ -550,8 +561,11 @@ class DockerApp extends Model
             ? [(int) $match[1], (int) ($match[2] ?? 0), (int) ($match[3] ?? 0)] : null;
         $from = $parse($version);
         $to = $parse($latest);
-        if ($from === null || $to === null || $to < $from) {
+        if ($from === null || $to === null) {
             return self::CHANGE_UNKNOWN;
+        }
+        if ($to < $from) {
+            return self::CHANGE_OLDER;
         }
 
         return match (true) {
@@ -562,13 +576,16 @@ class DockerApp extends Model
     }
 
     /**
-     * The largest change among the newer images, null without one.
+     * The largest change among the newer images, null without one; of some
+     * services or of all.
+     *
+     * @param  list<string>|null  $services
      */
-    public function updateChange(): ?string
+    public function updateChange(?array $services = null): ?string
     {
         $largest = null;
         foreach (is_array($this->images) ? $this->images : [] as $image) {
-            if (($image['state'] ?? '') !== 'update') {
+            if (($image['state'] ?? '') !== 'update' || ($services !== null && ! in_array($image['service'], $services, true))) {
                 continue;
             }
             $change = self::changeOf((string) ($image['version'] ?? ''), (string) ($image['latest'] ?? ''));
@@ -595,17 +612,76 @@ class DockerApp extends Model
     }
 
     /**
-     * Whether the update mode takes the waiting images over by itself
-     * (E-255): "safe" new builds and fixes, "all" everything.
+     * The services whose newer image the project installs by itself
+     * (E-255), each for itself: one that waits for the hand does not hold up
+     * the others (E-275).
+     *
+     * @return list<string>
      */
-    public function updatesAutomatically(): bool
+    public function automaticUpdates(): array
     {
-        $change = $this->updateChange();
+        return $this->update_mode === self::UPDATE_SAFE ? array_values(array_filter(
+            $this->imageUpdates(),
+            fn (string $service): bool => in_array($this->imageChange($service), self::AUTOMATIC_CHANGES, true),
+        )) : [];
+    }
 
-        return $change !== null && match ($this->update_mode) {
-            self::UPDATE_SAFE => in_array($change, [self::CHANGE_REBUILD, self::CHANGE_PATCH], true),
-            default => false,
+    /**
+     * Whether the automatic update already tried these images; it does so
+     * only once (E-255).
+     */
+    public function automaticTried(): bool
+    {
+        return $this->auto_update_tried === $this->updateSignature();
+    }
+
+    /**
+     * The services whose newer image waits for the administrator: not one
+     * for the automatic update, or one it failed with.
+     *
+     * @return list<string>
+     */
+    public function waitingUpdates(): array
+    {
+        $automatic = $this->automaticUpdates();
+
+        return $automatic !== [] && $this->automaticTried() && ! $this->busy()
+            ? $this->imageUpdates()
+            : array_values(array_diff($this->imageUpdates(), $automatic));
+    }
+
+    /**
+     * Why a newer image is not installed yet: "manual", "change", "failed"
+     * or "scheduled" (lang apps.updates.reasons).
+     */
+    public function updateReason(string $service): string
+    {
+        return match (true) {
+            $this->update_mode !== self::UPDATE_SAFE => 'manual',
+            ! in_array($service, $this->automaticUpdates(), true) => 'change',
+            $this->automaticTried() && ! $this->busy() => 'failed',
+            default => 'scheduled',
         };
+    }
+
+    /**
+     * The services an app-update was for and those that got a new image with
+     * them; null for an update of all.
+     *
+     * @return list<string>|null
+     */
+    private static function updatedServices(ServerTask $task): ?array
+    {
+        $arguments = array_values((array) $task->arguments);
+        $services = [];
+        foreach ($arguments as $i => $argument) {
+            if ($argument === '--service' && is_string($arguments[$i + 1] ?? null)) {
+                $services[] = $arguments[$i + 1];
+            }
+        }
+        $updated = is_array($task->result) && is_array($task->result['updated'] ?? null) ? array_filter($task->result['updated'], 'is_string') : [];
+
+        return $services === [] ? null : array_values(array_unique([...$services, ...$updated]));
     }
 
     /**
@@ -620,14 +696,14 @@ class DockerApp extends Model
     }
 
     /**
-     * Which newer images wait, as one value: an automatic update tries the
-     * same images only once (E-255).
+     * Which newer images wait for the automatic update, as one value: it
+     * tries the same images only once (E-255).
      */
     public function updateSignature(): string
     {
         $waiting = array_values(array_map(
             fn (array $image): string => $image['service'].'|'.$image['image'].'|'.($image['digest'] ?? '').'|'.($image['latest'] ?? ''),
-            array_filter(is_array($this->images) ? $this->images : [], fn (array $image): bool => ($image['state'] ?? '') === 'update'),
+            array_filter(is_array($this->images) ? $this->images : [], fn (array $image): bool => in_array($image['service'], $this->automaticUpdates(), true)),
         ));
 
         return hash('sha256', implode("\n", $waiting));

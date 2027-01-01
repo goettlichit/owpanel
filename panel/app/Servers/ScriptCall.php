@@ -1060,13 +1060,23 @@ final readonly class ScriptCall
 
     /**
      * Pulls the images of an app and recreates its running services
-     * (server/bin/app-update, E-237).
+     * (server/bin/app-update, E-237), all or only those of some services
+     * (E-275).
+     *
+     * @param  list<string>  $services
      */
-    public static function appUpdate(string $name): self
+    public static function appUpdate(string $name, array $services = []): self
     {
         self::assertAppName($name);
+        $arguments = ['--name', $name];
+        foreach ($services as $service) {
+            if (preg_match(DockerApp::SERVICE_PATTERN, $service) !== 1) {
+                throw new InvalidArgumentException('Invalid service name.');
+            }
+            array_push($arguments, '--service', $service);
+        }
 
-        return new self(ServerScript::AppUpdate, ['--name', $name]);
+        return new self(ServerScript::AppUpdate, $arguments);
     }
 
     /**
