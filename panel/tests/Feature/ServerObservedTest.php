@@ -425,7 +425,10 @@ class ServerObservedTest extends TestCase
         $this->assertSame(1, ServerTask::where('server_id', $server->id)->count());
 
         $task->forceFill(['status' => TaskStatus::Running, 'started_at' => now()])->save();
-        $this->actingAs($admin)->get("/tasks/{$task->id}")->assertOk()->assertSee(__('servers.updates.mailcow.answer_title'));
+        $this->actingAs($admin)->get("/tasks/{$task->id}")->assertOk()
+            ->assertSee('data-answer-url="'.route('tasks.answer', $task).'"', false)->assertSee('order-first', false)
+            // The script sends the token along; without it every answer is refused.
+            ->assertSee('data-token="'.csrf_token().'"', false);
     }
 
     public function test_an_answer_goes_to_the_running_update(): void
@@ -435,24 +438,68 @@ class ServerObservedTest extends TestCase
         $task = ServerTask::factory()->running()->create(['server_id' => $server->id, 'script' => ServerScript::MailcowUpdate]);
         $admin = $this->admin();
 
-        $this->actingAs($admin)->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/answer", ['answer' => 'y'])
-            ->assertRedirect("/tasks/{$task->id}")->assertSessionHas('status', __('servers.updates.mailcow.answer_sent'));
+        $url = "/tasks/{$task->id}/answer";
+        $this->actingAs($admin)->postJson($url, ['answer' => 'y'])->assertOk()->assertExactJson(['sent' => true]);
         $this->assertSame(['mailcow-update'], $runner->scripts());
         $this->assertSame(['--answer'], $runner->calls[0]->arguments);
         $this->assertSame("y\n", $runner->calls[0]->stdin);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'server.mailcow_answer']);
+
+        // Just Enter is an answer too.
+        $this->actingAs($admin)->postJson($url, ['answer' => ''])->assertOk();
+        $this->assertSame("\n", $runner->calls[1]->stdin);
 
         // Control characters and long lines are refused; nothing goes out.
-        $this->actingAs($admin)->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/answer", ['answer' => "y\e[A"])->assertSessionHasErrors('answer');
-        $this->actingAs($admin)->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/answer", ['answer' => str_repeat('y', 201)])->assertSessionHasErrors('answer');
-        $this->assertCount(1, $runner->calls);
+        $this->actingAs($admin)->postJson($url, ['answer' => "y\e[A"])->assertJsonValidationErrors('answer');
+        $this->actingAs($admin)->postJson($url, ['answer' => str_repeat('y', 201)])->assertJsonValidationErrors('answer');
+        $this->actingAs(User::factory()->create())->postJson($url, ['answer' => 'y'])->assertForbidden();
+        $this->assertCount(2, $runner->calls);
 
         // Only to a running Mailcow update.
         $task->forceFill(['status' => TaskStatus::Succeeded])->save();
-        $this->actingAs($admin)->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/answer", ['answer' => 'y'])
-            ->assertSessionHas('error', __('servers.updates.mailcow.answer_finished'));
+        $this->actingAs($admin)->postJson($url, ['answer' => 'y'])->assertConflict()->assertJson(['message' => __('tasks.terminal.finished')]);
         $other = ServerTask::factory()->running()->create(['server_id' => $server->id, 'script' => ServerScript::ServerUpgrade]);
-        $this->actingAs($admin)->post("/tasks/{$other->id}/answer", ['answer' => 'y'])->assertNotFound();
-        $this->assertCount(1, $runner->calls);
+        $this->actingAs($admin)->postJson("/tasks/{$other->id}/answer", ['answer' => 'y'])->assertNotFound();
+        $this->assertCount(2, $runner->calls);
+    }
+
+    public function test_ctrl_c_goes_to_the_running_update(): void
+    {
+        $runner = $this->runner(['mailcow-update' => ['sent' => true]]);
+        $task = ServerTask::factory()->running()->create(['server_id' => $this->observed()->id, 'script' => ServerScript::MailcowUpdate]);
+
+        $this->actingAs($this->admin())->postJson("/tasks/{$task->id}/answer", ['interrupt' => true])->assertOk();
+        $this->assertSame(['--interrupt'], $runner->calls[0]->arguments);
+        $this->assertNull($runner->calls[0]->stdin);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'server.mailcow_interrupt']);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'server.mailcow_answer']);
+    }
+
+    public function test_the_terminal_fetches_only_what_is_new(): void
+    {
+        $server = $this->observed();
+        $admin = $this->admin();
+        $task = ServerTask::factory()->running()->create(['server_id' => $server->id, 'script' => ServerScript::MailcowUpdate]);
+        $output = new TaskOutput($task);
+
+        // Colours and rewritten lines stay; "ü" arrives in two pieces, and
+        // the first one waits for the second.
+        $output->append("\e[32mPrü\e[0m 10%\r20%\r\ngr\xC3");
+        $first = $this->actingAs($admin)->getJson("/tasks/{$task->id}/terminal?from=0")->assertOk()
+            ->assertJson(['data' => "\e[32mPrü\e[0m 10%\r20%\r\ngr", 'finished' => false]);
+        $output->append("\xBCn? [y/N] ");
+        $second = $this->getJson("/tasks/{$task->id}/terminal?from=".$first->json('next'))->assertOk()
+            ->assertJson(['data' => 'ün? [y/N] ', 'finished' => false]);
+        $task->forceFill(['status' => TaskStatus::Succeeded])->save();
+        $this->getJson("/tasks/{$task->id}/terminal?from=".$second->json('next'))->assertOk()->assertJson(['data' => '', 'finished' => true]);
+
+        // A finished one can only be read.
+        $this->get("/tasks/{$task->id}")->assertOk()->assertSee('data-ow-terminal', false)->assertDontSee('data-answer-url', false);
+
+        $this->getJson("/tasks/{$task->id}/terminal?from=-1")->assertJsonValidationErrors('from');
+        $other = ServerTask::factory()->running()->create(['server_id' => $server->id, 'script' => ServerScript::ServerUpgrade]);
+        $this->getJson("/tasks/{$other->id}/terminal?from=0")->assertNotFound();
+        $this->actingAs(User::factory()->create())->getJson("/tasks/{$task->id}/terminal?from=0")->assertForbidden();
     }
 
     public function test_the_question_of_update_sh_shows_at_once(): void
@@ -470,11 +517,6 @@ class ServerObservedTest extends TestCase
 
         $this->assertSame("update.sh started\nAre you sure? [y/N] ", $update->fresh()->output);
         $this->assertSame("update.sh started\n", $other->fresh()->output);
-    }
-
-    public function test_the_terminal_output_of_update_sh_becomes_plain_text(): void
-    {
-        $this->assertSame("OK line\nPulling 100%\nAre you sure? [y/N] ", TaskOutput::plain("\e[32mOK\e[0m line\r\nPulling 10%\rPulling 50%\rPulling 100%\nAre you sure? [y/N] "));
     }
 
     public function test_the_firewall_keeps_the_ports_docker_publishes(): void
@@ -562,16 +604,14 @@ class ServerObservedTest extends TestCase
         $this->assertSame(['--snapshot', '85f2cfc3'], $task->arguments);
         $this->assertDatabaseHas('audit_logs', ['action' => 'server.mailcow_restore_started']);
 
-        // backup_and_restore.sh asks; the answer field is shown and its questions appear at once.
+        // backup_and_restore.sh asks; its terminal is shown and its questions appear at once.
         $task->forceFill(['status' => TaskStatus::Running, 'started_at' => now()])->save();
-        $this->actingAs($admin)->get("/tasks/{$task->id}")->assertOk()->assertSee(__('servers.updates.mailcow.answer_title'));
+        $this->actingAs($admin)->get("/tasks/{$task->id}")->assertOk()
+            ->assertSee('data-answer-url', false)->assertSee('order-first', false);
         $output = new TaskOutput($task);
         $output->append("\e[32mFound backups\e[0m\r\n");
         $output->append('Select a restore point: ');
-        $this->assertSame("Found backups\nSelect a restore point: ", $task->fresh()->output);
-        // The log stands first and shows the question the restore waits for.
-        $this->actingAs($admin)->get("/tasks/{$task->id}")->assertOk()
-            ->assertSee(__('tasks.log.waiting'))->assertSee('order-first', false)->assertSee('Select a restore point:');
+        $this->assertSame("\e[32mFound backups\e[0m\r\nSelect a restore point: ", $task->fresh()->output);
 
         // Nothing else while it runs: no second restore, no backup, no update.
         $this->actingAs($admin)->post("/servers/{$server->id}/backups/mailcow/85f2cfc3/restore", ['confirm' => '1'])->assertSessionHas('error', __('server_backups.mailcow.busy'));
@@ -591,8 +631,7 @@ class ServerObservedTest extends TestCase
         $server = $this->backedUp();
         $task = ServerTask::factory()->running()->create(['server_id' => $server->id, 'script' => ServerScript::MailcowRestore]);
 
-        $this->actingAs($this->admin())->from("/tasks/{$task->id}")->post("/tasks/{$task->id}/answer", ['answer' => '1'])
-            ->assertRedirect("/tasks/{$task->id}");
+        $this->actingAs($this->admin())->postJson("/tasks/{$task->id}/answer", ['answer' => '1'])->assertOk();
         $this->assertSame(['mailcow-update'], $runner->scripts());
         $this->assertSame(['--answer'], $runner->calls[0]->arguments);
         $this->assertSame("1\n", $runner->calls[0]->stdin);

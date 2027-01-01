@@ -312,6 +312,24 @@
 }
 
 /*
+ * Terminal of the Mailcow update and restore (E-276). Dark in both themes,
+ * like a terminal window.
+ */
+.ow-terminal {
+    padding: 12px;
+    overflow-x: auto;
+    background: #0f172a;
+}
+
+.ow-terminal-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem 1.25rem;
+}
+
+/*
  * Messages after an action (<x-flash :toast="true">): at the top centre
  * under the header, floating over the content so nothing jumps.
  */

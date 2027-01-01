@@ -6,6 +6,7 @@ Das Panel soll ruhig, übersichtlich und ohne Einarbeitung bedienbar sein.
 
 - **UI-Kit:** [Tabler](https://github.com/tabler/tabler) mit dem Paket `@tabler/core`, basierend auf Bootstrap 5 und unter MIT-Lizenz
 - **Schrift:** [Inter](https://github.com/rsms/inter) als Variable Font unter der SIL Open Font License 1.1
+- **Terminal:** [xterm.js](https://github.com/xtermjs/xterm.js) unter MIT-Lizenz, nur auf den Seiten der Mailcow-Aufgaben geladen und in beiden Darstellungen dunkel (E-276)
 - **Darstellung:** System, Hell oder Dunkel, umschaltbar oben auf jeder Seite und am Konto gespeichert (E-055). Standard folgt der Systemeinstellung.
 - **Bildschirme:** Desktop zuerst, Grundfunktionen auch auf dem Smartphone nutzbar
 

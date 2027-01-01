@@ -216,3 +216,36 @@ teardown() {
   run bash "${BATS_TEST_TMPDIR}/mailcow-update" --start
   [ "${lines[-1]}" = '{"ok":false,"script":"mailcow-update","error":"invalid_arguments"}' ]
 }
+
+@test "mailcow-update sends Ctrl+C to a running update.sh only" {
+  command -v tmux >/dev/null 2>&1 || skip "tmux is missing"
+  update_stub
+  run bash "${BATS_TEST_TMPDIR}/mailcow-update" --interrupt
+  [ "${lines[-1]}" = '{"ok":false,"script":"mailcow-update","error":"mailcow_update_not_running"}' ]
+  (
+    for _ in $(seq 1 50); do
+      grep -q 'y/N' "${OWP_MAILCOW_RUN}/session.log" 2>/dev/null && break
+      sleep 0.1
+    done
+    bash "${BATS_TEST_TMPDIR}/mailcow-update" --interrupt >"${BATS_TEST_TMPDIR}/interrupt.out"
+  ) 3>&- &
+  run bash "${BATS_TEST_TMPDIR}/mailcow-update" --run 3>&-
+  wait
+  [ "${lines[-1]}" = '{"ok":false,"script":"mailcow-update","error":"mailcow_update_failed"}' ]
+  [[ "$output" != *"answer="* ]]
+  [ "$(tail -n 1 "${BATS_TEST_TMPDIR}/interrupt.out")" = '{"ok":true,"script":"mailcow-update","sent":true}' ]
+}
+
+@test "the terminal of update.sh has colours, no pager and the width of the panel" {
+  command -v tmux >/dev/null 2>&1 || skip "tmux is missing"
+  update_stub
+  cat >"${MAILCOW}/update.sh" <<'STUB'
+#!/bin/bash
+echo "term=${TERM} pager=${PAGER},${GIT_PAGER} secure=${LESSSECURE} size=$(stty size)"
+STUB
+  run bash "${BATS_TEST_TMPDIR}/mailcow-update" --run 3>&-
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"term=xterm-256color pager=cat,cat secure=1 size="*" 120"* ]]
+  [[ "$output" != *"Script started"* ]]
+  grep -q '^const COLUMNS = 120;$' "${ROOT}/panel/resources/js/terminal.js"
+}

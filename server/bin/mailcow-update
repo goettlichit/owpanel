@@ -8,8 +8,8 @@
 #   mailcow-update --run      starts update.sh, or follows the running one,
 #                             and passes its output on until it ends
 #   mailcow-update --answer   sends one line from standard input to the
-#                             running update.sh, or to the running restore
-#                             (mailcow-restore, E-218); empty for Enter
+#                             running update.sh or restore (E-218)
+#   mailcow-update --interrupt  presses Ctrl+C there (E-276)
 #
 # Output: {"ok":true,"script":"mailcow-update","exit_code":0}
 set -euo pipefail
@@ -23,7 +23,7 @@ source /opt/owpanel/lib/mailcow.sh
 readonly OWP_MAILCOW_ANSWER_MAX=200
 
 usage() {
-  owp_die "invalid_arguments" "usage: mailcow-update --run | --answer < line"
+  owp_die "invalid_arguments" "usage: mailcow-update --run | --answer < line | --interrupt"
 }
 
 mailcow_run() {
@@ -58,6 +58,15 @@ mailcow_answer() {
   owp_result_ok '"sent":true'
 }
 
+# Only the running program gets it: the session ends with that program, there
+# is no shell behind it.
+mailcow_interrupt() {
+  mailcow_running || owp_die "mailcow_update_not_running" "neither update.sh nor a restore is running"
+  mailcow_tmux send-keys -t "$OWP_MAILCOW_SESSION" C-c \
+    || owp_die "mailcow_update_not_running" "update.sh is not running"
+  owp_result_ok '"sent":true'
+}
+
 main() {
   owp_init "mailcow-update"
   [[ $# -eq 1 ]] || usage
@@ -66,6 +75,7 @@ main() {
   case "$1" in
     --run) mailcow_run ;;
     --answer) mailcow_answer ;;
+    --interrupt) mailcow_interrupt ;;
     *) usage ;;
   esac
 }

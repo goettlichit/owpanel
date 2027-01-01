@@ -2,7 +2,6 @@
 
 namespace App\Servers;
 
-use App\Enums\ServerScript;
 use App\Models\ServerTask;
 
 /**
@@ -47,35 +46,21 @@ class TaskOutput
         $this->lastFlush = microtime(true);
         // A chunk may end inside a multibyte character; the database only
         // accepts valid UTF-8. The raw buffer stays intact for the next flush.
-        $output = mb_scrub($this->buffer, 'UTF-8');
-        // update.sh of Mailcow writes to a terminal (E-216): its colours and
-        // progress lines are made readable.
-        if ($this->interactive()) {
-            $output = self::plain($output);
-        }
+        // A terminal gets only what is new (E-276), so what it has must not
+        // change any more: an unfinished character waits for its rest.
+        $output = $this->interactive()
+            ? mb_scrub((string) preg_replace('/(?:[\xC2-\xDF]|[\xE0-\xEF][\x80-\xBF]?|[\xF0-\xF4][\x80-\xBF]{0,2})\z/', '', $this->buffer), 'UTF-8')
+            : mb_scrub($this->buffer, 'UTF-8');
         $this->task->forceFill(['output' => $output])->save();
     }
 
     /**
      * update.sh and backup_and_restore.sh restore run in a terminal and ask
-     * questions (E-216, E-218).
+     * questions (E-216, E-218). Their output is kept as they wrote it, with
+     * colours and rewritten lines; the browser shows it in a terminal.
      */
     private function interactive(): bool
     {
-        return in_array($this->task->script, [ServerScript::MailcowUpdate, ServerScript::MailcowRestore], true);
-    }
-
-    /**
-     * Terminal output as plain text: no escape sequences, Windows line ends
-     * become Unix ones, and of a line rewritten with \r only its last state
-     * stays.
-     */
-    public static function plain(string $output): string
-    {
-        $output = (string) preg_replace('/\e\[[0-9;?]*[ -\/]*[@-~]|\e\][^\a\e]*(\a|\e\\\\)|\e[@-Z\\\\-_]/', '', $output);
-        $output = str_replace("\r\n", "\n", $output);
-
-        // Greedy up to the last \r of each line.
-        return (string) preg_replace('/^[^\n]*\r/m', '', $output);
+        return $this->task->script->hasTerminal();
     }
 }

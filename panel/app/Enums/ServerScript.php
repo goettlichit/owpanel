@@ -233,4 +233,13 @@ enum ServerScript: string
             self::ServerScriptsUpdate => 900,
         };
     }
+
+    /**
+     * Runs in a terminal of its own on the server and asks questions
+     * (E-216, E-218, E-276).
+     */
+    public function hasTerminal(): bool
+    {
+        return in_array($this, [self::MailcowUpdate, self::MailcowRestore], true);
+    }
 }
