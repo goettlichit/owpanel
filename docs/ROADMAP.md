@@ -314,6 +314,9 @@ Auf Wunsch des Entwicklers vom 2026-12-29. Gesperrt wird weiter nur von Hand; de
 - [x] Release 0.14.0 am 2026-12-30 mit dem Status aller Server über die API
 - [x] App für die Menüleiste des Mac unter `macos/`, die diesen Status anzeigt (E-273), mit Anleitung auf Deutsch und Englisch (PR #138)
 - [x] Release 0.14.1 am 2027-01-01 mit Sicherheitsupdate für Passkeys (cbor-php, PR #142) und der Mac-App
+- [x] Server-Updates einmal am Tag gegen 5 Uhr suchen und sofort einspielen (E-274, PR #140), auf einer VM getestet am 2027-01-01
+- [x] Images der Docker-Apps zum festen Termin prüfen und sofort einspielen, je Container (E-275, PR #141); der Test auf einem echten Anwendungs-Server steht aus
+- [x] Release 0.15.0 am 2027-01-01 mit beidem
 - [ ] Anbindung der goettlichIT-Homepage als Praxistest
 
 **Fertig, wenn:** Die Homepage legt beim Aktivieren eines Webhostings den Kunden im Panel an und erfährt über Webhooks, wenn sich an seinen Websites etwas ändert.
