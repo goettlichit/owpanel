@@ -16,7 +16,7 @@ Hat der Server mehr als eine Netzwerkkarte, etwa zusätzlich ein privates Netzwe
 
 ## Updates
 
-Einmal am Tag, gegen 5 Uhr in der Zeitzone des Servers, sucht `unattended-upgrades` nach Updates und spielt sie gleich ein: Sicherheitsupdates von Debian sowie alle Updates von nginx.org und packages.sury.org (PHP). War der Server um diese Zeit aus, holt er das nach dem Start nach. Unter **Server → Updates** siehst du:
+Einmal am Tag, gegen 5 Uhr in der Zeitzone des Servers, sucht `unattended-upgrades` nach Updates und spielt sie gleich ein: Sicherheitsupdates und die Updates der Zwischenversionen von Debian sowie alle Updates von nginx.org und packages.sury.org (PHP). Vorab-Updates aus `trixie-updates` wartet der Server ab, bis du sie von Hand einspielst oder sie mit der nächsten Zwischenversion kommen. War der Server um diese Zeit aus, holt er das nach dem Start nach. Unter **Server → Updates** siehst du:
 
 - ob die automatischen Updates aktiv sind und wann sie zuletzt liefen
 - welche Updates noch ausstehen, Sicherheitsupdates hervorgehoben

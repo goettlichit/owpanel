@@ -330,7 +330,7 @@ return [
             'reboot' => 'The server needs a restart for installed updates to take effect.',
             'reboot_kernel' => 'The server needs a restart: kernel :running is running, :installed is installed.',
             'reboot_packages' => 'Restart requested by: :packages',
-            'pending_hint' => 'The server searches for security updates from Debian and all updates from nginx.org and packages.sury.org every day at about 5:00 and installs them right away. What is still listed here afterwards does not come by itself and waits for “Install all”.',
+            'pending_hint' => 'The server searches for updates from Debian, security updates included, and from the additional package sources every day at about 5:00 and installs them right away. What is still listed here afterwards does not come by itself and waits for “Install all”.',
         ],
         'automatic' => [
             'title' => 'Automatic updates',

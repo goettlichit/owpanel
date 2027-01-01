@@ -330,7 +330,7 @@ return [
             'reboot' => 'Der Server muss neu gestartet werden, damit eingespielte Updates wirksam werden.',
             'reboot_kernel' => 'Der Server muss neu gestartet werden: Kernel :running läuft, :installed ist installiert.',
             'reboot_packages' => 'Neustart angefordert von: :packages',
-            'pending_hint' => 'Sicherheitsupdates von Debian und alle Updates von nginx.org und packages.sury.org sucht der Server täglich gegen 5 Uhr und spielt sie gleich ein. Was danach noch hier steht, kommt nicht von selbst und wartet auf „Alle installieren“.',
+            'pending_hint' => 'Updates von Debian, Sicherheitsupdates eingeschlossen, und aus den zusätzlichen Paketquellen sucht der Server täglich gegen 5 Uhr und spielt sie gleich ein. Was danach noch hier steht, kommt nicht von selbst und wartet auf „Alle installieren“.',
         ],
         'automatic' => [
             'title' => 'Automatische Updates',

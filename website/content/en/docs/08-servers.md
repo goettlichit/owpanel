@@ -16,7 +16,7 @@ If the server has more than one network card, for example a Hetzner Cloud privat
 
 ## Updates
 
-Once a day, at about 5:00 in the time zone of the server, `unattended-upgrades` searches for updates and installs them right away: security updates from Debian and all updates from nginx.org and packages.sury.org (PHP). If the server was off at that time, it catches up after starting. Under **Server → Updates** you see:
+Once a day, at about 5:00 in the time zone of the server, `unattended-upgrades` searches for updates and installs them right away: security updates and the updates of point releases from Debian, and all updates from nginx.org and packages.sury.org (PHP). Early updates from `trixie-updates` wait until you install them by hand or they arrive with the next point release. If the server was off at that time, it catches up after starting. Under **Server → Updates** you see:
 
 - whether automatic updates are active and when they last ran
 - which updates are still pending, with security updates highlighted
