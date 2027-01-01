@@ -88,8 +88,24 @@ return [
     'live_hint' => 'Wird jede Sekunde aktualisiert.',
     'error_title' => 'Fehler',
 
+    // Terminal of the Mailcow update and restore (E-276).
+    'terminal' => [
+        'title' => 'Terminal',
+        'interrupt' => 'Abbrechen (Strg+C)',
+        'finished' => 'Der Vorgang ist schon beendet.',
+        'failed' => 'Nicht gesendet: :error',
+        'js' => [
+            'ready' => 'Klick ins Fenster, tippe die Antwort und drück Enter. Der Vorgang läuft auf dem Server weiter, auch wenn du die Seite schließt.',
+            'watching' => 'Die Ausgabe läuft mit. Antworten können nur Administratoren.',
+            'sending' => 'Wird gesendet …',
+            'finished' => 'Beendet.',
+            'offline' => 'Keine Verbindung zum Panel, neuer Versuch läuft …',
+            'confirm' => 'Ein abgebrochener Vorgang kann Mailcow unvollständig zurücklassen. Zum Abbrechen innerhalb von 5 Sekunden noch einmal drücken.',
+            'interrupted' => 'Strg+C gesendet.',
+            'failed' => 'Nicht gesendet. Bitte noch einmal versuchen.',
+        ],
+    ],
     'log' => [
-        'waiting' => 'Das Skript wartet vermutlich auf deine Antwort:',
         'title' => 'Protokoll',
         'empty' => 'Noch keine Ausgabe.',
     ],

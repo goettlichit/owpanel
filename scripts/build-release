@@ -39,9 +39,11 @@ printf '%s\n' "$version" >"${stage}/VERSION"
   npm ci --no-audit --no-fund
   npm run build
   node scripts/check-licenses.mjs
-  # Licence of the font, which is part of the built assets (docs/DESIGN.md).
+  # Licences of the font and the terminal, which are part of the built assets
+  # (docs/DESIGN.md).
   mkdir -p licenses
   cp node_modules/@fontsource-variable/inter/LICENSE licenses/inter-OFL.txt
+  cp node_modules/@xterm/xterm/LICENSE licenses/xterm-MIT.txt
   rm -rf node_modules tests .env .env.example phpunit.xml package.json package-lock.json \
     vite.config.js scripts resources/css resources/js
 )

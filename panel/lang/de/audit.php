@@ -164,6 +164,7 @@ return [
             'updates_installed' => 'Updates installiert',
             'mailcow_update' => 'Mailcow-Update gestartet',
             'mailcow_answer' => 'Antwort an das Mailcow-Update gesendet',
+            'mailcow_interrupt' => 'Mailcow-Vorgang abgebrochen (Strg+C)',
             'mailcow_backup_started' => 'Sicherung von Mailcow von Hand gestartet',
             'mailcow_restore_started' => 'Wiederherstellung von Mailcow gestartet',
             'dns_record_set' => 'DNS-Eintrag des Hostnamens gesetzt',

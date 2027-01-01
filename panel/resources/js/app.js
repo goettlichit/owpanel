@@ -485,3 +485,9 @@ if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.
         }, 4000);
     });
 }
+
+// Terminal of the Mailcow update and restore (E-276), loaded only where one is.
+const terminals = document.querySelectorAll('[data-ow-terminal]');
+if (terminals.length > 0) {
+    import('./terminal.js').then(({ start }) => start(terminals));
+}

@@ -6,6 +6,11 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+Server scripts change; the panel brings the other servers up to date by itself afterwards.
+
+### Changed
+- The Mailcow update and restore show a terminal window with colours on the page of their task, and you type the answers right into it (E-276). The separate answer field is gone. Ctrl+C cancels after a second press.
+
 ## [0.15.0] - 2027-01-01
 
 Update from 0.14.1 from within the panel. Server scripts change; the panel brings the other servers up to date by itself afterwards.

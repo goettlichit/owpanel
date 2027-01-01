@@ -9,6 +9,7 @@ use App\Models\Server;
 use App\Models\ServerTask;
 use App\Servers\ScriptCall;
 use App\Support\Audit;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -70,28 +71,52 @@ class ServerMailcowController extends Controller
         return redirect()->route('tasks.show', $task);
     }
 
-    public function answer(Request $request, ServerTask $task): RedirectResponse
+    /**
+     * New output for the terminal on the page of the task (E-276), from the
+     * byte the browser has. Only that piece travels, not the whole log.
+     */
+    public function terminal(Request $request, ServerTask $task): JsonResponse
+    {
+        Gate::authorize('view', $task);
+        abort_unless($task->script->hasTerminal(), 404);
+
+        $from = $request->validate(['from' => ['required', 'integer', 'min:0']])['from'];
+        $output = (string) $task->output;
+
+        return response()->json([
+            'data' => mb_scrub(substr($output, (int) $from), 'UTF-8'),
+            'next' => strlen($output),
+            'finished' => $task->isFinished(),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * One line, or Ctrl+C, for the terminal of the running update or restore.
+     */
+    public function answer(Request $request, ServerTask $task): JsonResponse
     {
         $server = $task->server;
         Gate::authorize('upgrade', $server);
-        abort_unless(in_array($task->script, [ServerScript::MailcowUpdate, ServerScript::MailcowRestore], true) && $server->observed(), 404);
+        abort_unless($task->script->hasTerminal() && $server->observed(), 404);
         if ($task->isFinished()) {
-            return back()->with('error', __('servers.updates.mailcow.answer_finished'));
+            return response()->json(['message' => __('tasks.terminal.finished')], 409);
         }
 
-        $answer = $request->validate([
+        $validated = $request->validate([
             'answer' => ['nullable', 'string', 'max:200', 'regex:'.ScriptCall::MAILCOW_ANSWER],
-        ])['answer'] ?? '';
+            'interrupt' => ['boolean'],
+        ]);
+        $interrupt = (bool) ($validated['interrupt'] ?? false);
 
-        $result = SendMailcowAnswer::await($server->getKey(), (string) $answer);
+        $result = SendMailcowAnswer::await($server->getKey(), $interrupt ? null : (string) ($validated['answer'] ?? ''));
         if (isset($result['error'])) {
             $error = Lang::has('tasks.errors.'.$result['error']) ? __('tasks.errors.'.$result['error']) : $result['error'];
 
-            return back()->with('error', __('servers.updates.mailcow.answer_failed', ['error' => $error]));
+            return response()->json(['message' => __('tasks.terminal.failed', ['error' => $error])], 502);
         }
         // What was typed is in the output of the task; the audit only says that.
-        Audit::record('server.mailcow_answer', $server, ['task' => $task->getKey()], $request->user());
+        Audit::record($interrupt ? 'server.mailcow_interrupt' : 'server.mailcow_answer', $server, ['task' => $task->getKey()], $request->user());
 
-        return back()->with('status', __('servers.updates.mailcow.answer_sent'));
+        return response()->json(['sent' => true]);
     }
 }

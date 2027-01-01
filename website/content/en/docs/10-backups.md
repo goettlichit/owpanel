@@ -53,7 +53,7 @@ On a [Mailcow server](docs:multi-server) the panel backs up no websites but Mail
 
 - **Set up** as above under **Server → Backups**, or right when joining with the backup checkbox. Schedule and retention work the same; **Back up now** backs up Mailcow at once.
 - **How it runs:** the backup is made under `/var/backups/owpanel-mailcow` on the server for a short time, sent to the Storage Box with restic and then deleted locally. The server needs about as much free space as the last backup took, at least 1 GiB.
-- **Restore:** the **Mailcow** card lists the backups; **Restore** fetches one and starts Mailcow's restore. The task page shows its output live, and you answer the script's questions there: restore point (`1`), scope (`0` for all) and the confirmations. Mailcow is briefly unavailable meanwhile. Take a snapshot first.
+- **Restore:** the **Mailcow** card lists the backups; **Restore** fetches one and starts Mailcow's restore. The task page shows it in a terminal window, and you type the answers to the script's questions right into it: restore point (`1`), scope (`0` for all) and the confirmations. Mailcow is briefly unavailable meanwhile. Take a snapshot first.
 
 Backup, restore and **Update Mailcow** never run at the same time.
 

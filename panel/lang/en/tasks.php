@@ -88,8 +88,24 @@ return [
     'live_hint' => 'Updates every second.',
     'error_title' => 'Error',
 
+    // Terminal of the Mailcow update and restore (E-276).
+    'terminal' => [
+        'title' => 'Terminal',
+        'interrupt' => 'Cancel (Ctrl+C)',
+        'finished' => 'This has already ended.',
+        'failed' => 'Not sent: :error',
+        'js' => [
+            'ready' => 'Click into the window, type the answer and press Enter. It keeps running on the server, also when you close this page.',
+            'watching' => 'The output follows live. Only administrators can answer.',
+            'sending' => 'Sending …',
+            'finished' => 'Ended.',
+            'offline' => 'No connection to the panel, trying again …',
+            'confirm' => 'Cancelling can leave Mailcow incomplete. Press again within 5 seconds to cancel.',
+            'interrupted' => 'Ctrl+C sent.',
+            'failed' => 'Not sent. Please try again.',
+        ],
+    ],
     'log' => [
-        'waiting' => 'The script is probably waiting for your answer:',
         'title' => 'Log',
         'empty' => 'No output yet.',
     ],

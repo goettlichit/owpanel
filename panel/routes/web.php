@@ -480,6 +480,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/tasks/{task}/answer', [ServerMailcowController::class, 'answer'])
             ->middleware('throttle:30,1')
             ->name('tasks.answer');
+        Route::get('/tasks/{task}/terminal', [ServerMailcowController::class, 'terminal'])->name('tasks.terminal');
         Route::post('/servers/{server}/updates/panel', [ServerController::class, 'updatePanel'])
             ->middleware('throttle:5,1')
             ->name('servers.updates.panel');

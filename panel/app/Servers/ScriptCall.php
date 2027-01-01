@@ -269,6 +269,14 @@ final readonly class ScriptCall
     }
 
     /**
+     * Ctrl+C in the terminal of the running update or restore (E-276).
+     */
+    public static function mailcowInterrupt(): self
+    {
+        return new self(ServerScript::MailcowUpdate, ['--interrupt']);
+    }
+
+    /**
      * Backs up Mailcow with its own backup_and_restore.sh into the restic
      * repository of the server (server/bin/mailcow-backup, E-218).
      *

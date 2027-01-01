@@ -30,7 +30,7 @@ class SendMailcowAnswer implements ShouldBeEncrypted, ShouldQueue
     public function __construct(
         public readonly string $answerId,
         public readonly string $serverId,
-        public readonly string $answer,
+        public readonly ?string $answer,
     ) {
         $this->onQueue(RunDatabaseQuery::QUEUE);
     }
@@ -50,7 +50,7 @@ class SendMailcowAnswer implements ShouldBeEncrypted, ShouldQueue
             return ['error' => 'server_not_found'];
         }
 
-        $call = ScriptCall::mailcowAnswer($this->answer);
+        $call = $this->answer === null ? ScriptCall::mailcowInterrupt() : ScriptCall::mailcowAnswer($this->answer);
         $output = '';
         try {
             $result = $runner->run($server, $call, function (string $chunk) use (&$output): void {
@@ -74,9 +74,10 @@ class SendMailcowAnswer implements ShouldBeEncrypted, ShouldQueue
     /**
      * Dispatches the job and waits for its answer.
      *
+     * @param  string|null  $answer  null for Ctrl+C
      * @return array{sent?: bool, error?: string}
      */
-    public static function await(string $serverId, string $answer): array
+    public static function await(string $serverId, ?string $answer): array
     {
         $id = bin2hex(random_bytes(16));
         self::dispatch($id, $serverId, $answer);

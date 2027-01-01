@@ -53,7 +53,7 @@ Auf einem [Mailcow-Server](docs:multi-server) sichert das Panel keine Webseiten,
 
 - **Einrichten** wie oben unter **Server → Backups**, oder gleich beim Einbinden mit dem Häkchen für die Sicherung. Zeitplan und Aufbewahrung gelten genauso; **Jetzt sichern** sichert Mailcow sofort.
 - **Ablauf:** Die Sicherung entsteht kurz unter `/var/backups/owpanel-mailcow` auf dem Server, geht mit restic auf die Storage Box und wird danach lokal gelöscht. Auf dem Server muss dafür etwa so viel Platz frei sein wie die letzte Sicherung groß war, mindestens 1 GiB.
-- **Wiederherstellen:** Die Karte **Mailcow** listet die Stände; **Wiederherstellen** holt einen zurück und startet Mailcows Wiederherstellung. Auf der Seite der Aufgabe läuft die Ausgabe mit, und du beantwortest dort die Fragen des Skripts: Stand (`1`), Umfang (`0` für alles) und die Bestätigungen. Mailcow ist dabei kurz nicht erreichbar. Lege vorher einen Snapshot an.
+- **Wiederherstellen:** Die Karte **Mailcow** listet die Stände; **Wiederherstellen** holt einen zurück und startet Mailcows Wiederherstellung. Auf der Seite der Aufgabe läuft sie in einem Terminal-Fenster, in das du die Antworten auf die Fragen des Skripts direkt eintippst: Stand (`1`), Umfang (`0` für alles) und die Bestätigungen. Mailcow ist dabei kurz nicht erreichbar. Lege vorher einen Snapshot an.
 
 Sicherung, Wiederherstellung und **Mailcow aktualisieren** laufen nie gleichzeitig.
 
