@@ -317,7 +317,8 @@ Auf Wunsch des Entwicklers vom 2026-12-29. Gesperrt wird weiter nur von Hand; de
 - [x] Server-Updates einmal am Tag gegen 5 Uhr suchen und sofort einspielen (E-274, PR #140), auf einer VM getestet am 2027-01-01
 - [x] Images der Docker-Apps zum festen Termin prüfen und sofort einspielen, je Container (E-275, PR #141); der Test auf einem echten Anwendungs-Server steht aus
 - [x] Release 0.15.0 am 2027-01-01 mit beidem
-- [ ] Mailcow-Update und -Wiederherstellung in einem Terminal-Fenster mit Eingabe darin (E-276); der Test mit einem echten Mailcow-Update steht aus
+- [x] Mailcow-Update und -Wiederherstellung in einem Terminal-Fenster mit Eingabe darin (E-276, PR #145); der Test mit einem echten Mailcow-Update steht aus
+- [x] Release 0.16.0 am 2027-01-01 mit dem Terminal-Fenster
 - [ ] Anbindung der goettlichIT-Homepage als Praxistest
 
 **Fertig, wenn:** Die Homepage legt beim Aktivieren eines Webhostings den Kunden im Panel an und erfährt über Webhooks, wenn sich an seinen Websites etwas ändert.
