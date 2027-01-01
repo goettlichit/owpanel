@@ -6,15 +6,15 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Changed
+- Servers search for updates once a day at about 5:00 (time zone of the server) and install them right away (E-274). Until now Debian searched at a random time of the day and installed only the next morning. Servers already set up get this with the update of the server scripts.
+
 ## [0.14.1] - 2027-01-01
 
 Security update. Update from 0.14.0 from within the panel. No server scripts change.
 
 ### Added
 - "OWPanel Status", a small app for the menu bar of the Mac that shows the state of all servers (E-273). It is built from the source under `macos/`; the documentation has a page "Mac app".
-
-### Changed
-- Servers search for updates once a day at about 5:00 (time zone of the server) and install them right away (E-274). Until now Debian searched at a random time of the day and installed only the next morning. Servers already set up get this with the update of the server scripts.
 
 ### Security
 - `spomky-labs/cbor-php` 3.4.5: a crafted passkey request could use a lot of time and memory (GHSA-g5f9-xc77-6mhq). Data was not at risk.
