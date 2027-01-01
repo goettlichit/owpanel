@@ -34,10 +34,10 @@ Adresse, Impressum und Datenschutz stehen in `site.json`. Für eigene Testbuilds
 
 ## Veröffentlichen
 
-Die Website läuft als gewöhnliche Website in OWPanel. Lege sie im Panel an, schalte SFTP ein und lade den Inhalt von `dist/` nach `htdocs/public/`:
+Die Website läuft als gewöhnliche Website in OWPanel. Lege sie im Panel an, schalte SFTP ein und lade den Inhalt von `dist/` nach `/htdocs/public/`:
 
 ```sh
-scp -r dist/* ow12345@server.example:htdocs/public/
+scp -r dist/* ow12345@server.example:/htdocs/public/
 ```
 
 `ow12345` ist der Linux-Benutzer der Website. GitHub Actions baut die Website bei jeder Änderung und legt `dist/` als Artefakt `owpanel-website` ab.
