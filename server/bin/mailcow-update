@@ -8,8 +8,7 @@
 #   mailcow-update --run      starts update.sh, or follows the running one,
 #                             and passes its output on until it ends
 #   mailcow-update --answer   sends one line from standard input to the
-#                             running update.sh, or to the running restore
-#                             (mailcow-restore, E-218); empty for Enter
+#                             running update.sh or restore (E-218)
 #   mailcow-update --interrupt  presses Ctrl+C there (E-276)
 #
 # Output: {"ok":true,"script":"mailcow-update","exit_code":0}
