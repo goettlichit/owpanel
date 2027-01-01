@@ -6,6 +6,10 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+## [0.14.1] - 2027-01-01
+
+Security update. Update from 0.14.0 from within the panel. No server scripts change.
+
 ### Added
 - "OWPanel Status", a small app for the menu bar of the Mac that shows the state of all servers (E-273). It is built from the source under `macos/`; the documentation has a page "Mac app".
 
