@@ -62,6 +62,7 @@
 owpanel/
 ├── install             # Ersteinrichtung des Panels (im Release-Archiv ganz oben)
 ├── panel/              # Laravel-Anwendung
+├── macos/              # App für die Menüleiste des Mac
 ├── scripts/            # Bau des Release-Archivs
 ├── server/
 │   ├── bootstrap/      # Einbindung weiterer Server

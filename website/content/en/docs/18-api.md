@@ -167,7 +167,7 @@ Before the first use, enter the "Customer number of the homepage" for all existi
 
 ## Status of the servers
 
-`GET /status` with the right `status:read` shows at a glance how all servers are doing, for example for a display on your own computer. The request only reads and changes nothing.
+`GET /status` with the right `status:read` shows at a glance how all servers are doing, for example for the [Mac app](docs:mac-app) in the menu bar. The request only reads and changes nothing.
 
 ```json
 {

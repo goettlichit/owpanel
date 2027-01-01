@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Added
+- "OWPanel Status", a small app for the menu bar of the Mac that shows the state of all servers (E-273). It is built from the source under `macos/`; the documentation has a page "Mac app".
+
 ### Changed
 - Images of Docker apps are checked only at the set time, daily, weekly or monthly, and projects with automatic updates install what was found right away (E-275). Until now the check ran at no fixed time and the update waited for the night.
 - Automatic updates decide per container: one that waits for you no longer holds up the others of its project. Images without a version, such as many with `:latest`, are now installed as well; new features and major versions still wait. The panel shows why an image waits and when the next check comes.
