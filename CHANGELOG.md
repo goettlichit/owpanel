@@ -6,6 +6,9 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 
 ## [Unreleased]
 
+### Security
+- `spomky-labs/cbor-php` 3.4.5: a crafted passkey request could use a lot of time and memory (GHSA-g5f9-xc77-6mhq). Data was not at risk.
+
 ## [0.14.0] - 2026-12-30
 
 Update from 0.13.0 from within the panel. No server scripts change.
