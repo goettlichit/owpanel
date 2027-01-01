@@ -9,6 +9,7 @@ Hier steht nur, was sich in einer Version für die Nutzer von OWPanel tatsächli
 ### Changed
 - Images of Docker apps are checked only at the set time, daily, weekly or monthly, and projects with automatic updates install what was found right away (E-275). Until now the check ran at no fixed time and the update waited for the night.
 - Automatic updates decide per container: one that waits for you no longer holds up the others of its project. Images without a version, such as many with `:latest`, are now installed as well; new features and major versions still wait. The panel shows why an image waits and when the next check comes.
+- Servers search for updates once a day at about 5:00 (time zone of the server) and install them right away (E-274). Until now Debian searched at a random time of the day and installed only the next morning. Servers already set up get this with the update of the server scripts.
 
 ## [0.14.1] - 2027-01-01
 
